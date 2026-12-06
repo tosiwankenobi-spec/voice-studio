@@ -18,19 +18,20 @@ export type Database = {
         Row: {
           created_at: string
           id: string
-          product: Json
-          scenes: Json
-          settings: Json
+          product: NonNullable<Json>
+          scenes: NonNullable<Json>
+          settings: NonNullable<Json>
           source_url: string
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
-          product?: Json
-          scenes?: Json
-          settings?: Json
+          product?: NonNullable<Json>
+          scenes?: NonNullable<Json>
+          settings?: NonNullable<Json>
           source_url?: string
           updated_at?: string
           user_id?: string
@@ -38,9 +39,9 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
-          product?: Json
-          scenes?: Json
-          settings?: Json
+          product?: NonNullable<Json>
+          scenes?: NonNullable<Json>
+          settings?: NonNullable<Json>
           source_url?: string
           updated_at?: string
           user_id?: string
@@ -61,6 +62,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           cta?: string
@@ -99,6 +101,7 @@ export type Database = {
           user_id: string
           voice: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -136,6 +139,7 @@ export type Database = {
           storage_path: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -162,6 +166,7 @@ export type Database = {
           term: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -186,11 +191,12 @@ export type Database = {
           line_index: number
           line_text: string
           script_id: string
-          settings: Json
+          settings: NonNullable<Json>
           storage_path: string
           user_id: string
           voice: string
         }
+        ComputedFields: never
         Insert: {
           chosen?: boolean
           created_at?: string
@@ -198,7 +204,7 @@ export type Database = {
           line_index: number
           line_text: string
           script_id: string
-          settings?: Json
+          settings?: NonNullable<Json>
           storage_path: string
           user_id?: string
           voice: string
@@ -210,7 +216,7 @@ export type Database = {
           line_index?: number
           line_text?: string
           script_id?: string
-          settings?: Json
+          settings?: NonNullable<Json>
           storage_path?: string
           user_id?: string
           voice?: string
@@ -234,6 +240,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content?: string
           created_at?: string
@@ -260,6 +267,7 @@ export type Database = {
           units: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -287,6 +295,7 @@ export type Database = {
           sample_path: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           consent_path?: string | null
           consented_at?: string | null
