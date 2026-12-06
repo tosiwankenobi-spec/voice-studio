@@ -1,4 +1,4 @@
-import { requestCredits } from "./costs";
+import { costLabel, requestCredits } from "./costs";
 
 export type ProductionScene = {
   narration: string;
@@ -8,7 +8,9 @@ export type ProductionScene = {
 
 export type ProductionEstimate = {
   scenes: number;
+  maxScenes: number;
   credits: number;
+  maxCredits: number;
   exact: boolean;
 };
 
@@ -18,8 +20,28 @@ export function estimatedSceneCount(script: string) {
   return Math.max(1, Math.ceil(words / 25));
 }
 
+function estimatedSceneMaximum(script: string, minimum: number) {
+  // Planners may break long sentences at commas or semicolons, so clauses form a useful upper guide.
+  const clauses = script.trim() ? script.split(/[.!?…]+|[,;:]+/).filter((s) => s.trim()).length : 0;
+  return Math.max(minimum, clauses);
+}
+
+function estimateNewScenes(script: string, count: number, kind: "tts" | "cloned_tts") {
+  let remaining = script.length;
+  const speech = Array.from({ length: count }, (_, index) => {
+    const characters = index === count - 1 ? remaining : Math.floor(script.length / count);
+    remaining -= characters;
+    return characters;
+  });
+  return (
+    requestCredits("scene_planning", 1) +
+    requestCredits(kind, speech) +
+    requestCredits("image", count)
+  );
+}
+
 /**
- * Estimates a new production, or exactly prices the remaining work in an existing one.
+ * Estimates a new production as a range, or exactly prices remaining work in an existing one.
  * Finished narration and pictures cost nothing again; every provider request is rounded separately.
  */
 export function estimateProduction(
@@ -31,26 +53,22 @@ export function estimateProduction(
   if (scenes.length) {
     const speech = scenes.filter((s) => !s.audio).map((s) => s.narration.length);
     const images = scenes.filter((s) => !s.image).length;
-    return {
-      scenes: scenes.length,
-      credits: requestCredits(kind, speech) + requestCredits("image", images),
-      exact: true,
-    };
+    const credits = requestCredits(kind, speech) + requestCredits("image", images);
+    return { scenes: scenes.length, maxScenes: scenes.length, credits, maxCredits: credits, exact: true };
   }
 
   const count = estimatedSceneCount(script);
-  let remaining = script.length;
-  const speech = Array.from({ length: count }, (_, index) => {
-    const characters = index === count - 1 ? remaining : Math.floor(script.length / count);
-    remaining -= characters;
-    return characters;
-  });
+  const maximum = estimatedSceneMaximum(script, count);
   return {
     scenes: count,
-    credits:
-      requestCredits("scene_planning", 1) +
-      requestCredits(kind, speech) +
-      requestCredits("image", count),
+    maxScenes: maximum,
+    credits: estimateNewScenes(script, count, kind),
+    maxCredits: estimateNewScenes(script, maximum, kind),
     exact: false,
   };
+}
+
+export function productionCostLabel(estimate: ProductionEstimate) {
+  if (estimate.exact || estimate.credits === estimate.maxCredits) return costLabel(estimate.credits);
+  return `≈ ${estimate.credits}–${estimate.maxCredits} credits`;
 }

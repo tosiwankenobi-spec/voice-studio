@@ -82,9 +82,9 @@ export async function saveAdProject(input: {
     }
     const row = {
       source_url: input.sourceUrl,
-      product: input.product,
-      settings: input.settings,
-      scenes: scenes as unknown as Json,
+      product: input.product ?? {},
+      settings: input.settings ?? {},
+      scenes: scenes as unknown as NonNullable<Json>,
     };
     let id = input.id;
     if (id) {

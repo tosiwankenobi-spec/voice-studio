@@ -42,8 +42,7 @@ import { planScenes } from "@/lib/media.functions";
 import { streamImage } from "@/lib/stream-image";
 import { animate, download } from "@/lib/media-client";
 import { audioSeconds, exportVideo } from "@/lib/video-export";
-import { estimateProduction } from "@/lib/production";
-import { costLabel } from "@/lib/costs";
+import { estimateProduction, productionCostLabel } from "@/lib/production";
 import { saveVideo } from "@/lib/library";
 
 export const Route = createFileRoute("/video")({
@@ -265,10 +264,12 @@ function VideoStudio() {
       download(url, `vocalis-video.${blob.type.includes("mp4") ? "mp4" : "webm"}`);
       setTimeout(() => URL.revokeObjectURL(url), 5000);
       toast.success("Your video downloaded.");
+      let savedToLibrary = false;
       if (saveToLibrary) {
         setAutoStep("Saving your finished video to My Library…");
         try {
           await saveVideo(blob, script || items.map((s) => s.narration).join(" "));
+          savedToLibrary = true;
           toast.success("Finished video saved to My Library.");
         } catch (e) {
           toast.error(
@@ -276,6 +277,7 @@ function VideoStudio() {
           );
         }
       }
+      return savedToLibrary;
     } finally {
       setExporting(null);
       exportAbort.current = null;
@@ -343,8 +345,12 @@ function VideoStudio() {
         throw new Error("Some scenes are not ready. Start again to finish the missing pieces.");
       setAutoStep("Recording your finished video… keep this tab open");
       exportAbort.current = ctrl;
-      await exportReady(ready, ctrl.signal, true);
-      setAutoStep("Finished — your video downloaded and is ready in My Library.");
+      const savedToLibrary = await exportReady(ready, ctrl.signal, true);
+      setAutoStep(
+        savedToLibrary
+          ? "Finished — your video downloaded and is ready in My Library."
+          : "Finished — your video downloaded, but it could not be saved to My Library.",
+      );
     } catch (e) {
       if (ctrl.signal.aborted || (e as Error).name === "AbortError") {
         setAutoStep("Stopped. Your finished scenes are kept; start again to resume.");
@@ -484,7 +490,7 @@ function VideoStudio() {
           <p className="mt-3 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
             {script.length.toLocaleString()} characters · no length limit on the finished video
             <span>
-              {autoEstimate.exact ? "Remaining" : "Estimated"} cost: {costLabel(autoEstimate.credits)}
+              {autoEstimate.exact ? "Remaining" : "Estimated"} cost: {productionCostLabel(autoEstimate)}
             </span>
             <span>Export and library saving are free</span>
           </p>
@@ -722,7 +728,10 @@ function VideoStudio() {
             <div className="grid grid-cols-2 gap-3 rounded-xl border bg-muted/40 p-4 text-sm">
               <span className="text-muted-foreground">Scenes</span>
               <span className="text-right font-semibold">
-                {autoEstimate.scenes}{autoEstimate.exact ? "" : " estimated"}
+                {autoEstimate.scenes === autoEstimate.maxScenes
+                  ? autoEstimate.scenes
+                  : `${autoEstimate.scenes}–${autoEstimate.maxScenes}`}
+                {autoEstimate.exact ? "" : " estimated"}
               </span>
               <span className="text-muted-foreground">Voice</span>
               <span className="text-right font-semibold">
@@ -736,7 +745,7 @@ function VideoStudio() {
                 {autoEstimate.exact ? "Exact remaining cost" : "Estimated cost"}
               </span>
               <span className="text-right font-semibold text-primary">
-                {costLabel(autoEstimate.credits)}
+                {productionCostLabel(autoEstimate)}
               </span>
             </div>
             <p className="text-sm text-muted-foreground">

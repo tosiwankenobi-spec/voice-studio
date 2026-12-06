@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { estimatedSceneCount, estimateProduction } from "./production";
+import {
+  estimatedSceneCount,
+  estimateProduction,
+  productionCostLabel,
+} from "./production";
 
 describe("one-click video production", () => {
   it("estimates about 25 spoken words per scene, with at least one scene", () => {
@@ -12,16 +16,33 @@ describe("one-click video production", () => {
     const script = Array(50).fill("word").join(" ");
     expect(estimateProduction(script, [], false)).toEqual({
       scenes: 2,
+      maxScenes: 2,
       credits: 12,
+      maxCredits: 12,
       exact: false,
     });
+  });
+
+  it("allows for planners splitting at sentence and clause boundaries", () => {
+    const script = "A garden wakes at sunrise. A child waters the flowers, and the neighborhood blooms.";
+    const estimate = estimateProduction(script, [], false);
+    expect(estimate).toEqual({
+      scenes: 1,
+      maxScenes: 3,
+      credits: 7,
+      maxCredits: 17,
+      exact: false,
+    });
+    expect(productionCostLabel(estimate)).toBe("≈ 7–17 credits");
   });
 
   it("uses cloned-voice pricing for a new production", () => {
     const script = Array(50).fill("extraordinary").join(" ");
     expect(estimateProduction(script, [], true)).toEqual({
       scenes: 2,
+      maxScenes: 2,
       credits: 14,
+      maxCredits: 14,
       exact: false,
     });
   });
@@ -34,13 +55,23 @@ describe("one-click video production", () => {
     ];
     expect(estimateProduction("ignored", scenes, false)).toEqual({
       scenes: 3,
+      maxScenes: 3,
       credits: 5,
+      maxCredits: 5,
       exact: true,
     });
   });
 
   it("makes exporting an already finished production free", () => {
     const scenes = [{ narration: "Done", audio: "ready", image: "ready" }];
-    expect(estimateProduction("", scenes, false)).toEqual({ scenes: 1, credits: 0, exact: true });
+    const estimate = estimateProduction("", scenes, false);
+    expect(estimate).toEqual({
+      scenes: 1,
+      maxScenes: 1,
+      credits: 0,
+      maxCredits: 0,
+      exact: true,
+    });
+    expect(productionCostLabel(estimate)).toBe("Free");
   });
 });
