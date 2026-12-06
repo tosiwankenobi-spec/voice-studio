@@ -11,12 +11,21 @@ import {
   Loader2,
   Mic,
   Play,
+  Sparkles,
   Square,
   Trash2,
   Wand2,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -33,6 +42,9 @@ import { planScenes } from "@/lib/media.functions";
 import { streamImage } from "@/lib/stream-image";
 import { animate, download } from "@/lib/media-client";
 import { audioSeconds, exportVideo } from "@/lib/video-export";
+import { estimateProduction } from "@/lib/production";
+import { costLabel } from "@/lib/costs";
+import { saveVideo } from "@/lib/library";
 
 export const Route = createFileRoute("/video")({
   head: () => ({
@@ -70,6 +82,15 @@ type Scene = {
   jobId?: string | undefined;
 };
 
+const toRenderScenes = (items: readonly Scene[]) =>
+  items.map((s) => ({
+    image: s.image,
+    video: s.video,
+    audio: s.audio,
+    seconds: s.seconds ?? 5,
+    text: s.narration,
+  }));
+
 function VideoStudio() {
   const { user } = useAuth();
   const plan = useServerFn(planScenes);
@@ -84,6 +105,10 @@ function VideoStudio() {
   const [dubLang, setDubLang] = useState("fr");
   const [dubbing, setDubbing] = useState(false);
   const exportAbort = useRef<AbortController | null>(null);
+  const productionAbort = useRef<AbortController | null>(null);
+  const [autoRunning, setAutoRunning] = useState(false);
+  const [autoStep, setAutoStep] = useState("");
+  const [confirmAuto, setConfirmAuto] = useState(false);
   const [script, setScript] = useState("");
   const [look, setLook] = useState("cinematic, photorealistic");
   const [voice, setVoice] = useState<string>("Kore");
@@ -97,12 +122,19 @@ function VideoStudio() {
     const activeJobs = jobs.current;
     return () => {
       activeJobs.forEach((c) => c.abort());
+      productionAbort.current?.abort();
     };
   }, []);
   const scenesRef = useRef(scenes);
   scenesRef.current = scenes;
-  const patch = (id: string, p: Partial<Scene>) =>
-    setScenes((xs) => xs.map((x) => (x.id === id ? { ...x, ...p } : x)));
+  const replaceScenes = (next: Scene[]) => {
+    scenesRef.current = next;
+    setScenes(next);
+  };
+  const patch = (id: string, p: Partial<Scene>) => {
+    const next = scenesRef.current.map((x) => (x.id === id ? { ...x, ...p } : x));
+    replaceScenes(next);
+  };
 
   async function doPlan() {
     if (!user) {
@@ -113,7 +145,7 @@ function VideoStudio() {
     try {
       const r = await plan({ data: { script, look } });
       jobs.current.forEach((c) => c.abort());
-      setScenes(r.scenes.map((s) => ({ ...s, id: crypto.randomUUID() })));
+      replaceScenes(r.scenes.map((s) => ({ ...s, id: crypto.randomUUID() })));
       toast.success(`${r.scenes.length} scenes planned`);
     } catch (e) {
       toast.error((e as Error).message);
@@ -122,7 +154,7 @@ function VideoStudio() {
     }
   }
 
-  async function makeVoice(s: Scene) {
+  async function makeVoice(s: Scene, signal?: AbortSignal) {
     if (!user) throw new Error("Sign in to generate speech.");
     patch(s.id, { busy: "Voicing…" });
     try {
@@ -130,8 +162,14 @@ function VideoStudio() {
         ? saved.data?.find((v) => v.id === voice.slice(6))
         : undefined;
       const r = mine
-        ? await speakMine({ data: { text: s.narration, voiceId: mine.eleven_voice_id } })
-        : await speak({ data: { text: s.narration, voice } });
+        ? await speakMine({
+            data: { text: s.narration, voiceId: mine.eleven_voice_id },
+            ...(signal ? { signal } : {}),
+          })
+        : await speak({
+            data: { text: s.narration, voice },
+            ...(signal ? { signal } : {}),
+          });
       const audio = `data:${r.mime};base64,${r.audio}`;
       patch(s.id, { audio, seconds: await audioSeconds(audio), busy: undefined });
     } catch (e) {
@@ -140,7 +178,7 @@ function VideoStudio() {
     }
   }
 
-  async function makeImage(s: Scene) {
+  async function makeImage(s: Scene, signal?: AbortSignal) {
     if (!user) throw new Error("Sign in to create images.");
     patch(s.id, { busy: "Painting…", imageFinal: false, video: undefined, jobId: undefined });
     try {
@@ -150,6 +188,7 @@ function VideoStudio() {
           prompt: `${s.imagePrompt}. Style: ${look}. ${exportOpts.format === "9:16" ? "Tall vertical 9:16" : exportOpts.format === "1:1" ? "Square 1:1" : "Wide 16:9"} composition, no text.`,
         },
         (image, f) => patch(s.id, { image, imageFinal: f }),
+        signal,
       );
     } finally {
       patch(s.id, { busy: undefined });
@@ -211,38 +250,113 @@ function VideoStudio() {
     }
   }
 
-  const renderScenes = scenes.map((s) => ({
-    image: s.image,
-    video: s.video,
-    audio: s.audio,
-    seconds: s.seconds ?? 5,
-    text: s.narration,
-  }));
+  const renderScenes = toRenderScenes(scenes);
+
+  async function exportReady(items: Scene[], signal: AbortSignal, saveToLibrary = false) {
+    setExporting("Preparing export…");
+    try {
+      const blob = await exportVideo(
+        toRenderScenes(items),
+        (i) => setExporting(`Recording scene ${i + 1} of ${items.length}… keep this tab open`),
+        { ...exportOpts, signal },
+      );
+      signal.throwIfAborted();
+      const url = URL.createObjectURL(blob);
+      download(url, `vocalis-video.${blob.type.includes("mp4") ? "mp4" : "webm"}`);
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      toast.success("Your video downloaded.");
+      if (saveToLibrary) {
+        setAutoStep("Saving your finished video to My Library…");
+        try {
+          await saveVideo(blob, script || items.map((s) => s.narration).join(" "));
+          toast.success("Finished video saved to My Library.");
+        } catch (e) {
+          toast.error(
+            `Downloaded, but couldn't save to My Library: ${(e as Error).message}`,
+          );
+        }
+      }
+    } finally {
+      setExporting(null);
+      exportAbort.current = null;
+    }
+  }
 
   async function doExport() {
-    const missing = scenes.some((s) => !s.image || !s.audio);
-    if (missing) {
+    const current = scenesRef.current;
+    if (current.some((s) => !s.image || !s.audio)) {
       toast.error("Every scene needs a voice and an image first — use Make all scenes.");
       return;
     }
     const ctrl = new AbortController();
-    setExporting("Preparing export…");
     exportAbort.current = ctrl;
     try {
-      const blob = await exportVideo(
-        renderScenes,
-        (i) => setExporting(`Recording scene ${i + 1} of ${scenes.length}… keep this tab open`),
-        { ...exportOpts, signal: ctrl.signal },
-      );
-      download(
-        URL.createObjectURL(blob),
-        `vocalis-video.${blob.type.includes("mp4") ? "mp4" : "webm"}`,
-      );
+      await exportReady(current, ctrl.signal);
     } catch (e) {
       if ((e as Error).name !== "AbortError") toast.error((e as Error).message);
     } finally {
-      setExporting(null);
       exportAbort.current = null;
+    }
+  }
+
+  async function autoProduce() {
+    if (!user) {
+      toast.error("Sign in to create a finished video.");
+      return;
+    }
+    if (!scenesRef.current.length && !script.trim()) {
+      toast.error("Write or paste a script first.");
+      return;
+    }
+    const ctrl = new AbortController();
+    productionAbort.current = ctrl;
+    setConfirmAuto(false);
+    setAutoRunning(true);
+    setAutoStep("Getting your video ready…");
+    try {
+      if (!scenesRef.current.length) {
+        setAutoStep("Planning your scenes…");
+        const r = await plan({ data: { script, look }, signal: ctrl.signal });
+        ctrl.signal.throwIfAborted();
+        replaceScenes(r.scenes.map((s) => ({ ...s, id: crypto.randomUUID() })));
+      }
+
+      const ids = scenesRef.current.map((s) => s.id);
+      for (const [index, id] of ids.entries()) {
+        ctrl.signal.throwIfAborted();
+        const current = scenesRef.current.find((s) => s.id === id);
+        if (!current) continue;
+        if (!current.audio) {
+          setAutoStep(`Voicing scene ${index + 1} of ${ids.length}…`);
+          await makeVoice(current, ctrl.signal);
+        }
+        ctrl.signal.throwIfAborted();
+        const withAudio = scenesRef.current.find((s) => s.id === id);
+        if (withAudio && !withAudio.image) {
+          setAutoStep(`Creating picture ${index + 1} of ${ids.length}…`);
+          await makeImage(withAudio, ctrl.signal);
+        }
+      }
+
+      const ready = scenesRef.current;
+      if (!ready.length || ready.some((s) => !s.image || !s.audio))
+        throw new Error("Some scenes are not ready. Start again to finish the missing pieces.");
+      setAutoStep("Recording your finished video… keep this tab open");
+      exportAbort.current = ctrl;
+      await exportReady(ready, ctrl.signal, true);
+      setAutoStep("Finished — your video downloaded and is ready in My Library.");
+    } catch (e) {
+      if (ctrl.signal.aborted || (e as Error).name === "AbortError") {
+        setAutoStep("Stopped. Your finished scenes are kept; start again to resume.");
+        toast.message("Stopped — finished scenes kept. Start again to resume.");
+      } else {
+        setAutoStep("Paused on an error. Fix it, then resume without replacing finished scenes.");
+        toast.error((e as Error).message);
+      }
+    } finally {
+      productionAbort.current = null;
+      exportAbort.current = null;
+      setAutoRunning(false);
     }
   }
 
@@ -256,8 +370,8 @@ function VideoStudio() {
       const r = await translate({
         data: { lines: scenesRef.current.map((s) => s.narration), language: dubLang },
       });
-      setScenes((xs) =>
-        xs.map((x, i) => ({
+      replaceScenes(
+        scenesRef.current.map((x, i) => ({
           ...x,
           narration: r.lines[i] ?? x.narration,
           audio: undefined,
@@ -275,6 +389,7 @@ function VideoStudio() {
   }
 
   const total = scenes.reduce((a, s) => a + (s.seconds ?? 0), 0);
+  const autoEstimate = estimateProduction(script, scenes, voice.startsWith("saved:"));
 
   return (
     <div className="min-h-screen bg-background bg-glow font-sans">
@@ -295,18 +410,21 @@ function VideoStudio() {
             onChange={(e) => setScript(e.target.value)}
             rows={7}
             placeholder="Paste or write your script here…"
+            disabled={autoRunning}
           />
-          <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_auto_auto]">
+          <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_auto]">
             <Input
               value={look}
               onChange={(e) => setLook(e.target.value)}
               placeholder="Visual style, e.g. watercolor, anime, 1970s film"
+              disabled={autoRunning}
             />
             <select
               value={voice}
               onChange={(e) => setVoice(e.target.value)}
               className="h-9 rounded-md border bg-background px-3 text-sm"
               aria-label="Voice"
+              disabled={autoRunning}
             >
               {VOICES.map((v) => (
                 <option key={v}>{v}</option>
@@ -317,26 +435,71 @@ function VideoStudio() {
                 </option>
               ))}
             </select>
-            <Button onClick={doPlan} disabled={planning || !script.trim() || !user}>
+          </div>
+          <fieldset disabled={autoRunning} className="mt-4">
+            {exportPanel}
+          </fieldset>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <Button
+              size="lg"
+              onClick={() => setConfirmAuto(true)}
+              disabled={
+                autoRunning ||
+                planning ||
+                making ||
+                !!exporting ||
+                !user ||
+                (!script.trim() && !scenes.length)
+              }
+            >
+              {autoRunning ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Sparkles className="h-4 w-4" />
+              )}
+              {autoRunning
+                ? "Creating your video…"
+                : scenes.length
+                  ? "Finish & export video"
+                  : "Create finished video"}
+            </Button>
+            <Button
+              variant="outline"
+              onClick={doPlan}
+              disabled={autoRunning || planning || making || !script.trim() || !user}
+            >
               {planning ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
                 <Wand2 className="h-4 w-4" />
               )}{" "}
-              Plan scenes
+              Plan scenes manually
             </Button>
+            {autoRunning && (
+              <Button variant="ghost" onClick={() => productionAbort.current?.abort()}>
+                <X className="h-4 w-4" /> Stop production
+              </Button>
+            )}
           </div>
-          <p className="mt-2 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-            {script.length.toLocaleString()} characters · no length limit on the finished video{" "}
-            <CostHint kind="scene_planning" units={1} />
+          <p className="mt-3 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+            {script.length.toLocaleString()} characters · no length limit on the finished video
+            <span>
+              {autoEstimate.exact ? "Remaining" : "Estimated"} cost: {costLabel(autoEstimate.credits)}
+            </span>
+            <span>Export and library saving are free</span>
           </p>
+          {autoStep && (
+            <p role="status" className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
+              {autoRunning && <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary" />}
+              {autoStep}
+            </p>
+          )}
         </div>
 
         {scenes.length > 0 && (
           <>
-            <div className="mt-8">{exportPanel}</div>
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              <Button onClick={makeAll} disabled={making}>
+            <div className="mt-6 flex flex-wrap items-center gap-2">
+              <Button onClick={makeAll} disabled={making || autoRunning}>
                 {making ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
@@ -352,7 +515,7 @@ function VideoStudio() {
                 <Play className="h-4 w-4" />
                 Play
               </Button>
-              <Button variant="secondary" onClick={doExport} disabled={!!exporting}>
+              <Button variant="secondary" onClick={doExport} disabled={!!exporting || autoRunning}>
                 {exporting ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
@@ -396,6 +559,7 @@ function VideoStudio() {
                 onChange={(e) => setDubLang(e.target.value)}
                 className="h-9 rounded-md border bg-background px-3"
                 aria-label="Dub language"
+                disabled={autoRunning}
               >
                 {DUB_LANGUAGES.map((l) => (
                   <option key={l.code} value={l.code}>
@@ -407,7 +571,7 @@ function VideoStudio() {
                 size="sm"
                 variant="outline"
                 onClick={dub}
-                disabled={dubbing || !!exporting || making}
+                disabled={dubbing || !!exporting || making || autoRunning}
               >
                 {dubbing ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -468,9 +632,10 @@ function VideoStudio() {
                         size="icon"
                         variant="ghost"
                         aria-label="Remove scene"
+                        disabled={autoRunning}
                         onClick={() => {
                           jobs.current.get(s.id)?.abort();
-                          setScenes((xs) => xs.filter((x) => x.id !== s.id));
+                          replaceScenes(scenesRef.current.filter((x) => x.id !== s.id));
                         }}
                       >
                         <Trash2 className="h-4 w-4" />
@@ -487,17 +652,19 @@ function VideoStudio() {
                         })
                       }
                       aria-label="Narration"
+                      disabled={autoRunning}
                     />
                     <Input
                       value={s.imagePrompt}
                       onChange={(e) => patch(s.id, { imagePrompt: e.target.value })}
                       aria-label="Picture description"
+                      disabled={autoRunning}
                     />
                     <div className="flex flex-wrap items-center gap-2">
                       <Button
                         size="sm"
                         variant="secondary"
-                        disabled={!!s.busy}
+                        disabled={autoRunning || !!s.busy}
                         onClick={() => makeVoice(s).catch((e) => toast.error(e.message))}
                       >
                         <Mic className="h-4 w-4" />
@@ -506,7 +673,7 @@ function VideoStudio() {
                       <Button
                         size="sm"
                         variant="secondary"
-                        disabled={!!s.busy}
+                        disabled={autoRunning || !!s.busy}
                         onClick={() => makeImage(s).catch((e) => toast.error(e.message))}
                       >
                         <ImageIcon className="h-4 w-4" />
@@ -515,7 +682,7 @@ function VideoStudio() {
                       <Button
                         size="sm"
                         variant="secondary"
-                        disabled={!!s.busy || !s.image}
+                        disabled={autoRunning || !!s.busy || !s.image}
                         onClick={() => animateScene(s)}
                       >
                         <Film className="h-4 w-4" />
@@ -542,6 +709,53 @@ function VideoStudio() {
             </div>
           </>
         )}
+
+        <Dialog open={confirmAuto} onOpenChange={setConfirmAuto}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Create your finished video</DialogTitle>
+              <DialogDescription>
+                Vocalis will plan the scenes, create only missing narration and pictures, add your
+                captions and brand settings, then download the video and save it to My Library.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="grid grid-cols-2 gap-3 rounded-xl border bg-muted/40 p-4 text-sm">
+              <span className="text-muted-foreground">Scenes</span>
+              <span className="text-right font-semibold">
+                {autoEstimate.scenes}{autoEstimate.exact ? "" : " estimated"}
+              </span>
+              <span className="text-muted-foreground">Voice</span>
+              <span className="text-right font-semibold">
+                {voice.startsWith("saved:")
+                  ? saved.data?.find((v) => `saved:${v.id}` === voice)?.name || "Your voice"
+                  : voice}
+              </span>
+              <span className="text-muted-foreground">Size</span>
+              <span className="text-right font-semibold">{exportOpts.format}</span>
+              <span className="text-muted-foreground">
+                {autoEstimate.exact ? "Exact remaining cost" : "Estimated cost"}
+              </span>
+              <span className="text-right font-semibold text-primary">
+                {costLabel(autoEstimate.credits)}
+              </span>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              {autoEstimate.exact
+                ? "Finished scenes will be reused, so you will not pay for them again."
+                : "The scene count can vary after planning. You can stop at any point and resume without replacing finished work."}{" "}
+              Paid motion clips are not started automatically; gentle picture motion is included
+              during export.
+            </p>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setConfirmAuto(false)}>
+                Not yet
+              </Button>
+              <Button onClick={autoProduce}>
+                <Sparkles className="h-4 w-4" /> Start creating
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </main>
     </div>
   );

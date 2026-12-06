@@ -1,3 +1,5 @@
+- [ ] Add one-click Video Studio production: script → scenes → missing narration/images → export, with a preflight credit estimate, cancellation and resume without regenerating finished scenes.
+- [ ] Verify the automated workflow and existing manual scene controls, then run the full regression suite.
 - [x] Add a hands-on animated face editor with independent shape/style controls, live lip-sync and matching video export.
 - [x] Add an uploaded-portrait puppet mode with crop/style controls, adjustable lip-sync mouth placement and matching video export.
 - [ ] Verify live ElevenLabs cloned speech — blocked until a consented cloned voice is saved; live ElevenLabs Scribe transcription is verified.

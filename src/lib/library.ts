@@ -37,3 +37,24 @@ export async function saveClip(opts: {
   });
   if (error) throw error;
 }
+
+/** Saves an exported video without blocking its download if storage is unavailable. */
+export async function saveVideo(blob: Blob, prompt: string) {
+  const { data: u } = await supabase.auth.getUser();
+  if (!u.user) throw new Error("Sign in to save videos.");
+  const ext = blob.type.includes("mp4") ? "mp4" : "webm";
+  const path = `${u.user.id}/videos/${crypto.randomUUID()}.${ext}`;
+  const up = await supabase.storage
+    .from("clips")
+    .upload(path, blob, { contentType: blob.type || `video/${ext}` });
+  if (up.error) throw up.error;
+  const { error } = await supabase.from("media").insert({
+    kind: "video",
+    prompt: prompt.trim().slice(0, 2000) || "Vocalis video",
+    storage_path: path,
+  });
+  if (error) {
+    await supabase.storage.from("clips").remove([path]);
+    throw error;
+  }
+}
