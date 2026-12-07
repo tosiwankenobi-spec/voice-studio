@@ -1,3 +1,4 @@
+- [ ] Apply a professional creative redesign to the live app shell, Home and Voice Studio, then verify desktop/mobile and existing workflows.
 - [x] Add one-click Video Studio production: script → scenes → missing narration/images → export, with a preflight credit estimate, cancellation and resume without regenerating finished scenes.
 - [x] Verify the automated workflow and existing manual scene controls, then run the full regression suite.
 

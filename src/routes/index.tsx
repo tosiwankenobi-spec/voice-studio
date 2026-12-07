@@ -1,22 +1,23 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { ArrowRight, AudioLines, Clapperboard, Megaphone, Mic2, Play, Plus, ScanFace, Search, Users } from "lucide-react";
+import { ArrowRight, ArrowUpRight, AudioLines, BookOpen, Clapperboard, Languages, Megaphone, Mic2, Palette, Play, Plus, ScanFace, Search, Sparkles, Users } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { AISignIn } from "@/components/AISignIn";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { WaveMark } from "@/components/WaveMark";
+import { StudioArtwork, type StudioArt } from "@/components/StudioArtwork";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Home — Vocalis" },
-      { name: "description", content: "Create polished voiceovers, recordings and narrated videos from one studio." },
-      { property: "og:title", content: "Home — Vocalis" },
-      { property: "og:description", content: "Your AI audio and video creation workspace." },
+      { title: "Creative Workspace — Vocalis" },
+      { name: "description", content: "Create polished voiceovers, recordings and narrated videos from one professional creative workspace." },
+      { property: "og:title", content: "Creative Workspace — Vocalis" },
+      { property: "og:description", content: "Turn one idea into polished voice, audio and video." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -24,19 +25,19 @@ export const Route = createFileRoute("/")({
   component: HomePage,
 });
 
-const STUDIOS = [
-  { to: "/voice", title: "Voice Studio", description: "Write or paste a script, pick a voice, refine line by line.", icon: AudioLines, color: "text-primary" },
-  { to: "/editor", title: "Recording Editor", description: "Edit audio by editing the transcript. Patch words in your own voice.", icon: Mic2, color: "text-accent" },
-  { to: "/ad", title: "Product Ad", description: "Paste a product link and get a captioned vertical ad.", icon: Megaphone, color: "text-primary" },
-  { to: "/dialogue", title: "Multi-voice", description: "Podcasts and dialogues with a different voice for every speaker.", icon: Users, color: "text-foreground" },
-  { to: "/video", title: "Video Studio", description: "Turn a script into narrated scenes with pictures and motion.", icon: Clapperboard, color: "text-foreground" },
-  { to: "/avatar", title: "Talking Avatar", description: "Design an animated or photo face with speech-timed mouth shapes.", icon: ScanFace, color: "text-foreground" },
-] as const;
+const STUDIOS: ReadonlyArray<{ to: "/voice" | "/editor" | "/ad" | "/dialogue" | "/video" | "/avatar"; title: string; description: string; icon: typeof AudioLines; art: StudioArt; eyebrow: string }> = [
+  { to: "/voice", title: "Voice Studio", description: "Write, shape and direct natural voiceovers, one line at a time.", icon: AudioLines, art: "voice", eyebrow: "Write + narrate" },
+  { to: "/editor", title: "Recording Editor", description: "Edit recordings like text, clean the sound and patch any word.", icon: Mic2, art: "editor", eyebrow: "Edit + enhance" },
+  { to: "/video", title: "Video Studio", description: "Turn a script into a polished narrated video, ready to share.", icon: Clapperboard, art: "video", eyebrow: "Script to screen" },
+  { to: "/dialogue", title: "Multi-voice", description: "Give every speaker a distinct voice for podcasts and dialogue.", icon: Users, art: "dialogue", eyebrow: "Direct conversations" },
+  { to: "/ad", title: "Product Ad", description: "Transform a product page into a captioned, vertical video ad.", icon: Megaphone, art: "ad", eyebrow: "Sell the story" },
+  { to: "/avatar", title: "Talking Avatar", description: "Design a face and sync every mouth shape to your narration.", icon: ScanFace, art: "avatar", eyebrow: "Create a presenter" },
+];
 const QUICK = [
   { label: "Podcast intro", idea: "A warm thirty-second podcast intro for a small business show" },
   { label: "Product ad from a link", idea: "", to: "/ad" },
   { label: "Clean up a recording", idea: "", to: "/editor" },
-  { label: "Dub a video into French", idea: "", to: "/editor" },
+  { label: "Dub into French", idea: "", to: "/editor" },
 ] as const;
 
 type Recent = { id: string; title: string; studio: string; date: string };
@@ -53,7 +54,30 @@ async function loadRecent(): Promise<Recent[]> {
     ...(clips.data ?? []).map((x) => ({ id: `c-${x.id}`, title: x.text.slice(0, 70) || "Voice clip", studio: x.voice, date: x.created_at })),
     ...(media.data ?? []).map((x) => ({ id: `m-${x.id}`, title: x.prompt || `Saved ${x.kind}`, studio: x.kind === "video" ? "Video" : "Image", date: x.created_at })),
     ...(ads.data ?? []).map((x) => ({ id: `a-${x.id}`, title: (x.product as { title?: string })?.title || "Product ad", studio: "Product Ad", date: x.updated_at })),
-  ].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
+  ].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
+}
+
+function HeroCanvas() {
+  return (
+    <div className="relative mx-auto w-full max-w-sm lg:ml-auto" aria-hidden="true">
+      <div className="animate-drift rounded-3xl border border-foreground/10 bg-background/70 p-5 shadow-panel backdrop-blur-sm">
+        <div className="flex items-center justify-between">
+          <span className="flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.16em] text-muted-foreground"><span className="h-1.5 w-1.5 rounded-full bg-accent" />Live project</span>
+          <span className="rounded-full bg-primary/10 px-2 py-1 font-mono text-[8px] uppercase tracking-wider text-primary">Studio quality</span>
+        </div>
+        <div className="mt-7 flex items-center gap-3">
+          <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary font-display text-lg font-bold text-primary-foreground">K</span>
+          <div><p className="text-sm font-semibold">Kore</p><p className="mt-0.5 text-[11px] text-muted-foreground">Warm · Natural · Clear</p></div>
+          <Play className="ml-auto h-4 w-4 text-primary" />
+        </div>
+        <div className="mt-5 rounded-2xl border bg-surface p-4"><WaveMark className="h-16 justify-between text-primary" bars={20} /><div className="mt-3 h-1 overflow-hidden rounded-full bg-secondary"><div className="h-full w-2/3 rounded-full bg-primary" /></div></div>
+        <div className="mt-4 grid grid-cols-3 gap-2">
+          {["Script", "Voice", "Finish"].map((label, i) => <div key={label} className="rounded-xl border bg-card px-2 py-3 text-center"><span className={`mx-auto block h-1 w-7 rounded-full ${i === 0 ? "bg-creative" : i === 1 ? "bg-primary" : "bg-accent"}`} /><p className="mt-2 text-[9px] font-medium text-muted-foreground">{label}</p></div>)}
+        </div>
+      </div>
+      <div className="absolute -bottom-4 -left-5 rounded-2xl border border-accent/20 bg-card px-4 py-3 shadow-panel"><p className="font-mono text-[8px] uppercase tracking-widest text-muted-foreground">Ready to export</p><p className="mt-1 text-xs font-semibold text-accent">Voice · Audio · Video</p></div>
+    </div>
+  );
 }
 
 function HomePage() {
@@ -78,70 +102,90 @@ function HomePage() {
   return (
     <div className="min-h-screen bg-background font-sans">
       <SiteHeader />
-      <main className="mx-auto max-w-[1440px] px-6 pb-16 pt-8 lg:px-10">
-        <div className="flex flex-wrap items-end justify-between gap-5">
+      <main className="mx-auto max-w-[1480px] px-5 pb-20 pt-7 sm:px-7 lg:px-10 lg:pt-9">
+        <header className="flex flex-wrap items-center justify-between gap-5">
           <div>
-            <p className="text-sm text-muted-foreground">{today.date || "Your creative workspace"}</p>
-            <h1 className="mt-1 font-display text-4xl font-extrabold tracking-tight md:text-5xl">{today.greeting}, <span className="capitalize">{name}</span></h1>
+            <p className="flex items-center gap-2 text-[11px] font-medium text-muted-foreground"><span className="h-1.5 w-1.5 rounded-full bg-primary" />{today.date || "Your creative workspace"}</p>
+            <h1 className="mt-2 font-display text-3xl font-semibold tracking-[-0.04em] md:text-[38px]">{today.greeting}, <span className="capitalize">{name}.</span></h1>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <label className="relative block w-72 max-w-full">
-              <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-              <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search projects, voices, clips" className="pl-9" aria-label="Search projects, voices, clips" />
+          <div className="flex w-full items-center gap-2 sm:w-auto">
+            <label className="relative block min-w-0 flex-1 sm:w-64">
+              <Search className="absolute left-3.5 top-3.5 h-4 w-4 text-muted-foreground" />
+              <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search your workspace" className="h-11 rounded-full border-transparent bg-card pl-10 pr-4 text-xs" aria-label="Search projects, voices, clips" />
             </label>
-            <Button asChild size="lg"><Link to="/voice"><Plus className="h-4 w-4" />New project</Link></Button>
+            <Button asChild className="rounded-full px-5"><Link to="/voice"><Plus className="h-4 w-4" />New project</Link></Button>
           </div>
-        </div>
-        <section className="relative mt-8 overflow-hidden rounded-2xl border bg-card p-6 md:p-8">
-          <div className="relative z-10 max-w-3xl">
-            <p className="text-xs font-semibold uppercase tracking-widest text-primary">Start with an idea</p>
-            <h2 className="mt-3 font-display text-3xl font-bold md:text-4xl">What are we making today?</h2>
-            <p className="mt-3 text-muted-foreground">Start with an idea, then use Claude to draft your script and choose a voice.</p>
-            <form className="mt-6 flex flex-col gap-3 sm:flex-row" onSubmit={(e) => { e.preventDefault(); create(); }}>
-              <Input value={idea} onChange={(e) => setIdea(e.target.value)} placeholder="A thirty-second ad for our new soy candle, warm and calm" aria-label="Project idea" className="h-12 flex-1 bg-background" />
-              <Button size="lg" type="submit">Create</Button>
-            </form>
-            <div className="mt-5 flex flex-wrap gap-2">
-              {QUICK.map((q) => "to" in q ? (
-                <Button key={q.label} asChild variant="outline" size="sm" className="rounded-full"><Link to={q.to}>{q.label}</Link></Button>
-              ) : (
-                <Button key={q.label} variant="outline" size="sm" className="rounded-full" onClick={() => navigate({ to: "/voice", search: { idea: q.idea } })}>{q.label}</Button>
-              ))}
+        </header>
+
+        <section className="hero-surface relative mt-7 overflow-hidden rounded-[28px] border p-6 sm:p-8 lg:p-10">
+          <div className="studio-grid pointer-events-none absolute inset-0 opacity-40" />
+          <div className="relative grid items-center gap-10 lg:grid-cols-[minmax(0,1.25fr)_minmax(300px,0.75fr)]">
+            <div>
+              <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-primary"><Sparkles className="h-3.5 w-3.5" />From first thought to final cut</p>
+              <h2 className="mt-5 max-w-2xl font-display text-[42px] font-semibold leading-[0.98] tracking-[-0.055em] sm:text-5xl xl:text-[58px]">Make something<br /><span className="text-primary">worth hearing.</span></h2>
+              <p className="mt-5 max-w-xl text-sm leading-6 text-muted-foreground sm:text-[15px]">Describe your idea. Vocalis helps you write it, voice it and turn it into polished audio or video.</p>
+              <form className="mt-7 flex flex-col gap-2.5 rounded-2xl border bg-background/75 p-2 shadow-panel backdrop-blur-sm sm:flex-row" onSubmit={(e) => { e.preventDefault(); create(); }}>
+                <Input value={idea} onChange={(e) => setIdea(e.target.value)} placeholder="A thirty-second ad for our new soy candle…" aria-label="Project idea" className="h-11 flex-1 border-0 bg-transparent px-3 shadow-none focus-visible:ring-0" />
+                <Button type="submit" className="px-6">Bring it to life<ArrowRight className="h-4 w-4" /></Button>
+              </form>
+              <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
+                {QUICK.map((q) => "to" in q ? (
+                  <Link key={q.label} to={q.to} className="text-[11px] font-medium text-muted-foreground underline decoration-border underline-offset-4 transition-colors hover:text-primary">{q.label}</Link>
+                ) : (
+                  <button key={q.label} className="text-[11px] font-medium text-muted-foreground underline decoration-border underline-offset-4 transition-colors hover:text-primary" onClick={() => navigate({ to: "/voice", search: { idea: q.idea } })}>{q.label}</button>
+                ))}
+              </div>
             </div>
+            <HeroCanvas />
           </div>
-          <WaveMark className="absolute -right-4 bottom-4 hidden h-56 text-primary/50 xl:flex" bars={24} />
         </section>
         {!user && <AISignIn />}
-        <section className="mt-10">
+
+        <section className="mt-12">
           <div className="flex items-end justify-between gap-4">
-            <h2 className="font-display text-2xl font-bold">Studios</h2>
-            <p className="hidden text-sm text-muted-foreground md:block">Every tool shows its credit cost before you generate</p>
+            <div><p className="text-[9px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Your creative toolkit</p><h2 className="mt-2 font-display text-2xl font-semibold tracking-[-0.035em]">Choose a studio</h2></div>
+            <p className="hidden text-xs text-muted-foreground md:block">Clear credit costs before every generation</p>
           </div>
-          <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            {filteredStudios.map(({ to, title, description, icon: Icon, color }) => (
-              <Link key={to} to={to} className="group rounded-2xl border bg-card p-4 transition-colors hover:border-primary">
-                <div className="flex h-24 items-center justify-center rounded-xl bg-secondary px-4"><WaveMark className={`h-16 ${color}`} bars={18} /></div>
-                <div className="mt-4 flex items-center gap-2"><Icon className={`h-4 w-4 ${color}`} /><h3 className="font-display text-lg font-bold">{title}</h3></div>
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{description}</p>
+          <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {filteredStudios.map(({ to, title, description, icon: Icon, art, eyebrow }) => (
+              <Link key={to} to={to} className="studio-panel group p-3 transition-all duration-300 hover:-translate-y-1 hover:border-primary/35">
+                <StudioArtwork variant={art} />
+                <div className="px-2 pb-2 pt-5">
+                  <div className="flex items-center justify-between gap-3"><p className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted-foreground">{eyebrow}</p><ArrowUpRight className="h-4 w-4 text-muted-foreground transition-all group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary" /></div>
+                  <div className="mt-2 flex items-center gap-2"><Icon className="h-[18px] w-[18px] text-primary" strokeWidth={1.8} /><h3 className="font-display text-xl font-semibold tracking-[-0.025em]">{title}</h3></div>
+                  <p className="mt-2 text-[13px] leading-5 text-muted-foreground">{description}</p>
+                </div>
               </Link>
             ))}
           </div>
+          {filteredStudios.length === 0 && <div className="studio-panel mt-5 p-8 text-center text-sm text-muted-foreground">No studios match “{search}”.</div>}
         </section>
-        <section className="mt-10">
-          <div className="flex items-center justify-between"><h2 className="font-display text-2xl font-bold">Recent work</h2><Link to="/library" className="flex items-center gap-1 text-sm font-semibold text-primary">Open library<ArrowRight className="h-4 w-4" /></Link></div>
-          <div className="mt-4 overflow-hidden rounded-2xl border bg-card">
-            {user && filteredRecent.map((item) => (
-              <Link to="/library" key={item.id} className="flex items-center gap-4 border-b p-4 last:border-0 hover:bg-secondary">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-secondary text-primary"><Play className="ml-0.5 h-4 w-4 fill-current" /></span>
-                <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{item.title}</span><span className="text-sm text-muted-foreground">{item.studio} · {new Date(item.date).toLocaleDateString()}</span></span>
-                <WaveMark className="hidden h-8 text-muted-foreground md:flex" bars={18} />
-              </Link>
-            ))}
-            {(!user || recent.isLoading || filteredRecent.length === 0) && (
-              <div className="p-6 text-sm text-muted-foreground">{!user ? "Sign in to see your saved work here." : recent.isLoading ? "Loading your recent work…" : search ? "No work matches your search." : "Your next finished project will appear here."}</div>
-            )}
-          </div>
-        </section>
+
+        <div className="mt-12 grid items-start gap-6 xl:grid-cols-[minmax(0,1.5fr)_minmax(280px,0.5fr)]">
+          <section>
+            <div className="flex items-center justify-between"><div><p className="text-[9px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Pick up where you left off</p><h2 className="mt-2 font-display text-2xl font-semibold tracking-[-0.035em]">Recent work</h2></div><Link to="/library" className="flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline">Open library<ArrowRight className="h-3.5 w-3.5" /></Link></div>
+            <div className="studio-panel mt-5 overflow-hidden">
+              {user && filteredRecent.map((item) => (
+                <Link to="/library" key={item.id} className="group flex items-center gap-4 border-b p-4 last:border-0 hover:bg-secondary/60">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground"><Play className="ml-0.5 h-4 w-4 fill-current" /></span>
+                  <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{item.title}</span><span className="mt-1 block text-[11px] text-muted-foreground">{item.studio} · {new Date(item.date).toLocaleDateString()}</span></span>
+                  <ArrowUpRight className="h-4 w-4 text-muted-foreground" />
+                </Link>
+              ))}
+              {(!user || recent.isLoading || filteredRecent.length === 0) && (
+                <div className="flex items-center gap-4 p-6"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-secondary text-muted-foreground"><BookOpen className="h-5 w-5" /></span><div><p className="text-sm font-semibold">Your next project starts here.</p><p className="mt-1 text-xs text-muted-foreground">{!user ? "Sign in to see your saved work." : recent.isLoading ? "Loading your recent work…" : search ? "No work matches your search." : "Finished projects will appear here."}</p></div></div>
+              )}
+            </div>
+          </section>
+          <aside className="studio-panel p-5">
+            <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Finishing touches</p><h2 className="mt-2 font-display text-xl font-semibold">Make it sound like you</h2>
+            <div className="mt-5 space-y-2">
+              <Link to="/pronunciations" search={{ term: "" }} className="flex items-center gap-3 rounded-xl bg-surface p-3 transition-colors hover:bg-secondary"><Languages className="h-4 w-4 text-accent" /><span className="flex-1 text-xs font-semibold">Pronunciation dictionary</span><ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground" /></Link>
+              <Link to="/brand" className="flex items-center gap-3 rounded-xl bg-surface p-3 transition-colors hover:bg-secondary"><Palette className="h-4 w-4 text-creative" /><span className="flex-1 text-xs font-semibold">Your brand kit</span><ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground" /></Link>
+              <Link to="/voices" className="flex items-center gap-3 rounded-xl bg-surface p-3 transition-colors hover:bg-secondary"><Mic2 className="h-4 w-4 text-primary" /><span className="flex-1 text-xs font-semibold">Your saved voices</span><ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground" /></Link>
+            </div>
+          </aside>
+        </div>
       </main>
     </div>
   );

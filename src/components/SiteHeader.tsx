@@ -22,7 +22,7 @@ import { UsageWarning } from "@/components/UsageWarning";
 import { WARN_AT } from "@/lib/costs";
 
 const CREATE = [
-  { to: "/", label: "Home", icon: Home, exact: true },
+  { to: "/", label: "Overview", icon: Home, exact: true },
   { to: "/voice", label: "Voice Studio", icon: AudioLines },
   { to: "/dialogue", label: "Multi-voice", icon: Users },
   { to: "/editor", label: "Recording Editor", icon: PencilLine },
@@ -40,11 +40,15 @@ const LIBRARY = [
 
 function Brand() {
   return (
-    <Link to="/" className="flex items-center gap-3" aria-label="Vocalis home">
-      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-        <AudioLines className="h-5 w-5" />
+    <Link to="/" className="group flex items-center gap-3" aria-label="Vocalis home">
+      <span className="relative flex h-10 w-10 items-center justify-center rounded-[14px] bg-primary text-primary-foreground shadow-glow transition-transform group-hover:-rotate-3">
+        <AudioLines className="h-5 w-5" strokeWidth={2.4} />
+        <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-sidebar bg-accent" />
       </span>
-      <span className="font-display text-2xl font-extrabold tracking-tight">Vocalis</span>
+      <span>
+        <span className="block font-display text-[23px] font-bold leading-none tracking-[-0.04em]">Vocalis</span>
+        <span className="mt-1 block text-[9px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">Creative studio</span>
+      </span>
     </Link>
   );
 }
@@ -53,24 +57,15 @@ function CreditCard() {
   const { summary, allowance, share } = useMonthUsage();
   const used = Math.round(summary?.total ?? 0);
   return (
-    <div
-      className={`mx-4 rounded-2xl border bg-card p-4 ${share >= WARN_AT ? "border-primary" : ""}`}
-    >
-      <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-        <span>Credits this month</span>
-        <span className="font-mono text-foreground">
-          {used.toLocaleString()} / {allowance.toLocaleString()}
-        </span>
+    <div className={`mx-4 rounded-2xl border bg-surface p-4 ${share >= WARN_AT ? "border-primary" : "border-sidebar-border"}`}>
+      <div className="flex items-center justify-between gap-2 text-[11px]">
+        <span className="text-muted-foreground">Monthly credits</span>
+        <span className="font-mono text-[10px] text-foreground">{used.toLocaleString()} / {allowance.toLocaleString()}</span>
       </div>
-      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-secondary">
-        <div
-          className="h-full rounded-full bg-primary"
-          style={{ width: `${Math.min(100, share * 100)}%` }}
-        />
+      <div className="mt-3 h-1 overflow-hidden rounded-full bg-secondary">
+        <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${Math.min(100, share * 100)}%` }} />
       </div>
-      <Link to="/usage" className="mt-3 inline-block text-xs font-semibold text-muted-foreground hover:text-foreground">
-        See usage
-      </Link>
+      <Link to="/usage" className="mt-3 inline-flex text-[11px] font-semibold text-muted-foreground transition-colors hover:text-primary">View usage &amp; limits</Link>
     </div>
   );
 }
@@ -87,50 +82,50 @@ export function SiteHeader() {
   }
   const name = user?.email?.split("@")[0] ?? "Guest";
   const initials = name.slice(0, 2).toUpperCase();
-  const linkClass =
-    "flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground";
-  const active = { className: `${linkClass} bg-secondary text-primary` };
+  const linkClass = "group relative flex min-h-10 items-center gap-3 rounded-xl border border-transparent px-3 text-[13px] font-medium text-muted-foreground transition-all hover:bg-sidebar-accent hover:text-foreground";
+  const active = { className: `${linkClass} border-primary/15 bg-primary/10 font-semibold text-primary hover:bg-primary/10 hover:text-primary` };
   return (
     <>
-      <aside className="studio-rail fixed inset-y-0 left-0 z-40 hidden w-60 flex-col border-r bg-sidebar lg:flex">
-        <div className="px-5 py-6"><Brand /></div>
-        <nav className="min-h-0 flex-1 overflow-y-auto px-3 pb-4" aria-label="Main navigation">
-          <p className="mb-2 px-3 pt-2 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">Create</p>
+      <aside className="studio-rail fixed inset-y-0 left-0 z-40 hidden w-60 flex-col border-r border-sidebar-border bg-sidebar lg:flex">
+        <div className="px-5 pb-7 pt-6"><Brand /></div>
+        <nav className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-3 pb-5" aria-label="Main navigation">
+          <p className="mb-2 px-3 text-[9px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Workspace</p>
           <div className="space-y-1">
             {CREATE.map(({ to, label, icon: Icon, ...rest }) => (
               <Link key={to} to={to} className={linkClass} activeProps={active} activeOptions={{ exact: "exact" in rest }}>
-                <Icon className="h-4 w-4 shrink-0" />{label}
+                <Icon className="h-[17px] w-[17px] shrink-0" strokeWidth={1.8} />{label}
               </Link>
             ))}
           </div>
-          <p className="mb-2 mt-7 px-3 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">Library</p>
+          <div className="mx-3 my-5 h-px bg-sidebar-border" />
+          <p className="mb-2 px-3 text-[9px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Your assets</p>
           <div className="space-y-1">
             {LIBRARY.map(({ to, label, icon: Icon, ...rest }) => (
               <Link key={to} to={to} search={"search" in rest ? rest.search : true} className={linkClass} activeProps={active}>
-                <Icon className="h-4 w-4 shrink-0" />{label}
+                <Icon className="h-[17px] w-[17px] shrink-0" strokeWidth={1.8} />{label}
               </Link>
             ))}
           </div>
         </nav>
-        {user && <CreditCard />}
-        <div className="mt-4 flex items-center gap-3 border-t px-5 py-5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-secondary font-display text-xs font-bold text-primary">{initials}</span>
+        {user && <div className="pb-4"><CreditCard /></div>}
+        <div className="flex items-center gap-3 border-t border-sidebar-border px-5 py-4">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-secondary font-display text-[11px] font-bold text-primary">{initials}</span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold capitalize">{name}</p>
-            <p className="truncate text-xs text-muted-foreground">{user ? "Your workspace" : "Preview mode"}</p>
+            <p className="truncate text-[13px] font-semibold capitalize">{name}</p>
+            <p className="mt-0.5 truncate text-[10px] text-muted-foreground">{user ? "Personal workspace" : "Exploring as guest"}</p>
           </div>
           {ready && (user ? (
-            <button onClick={signOut} aria-label="Sign out" title={user.email ?? ""} className="text-muted-foreground hover:text-foreground"><LogOut className="h-4 w-4" /></button>
+            <button onClick={signOut} aria-label="Sign out" title={user.email ?? ""} className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"><LogOut className="h-4 w-4" /></button>
           ) : (
-            <Link to="/auth" className="text-xs font-semibold text-primary">Sign in</Link>
+            <Link to="/auth" className="rounded-lg px-2 py-1 text-[11px] font-bold text-primary hover:bg-primary/10">Sign in</Link>
           ))}
         </div>
       </aside>
-      <header className="border-b bg-sidebar px-5 py-4 lg:hidden">
-        <div className="flex items-center justify-between"><Brand />{ready && (user ? <button onClick={signOut} aria-label="Sign out"><LogOut className="h-4 w-4" /></button> : <Link to="/auth" className="text-sm font-semibold text-primary">Sign in</Link>)}</div>
-        <nav className="-mx-2 mt-4 flex max-w-full gap-1 overflow-x-auto whitespace-nowrap px-2 pb-1" aria-label="Main navigation">
+      <header className="sticky top-0 z-40 border-b border-sidebar-border bg-sidebar/95 px-5 py-3 backdrop-blur-xl lg:hidden">
+        <div className="flex items-center justify-between"><Brand />{ready && (user ? <button onClick={signOut} aria-label="Sign out" className="rounded-lg p-2 text-muted-foreground"><LogOut className="h-4 w-4" /></button> : <Link to="/auth" className="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground">Sign in</Link>)}</div>
+        <nav className="no-scrollbar -mx-2 mt-3 flex max-w-full gap-1 overflow-x-auto whitespace-nowrap px-2" aria-label="Main navigation">
           {[...CREATE, ...LIBRARY].map(({ to, label, ...rest }) => (
-            <Link key={to} to={to} search={"search" in rest ? rest.search : true} className="rounded-lg px-3 py-2 text-xs font-semibold text-muted-foreground" activeProps={{ className: "rounded-lg bg-secondary px-3 py-2 text-xs font-semibold text-primary" }}>
+            <Link key={to} to={to} search={"search" in rest ? rest.search : true} className="rounded-lg px-3 py-2 text-[11px] font-semibold text-muted-foreground" activeProps={{ className: "rounded-lg bg-primary/10 px-3 py-2 text-[11px] font-semibold text-primary" }}>
               {label}
             </Link>
           ))}

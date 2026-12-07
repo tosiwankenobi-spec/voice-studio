@@ -1,7 +1,7 @@
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Loader2, PenLine } from "lucide-react";
+import { ChevronDown, Loader2, PenLine, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { askClaude } from "@/lib/studio.functions";
@@ -48,46 +48,39 @@ export function ScriptGenerator({
   }
 
   return (
-    <div className="mt-6 rounded-xl border bg-secondary p-4">
-      <div className="mb-3 flex items-center gap-2 text-sm font-semibold">
-        <PenLine className="h-4 w-4 text-primary" /> Write a script for me
+    <details className="group mt-5 overflow-hidden rounded-2xl border bg-surface">
+      <summary className="flex cursor-pointer list-none items-center gap-3 p-4 transition-colors hover:bg-secondary/50">
+        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-creative/10 text-creative"><PenLine className="h-4 w-4" /></span>
+        <span className="flex-1"><span className="block text-sm font-semibold">Write a script for me</span><span className="mt-0.5 block text-[11px] font-normal text-muted-foreground">Choose a topic, length and tone</span></span>
+        <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" />
+      </summary>
+      <div className="border-t p-4">
+        <label className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground" htmlFor="script-topic">What’s your idea?</label>
+        <Input
+          id="script-topic"
+          value={topic}
+          onChange={(e) => setTopic(e.target.value)}
+          placeholder="For example, launching our new coffee shop"
+          maxLength={300}
+          className="mt-2 bg-background"
+        />
+        <div className="mt-4 text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">Length</div>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {LENGTHS.map((l, i) => (
+            <Button key={l.label} size="sm" variant={length === i ? "default" : "outline"} onClick={() => setLength(i)}>{l.label}</Button>
+          ))}
+        </div>
+        <div className="mt-4 text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">Tone</div>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {TONES.map((t) => (
+            <Button key={t} size="sm" variant={tone === t ? "default" : "outline"} onClick={() => setTone(t)}>{t}</Button>
+          ))}
+        </div>
+        <Button className="mt-5 w-full" disabled={busy || disabled || !topic.trim()} onClick={write}>
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+          {busy ? "Writing your script…" : "Write my script"}
+        </Button>
       </div>
-      <Input
-        value={topic}
-        onChange={(e) => setTopic(e.target.value)}
-        placeholder="What's it about? e.g. launching our new coffee shop"
-        maxLength={300}
-      />
-      <div className="mt-3 text-xs text-muted-foreground">Length</div>
-      <div className="mt-1 flex flex-wrap gap-2">
-        {LENGTHS.map((l, i) => (
-          <Button
-            key={l.label}
-            size="sm"
-            variant={length === i ? "default" : "outline"}
-            onClick={() => setLength(i)}
-          >
-            {l.label}
-          </Button>
-        ))}
-      </div>
-      <div className="mt-3 text-xs text-muted-foreground">Tone</div>
-      <div className="mt-1 flex flex-wrap gap-2">
-        {TONES.map((t) => (
-          <Button
-            key={t}
-            size="sm"
-            variant={tone === t ? "default" : "outline"}
-            onClick={() => setTone(t)}
-          >
-            {t}
-          </Button>
-        ))}
-      </div>
-      <Button className="mt-4 w-full" disabled={busy || disabled || !topic.trim()} onClick={write}>
-        {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <PenLine className="h-4 w-4" />}
-        {busy ? "Writing…" : "Write my script"}
-      </Button>
-    </div>
+    </details>
   );
 }

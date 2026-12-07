@@ -212,16 +212,16 @@ function Studio() {
   return (
     <div className="min-h-screen bg-background font-sans">
       <SiteHeader />
-      <main className="mx-auto max-w-[1500px] px-6 pb-16 pt-6 lg:px-8">
-        <header className="flex flex-wrap items-center justify-between gap-4 border-b pb-6">
+      <main className="mx-auto max-w-[1500px] px-5 pb-20 pt-7 sm:px-7 lg:px-9">
+        <header className="flex flex-wrap items-center justify-between gap-5">
           <div className="min-w-0">
-            <p className="text-sm text-muted-foreground">Voice Studio · {savedLabel}</p>
-            <h1 className="mt-1 max-w-3xl truncate font-display text-3xl font-bold md:text-4xl">{title}</h1>
+            <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground"><span>Voice Studio</span><span className="h-1 w-1 rounded-full bg-border" /><span className="normal-case tracking-normal">{savedLabel}</span></div>
+            <h1 className="mt-2 max-w-3xl truncate font-display text-3xl font-semibold tracking-[-0.04em] md:text-[38px]">{title}</h1>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" disabled={!!busy || !firstSentence || !user} onClick={runPreview}>
               {busy === "preview" && <Loader2 className="h-4 w-4 animate-spin" />}
-              Preview first line · Free
+              Preview first line <span className="rounded-md bg-accent/10 px-1.5 py-0.5 text-[9px] uppercase tracking-wider text-accent">Free</span>
             </Button>
             <Button
               disabled={!takes[0]}
@@ -235,37 +235,38 @@ function Studio() {
           </div>
         </header>
         {!user && <AISignIn />}
-        <div className="mt-6 flex flex-wrap items-center gap-2 rounded-2xl border bg-card p-3">
-          <span className="flex items-center gap-2 px-2 text-sm font-semibold text-accent"><Sparkles className="h-4 w-4" />Claude</span>
+        <section className="studio-panel mt-6 flex flex-wrap items-center gap-2 p-2.5">
+          <span className="flex items-center gap-2 px-2 text-xs font-semibold text-creative"><Sparkles className="h-4 w-4" />AI script tools</span>
+          <span className="mx-1 hidden h-5 w-px bg-border sm:block" />
           {QUICK.map((q) => (
-            <Button key={q} size="sm" variant="outline" className="rounded-full" disabled={!!busy || !user} onClick={() => runClaude(q)}>{q}</Button>
+            <Button key={q} size="sm" variant="ghost" className="rounded-lg bg-surface text-[11px] text-muted-foreground hover:text-foreground" disabled={!!busy || !user} onClick={() => runClaude(q)}>{q}</Button>
           ))}
-        </div>
-        <div className="mt-5 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_330px]">
+        </section>
+        <div className="mt-5 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
           <div className="min-w-0">
-            <section className="rounded-2xl border bg-card p-5">
-              <div className="flex items-center justify-between gap-3">
-                <h2 className="font-display text-lg font-bold">Script</h2>
-                <span className="font-mono text-xs text-muted-foreground">{text.length}/5000</span>
+            <section className="studio-panel overflow-hidden">
+              <div className="flex items-center justify-between gap-3 border-b bg-surface/50 px-5 py-4">
+                <div><p className="text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Your words</p><h2 className="mt-1 font-display text-xl font-semibold">Script editor</h2></div>
+                <span className="rounded-full bg-secondary px-2.5 py-1 font-mono text-[10px] text-muted-foreground">{text.length.toLocaleString()} / 5,000</span>
               </div>
               <Textarea
                 value={text}
                 onChange={(e) => setText(e.target.value)}
-                placeholder="Type or paste your script… or ask Claude to write one."
-                className="mt-4 min-h-52 resize-y border-0 bg-background text-[17px] leading-relaxed"
+                placeholder="Start writing here, paste your script, or let Claude draft it for you…"
+                className="min-h-64 resize-y rounded-none border-0 bg-transparent px-6 py-6 text-[18px] leading-8 shadow-none focus-visible:ring-0"
                 maxLength={5000}
               />
-              {!user && (
-                <p className="mt-2 text-xs text-muted-foreground"><Link to="/auth" className="text-primary hover:underline">Sign in to save your work</Link></p>
-              )}
-              <PronunciationHints text={text} />
-              <ScriptGenerator onScript={setText} disabled={!!busy || !user} />
-              <form className="mt-4 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (ask.trim()) runClaude(ask); }}>
-                <Input value={ask} onChange={(e) => setAsk(e.target.value)} placeholder="Ask Claude anything about your script…" />
-                <Button type="submit" variant="secondary" disabled={!!busy || !ask.trim() || !user} aria-label="Ask Claude">
-                  {busy === "claude" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
-                </Button>
-              </form>
+              <div className="px-5 pb-5">
+                {!user && <p className="mb-3 text-[11px] text-muted-foreground"><Link to="/auth" className="font-semibold text-primary hover:underline">Sign in to save your work</Link></p>}
+                <PronunciationHints text={text} />
+                <ScriptGenerator onScript={setText} disabled={!!busy || !user} />
+                <form className="mt-4 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (ask.trim()) runClaude(ask); }}>
+                  <Input value={ask} onChange={(e) => setAsk(e.target.value)} placeholder="Ask Claude to refine any part of your script…" className="bg-surface" />
+                  <Button type="submit" variant="secondary" disabled={!!busy || !ask.trim() || !user} aria-label="Ask Claude">
+                    {busy === "claude" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
+                  </Button>
+                </form>
+              </div>
             </section>
             <LineTakes
               text={text}
@@ -279,50 +280,51 @@ function Studio() {
             />
           </div>
           <aside className="flex min-w-0 flex-col gap-5">
-            <section className="rounded-2xl border bg-card p-4">
-              <div className="flex items-center justify-between px-1"><h2 className="font-display text-lg font-bold">Voice</h2><Link to="/voices" className="text-xs font-semibold text-primary">Browse all</Link></div>
-              <div className="mt-3 space-y-2">
+            <section className="studio-panel p-5">
+              <div className="flex items-center justify-between"><div><p className="text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Narrator</p><h2 className="mt-1 font-display text-xl font-semibold">Choose a voice</h2></div><Link to="/voices" className="text-[11px] font-semibold text-primary hover:underline">My voices</Link></div>
+              <div className="mt-4 grid grid-cols-2 gap-2">
                 {VOICES.map((v) => (
-                  <button key={v} onClick={() => setVoice(v)} className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left ${voice === v ? "border-primary bg-primary/15" : "bg-background hover:border-muted-foreground"}`}>
-                    <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-display text-sm font-bold ${voice === v ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground"}`}>{v[0]}</span>
-                    <span className="min-w-0 flex-1"><span className="block font-semibold">{v}</span><span className="text-xs text-muted-foreground">Stock voice</span></span>
-                    <AudioLines className={`h-4 w-4 ${voice === v ? "text-primary" : "text-muted-foreground"}`} />
+                  <button key={v} aria-pressed={voice === v} onClick={() => setVoice(v)} className={`flex items-center gap-2.5 rounded-xl border p-2.5 text-left transition-all ${voice === v ? "border-primary/50 bg-primary/10" : "border-transparent bg-surface hover:border-border hover:bg-secondary"}`}>
+                    <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg font-display text-xs font-bold ${voice === v ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground"}`}>{v[0]}</span>
+                    <span className="min-w-0 flex-1"><span className="block truncate text-xs font-semibold">{v}</span><span className="mt-0.5 block text-[9px] text-muted-foreground">Stock voice</span></span>
+                    {voice === v && <AudioLines className="h-3.5 w-3.5 text-primary" />}
                   </button>
                 ))}
               </div>
             </section>
-            <section className="rounded-2xl border bg-card p-4">
-              <h2 className="font-display text-lg font-bold">Delivery</h2>
-              <div className="mt-3 flex flex-wrap gap-2">
+            <section className="studio-panel p-5">
+              <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Performance</p><h2 className="mt-1 font-display text-xl font-semibold">Delivery style</h2>
+              <div className="mt-4 flex flex-wrap gap-2">
                 {STYLES.map((s) => (
-                  <Button key={s} size="sm" variant={style === s ? "default" : "outline"} className="rounded-full" onClick={() => setStyle(s)}>
+                  <Button key={s} size="sm" variant={style === s ? "default" : "outline"} className="rounded-lg text-[11px]" onClick={() => setStyle(s)}>
                     {s ? s.replace("Say ", "").replace("with ", "") : "Natural"}
                   </Button>
                 ))}
               </div>
             </section>
-            <section className="rounded-2xl border border-primary/60 bg-card p-4">
-              <div className="flex items-center justify-between text-sm"><span className="text-muted-foreground">{sentences(text).length} lines · {text.length} characters</span><CostHint kind="tts" units={text.length} /></div>
+            <section className="hero-surface rounded-2xl border border-primary/25 p-5 shadow-glow">
+              <div className="flex items-center justify-between gap-2 text-[11px]"><span className="text-muted-foreground">{sentences(text).length} lines · {text.length.toLocaleString()} characters</span><CostHint kind="tts" units={text.length} /></div>
               <Button className="mt-4 w-full" size="lg" disabled={!!busy || !text.trim() || !user} onClick={runVoice}>
                 {busy === "voice" ? <Loader2 className="h-4 w-4 animate-spin" /> : <AudioLines className="h-4 w-4" />}
-                {busy === "voice" ? "Generating…" : "Generate voice"}
+                {busy === "voice" ? "Generating your voiceover…" : "Generate voiceover"}
               </Button>
+              <p className="mt-3 text-center text-[10px] text-muted-foreground">Saved to My Library when it’s ready</p>
             </section>
-            <section className="rounded-2xl border bg-card p-4">
-              <h2 className="font-display text-lg font-bold">Generated takes</h2>
-              {!takes.length && <p className="mt-2 text-sm text-muted-foreground">Generated audio appears here.</p>}
+            <section className="studio-panel p-5">
+              <div className="flex items-center justify-between"><h2 className="font-display text-lg font-semibold">Generated takes</h2>{takes.length > 0 && <span className="rounded-full bg-secondary px-2 py-1 font-mono text-[9px] text-muted-foreground">{takes.length}</span>}</div>
+              {!takes.length && <div className="mt-4 rounded-xl border border-dashed bg-surface p-5 text-center"><AudioLines className="mx-auto h-5 w-5 text-muted-foreground" /><p className="mt-2 text-xs text-muted-foreground">Your generated audio will appear here.</p></div>}
               <div className="mt-3 flex flex-col gap-3">
                 {takes.map((t, i) => (
-                  <div key={t.id} className="rounded-xl bg-background p-3">
-                    <div className="mb-2 flex items-center justify-between text-xs text-muted-foreground">
+                  <div key={t.id} className="rounded-xl border bg-surface p-3">
+                    <div className="mb-2 flex items-center justify-between text-[10px] text-muted-foreground">
                       <span>Take {takes.length - i} · {t.voice}</span>
                       <div className="flex gap-1">
-                        <button aria-label="Download" onClick={async () => download(await taggedDownloadUrl(t.url), `vocalis-take-${takes.length - i}.wav`)}><Download className="h-4 w-4 hover:text-primary" /></button>
-                        <button aria-label="Delete" onClick={() => setTakes((x) => x.filter((y) => y.id !== t.id))}><Trash2 className="h-4 w-4 hover:text-destructive" /></button>
+                        <button className="rounded-md p-1.5 hover:bg-secondary" aria-label="Download" onClick={async () => download(await taggedDownloadUrl(t.url), `vocalis-take-${takes.length - i}.wav`)}><Download className="h-3.5 w-3.5 hover:text-primary" /></button>
+                        <button className="rounded-md p-1.5 hover:bg-secondary" aria-label="Delete" onClick={() => setTakes((x) => x.filter((y) => y.id !== t.id))}><Trash2 className="h-3.5 w-3.5 hover:text-destructive" /></button>
                       </div>
                     </div>
                     <audio controls src={t.url} className="w-full" />
-                    <p className="mt-2 line-clamp-2 text-xs text-muted-foreground">{t.text}</p>
+                    <p className="mt-2 line-clamp-2 text-[11px] leading-5 text-muted-foreground">{t.text}</p>
                   </div>
                 ))}
               </div>
