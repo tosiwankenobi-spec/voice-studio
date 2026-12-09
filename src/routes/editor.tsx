@@ -32,6 +32,8 @@ import { changedSpan, alignTranscriptWords } from "@/lib/patch";
 import { SiteHeader } from "@/components/SiteHeader";
 import { PronunciationHints } from "@/components/PronunciationHints";
 import { SocialClips } from "@/components/SocialClips";
+import { useFirstProject } from "@/hooks/useFirstProject";
+import { FirstProjectGuide } from "@/components/FirstProjectGuide";
 import {
   askClaude,
   generateSpeech,
@@ -97,6 +99,9 @@ function Editor() {
   const [file, setFile] = useState<File | null>(null);
   const [myVoiceId, setMyVoiceId] = useState<string | null>(null);
   const [status, setStatus] = useState("");
+  const [guideCleaned, setGuideCleaned] = useState(false);
+  const [guideSaved, setGuideSaved] = useState(false);
+  const guide = useFirstProject("podcast", () => {});
   const { user } = useAuth();
   const qc = useQueryClient();
   const saved = useQuery({ queryKey: ["voices"], queryFn: listVoices, enabled: !!user });
@@ -178,6 +183,8 @@ function Editor() {
       return;
     }
     setOriginal({ url: URL.createObjectURL(file), name: file.name });
+    setGuideCleaned(false);
+    setGuideSaved(false);
     setResult(null);
     setFile(file);
     setMyVoiceId(null);
@@ -314,6 +321,10 @@ function Editor() {
           <p className="mt-2 text-muted-foreground">Delete words to cut them. Type new ones to patch them in.</p>
         </header>
         {!user && <AISignIn />}
+        {guide.project && <FirstProjectGuide kind="podcast" completed={[!!original && words.length > 0, guideCleaned, guideSaved]}
+          next={!original ? "Upload your episode to get its transcript and audio timeline." : !guideCleaned ? "Open Clean up audio, choose Clean up everything, then listen back. Cleanup is free and undoable." : "Listen to the cleaned episode, then choose Save to library or export a WAV copy."}
+          action={() => { if (!original && !busy) input.current?.click(); else document.getElementById("podcast-project-timeline")?.scrollIntoView({ block: "start", behavior: "smooth" }); }}
+          actionLabel={!original ? "Upload episode" : guideCleaned ? "Listen and save" : "Clean up episode"} dismiss={guide.dismiss} />}
 
         <input
           ref={input}
@@ -344,15 +355,17 @@ function Editor() {
         ) : (
           <>
             {file && (
-              <div className="mt-8">
+              <div id="podcast-project-timeline" className="mt-8 scroll-mt-28">
                 <Timeline
                   file={file}
                   words={words}
                   apiRef={tlApi}
                   onTranscriptSync={(next) => {
+                    setGuideSaved(false);
                     synced.current = next;
                     setText(next);
                   }}
+                  onCleanupState={setGuideCleaned}
                   onSave={
                     user
                       ? (blob) => {
@@ -361,7 +374,7 @@ function Editor() {
                             voice: "Edited recording",
                             text: text || original.name,
                           })
-                            .then(() => toast.success("Edit saved to your library"))
+                            .then(() => { setGuideSaved(true); toast.success("Edit saved to your library"); })
                             .catch((e) =>
                               toast.error(e instanceof Error ? e.message : "Couldn't save"),
                             );

@@ -1,6 +1,6 @@
 ## Next original-feature releases (one at a time)
 - [x] Recording-to-social-clips: suggested moments, editable titles/ranges, preview, captions, vertical export and private library save.
-- [ ] Guided first project for YouTube videos, podcast cleanup and business ads. Next release.
+- [x] Guided first projects: three Home starting paths, focused setup, prepared studio inputs, real next-step guidance, signed-in handoff and phone verification.
 - [ ] Talking-face expressions, blinking, head movement and editable gestures.
 - [ ] Improve existing translation/dubbing with timing and pronunciation review.
 - [ ] Reusable series templates combining brand, captions, voice and layout.
@@ -10,6 +10,8 @@
 - [ ] Add permission-cleared real finished examples; no unsupported competitor claims.
 
 First-release verification: a spoken video uploaded and transcribed live, preview began at the selected one-second offset, a three-second 1080×1920 MP4 with audio downloaded and saved/read back in My Library. Audio-only and video exports both produced timed SRT captions; phone layout has no horizontal overflow or browser errors. Fixed original Recording Editor grid overflow and long exported titles. All 188 tests passed; final export tests and preview build passed. Suggestions are local editorial candidates, not engagement predictions; clips intentionally use the original recording, not timeline edits. Subsequent improvements are queued for separate releases as requested; nothing continues in the background.
+
+Guided-project verification: Home now offers video, podcast-cleanup and business-ad setup. A signed-in creator's chosen script/format and product details/ad length reached the correct tool without spending credits during setup. Real video production and a product-photo ad exported, saved and read back in My Library; podcast upload/transcription, cleanup, undo and private save completed the guide. Guides advance from actual results, dismiss cleanly and consume setup once; linked video drafts are not overwritten. Signed-out choices retain only a validated project kind through the sign-in link; authenticated return reopens the matching Home setup. Password/OAuth login itself was not retested. Fixed the ad product-link form overflow; all three phone paths and Home at 1440/887/390 px fit without overflow. All 197 tests passed and the preview build is clean. Later roadmap items remain separate releases.
 
 - [x] Verify private-link sign-in and exact-draft reopening on independent web/phone sessions; fix lost destination and provide physical-phone steps.
 

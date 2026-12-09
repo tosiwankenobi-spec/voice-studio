@@ -9,9 +9,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { useAuth } from "@/hooks/useAuth";
 import { draftSearch } from "@/lib/video-draft";
+import { firstProjectSearch } from "@/lib/first-project";
 
 export const Route = createFileRoute("/auth")({
-  validateSearch: draftSearch,
+  validateSearch: (search) => ({ ...draftSearch(search), ...firstProjectSearch(search) }),
   head: () => ({
     meta: [
       { title: "Sign in — Vocalis" },
@@ -26,7 +27,7 @@ export const Route = createFileRoute("/auth")({
 });
 
 function AuthPage() {
-  const { draft } = Route.useSearch();
+  const { draft, project } = Route.useSearch();
   const nav = useNavigate();
   const { user } = useAuth();
   const [mode, setMode] = useState<"in" | "up">("in");
@@ -37,8 +38,10 @@ function AuthPage() {
   useEffect(() => {
     if (!user) return;
     if (draft) void nav({ to: "/video", search: { draft } });
+    else if (project) void nav({ to: "/", search: { project } });
     else void nav({ to: "/library" });
-  }, [user, nav, draft]);
+  }, [user, nav, draft, project]);
+  const returnSearch = draft ? `?draft=${encodeURIComponent(draft)}` : project ? `?project=${project}` : "";
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -48,7 +51,7 @@ function AuthPage() {
         const { error } = await supabase.auth.signUp({
           email,
           password,
-          options: { emailRedirectTo: window.location.origin + "/auth" + (draft ? `?draft=${encodeURIComponent(draft)}` : "") },
+          options: { emailRedirectTo: window.location.origin + "/auth" + returnSearch },
         });
         if (error) throw error;
         toast.success("Check your email to confirm your account.");
@@ -65,7 +68,7 @@ function AuthPage() {
 
   async function social(p: "google" | "lovable") {
     const r = await lovable.auth.signInWithOAuth(p, {
-      redirect_uri: window.location.origin + "/auth" + (draft ? `?draft=${encodeURIComponent(draft)}` : ""),
+      redirect_uri: window.location.origin + "/auth" + returnSearch,
     });
     if (r.error) toast.error(r.error.message ?? "Sign-in failed");
   }

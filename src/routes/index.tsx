@@ -10,8 +10,11 @@ import { WaveMark } from "@/components/WaveMark";
 import { StudioArtwork, type StudioArt } from "@/components/StudioArtwork";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { FirstProjects } from "@/components/FirstProjects";
+import { firstProjectSearch } from "@/lib/first-project";
 
 export const Route = createFileRoute("/")({
+  validateSearch: firstProjectSearch,
   head: () => ({
     meta: [
       { title: "Creative Workspace — Vocalis" },
@@ -81,6 +84,7 @@ function HeroCanvas() {
 }
 
 function HomePage() {
+  const { project } = Route.useSearch();
   const { user } = useAuth();
   const navigate = useNavigate();
   const [idea, setIdea] = useState("");
@@ -117,6 +121,7 @@ function HomePage() {
           </div>
         </header>
 
+        <FirstProjects initialKind={project} />
         <section className="hero-surface relative mt-7 overflow-hidden rounded-[28px] border p-6 sm:p-8 lg:p-10">
           <div className="studio-grid pointer-events-none absolute inset-0 opacity-40" />
           <div className="relative grid items-center gap-10 lg:grid-cols-[minmax(0,1.25fr)_minmax(300px,0.75fr)]">

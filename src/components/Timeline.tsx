@@ -86,12 +86,14 @@ export function Timeline({
   onSave,
   apiRef,
   onTranscriptSync,
+  onCleanupState,
 }: {
   file: File;
   words?: Word[];
   onSave?: ((blob: Blob) => void) | undefined;
   apiRef?: RefObject<TimelineApi | null>;
   onTranscriptSync?: (text: string) => void;
+  onCleanupState?: (cleaned: boolean) => void;
 }) {
   const ctxRef = useRef<AudioContext | null>(null);
   const [buffer, setBuffer] = useState<AudioBuffer | null>(null);
@@ -367,6 +369,7 @@ export function Timeline({
     setPatches(prev.patches);
     syncText(prev.segs, prev.words);
     setMeasured(null);
+    onCleanupState?.(false);
   };
 
   // Keyboard shortcuts
@@ -469,6 +472,7 @@ export function Timeline({
     setPlayhead(0);
     setMeasured(result.lufs);
     syncText(next, result.timed);
+    onCleanupState?.(true);
   }
   async function previewCleanup(original: boolean, options: CleanupOptions) {
     stop();
@@ -501,6 +505,7 @@ export function Timeline({
     syncText(snapshot.segs, snapshot.words);
     setMeasured(null);
     cleanupBefore.current = null;
+    onCleanupState?.(false);
   }
 
   if (!buffer) {

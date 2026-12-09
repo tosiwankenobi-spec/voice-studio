@@ -45,6 +45,8 @@ import { download } from "@/lib/media-client";
 import { saveAdProject, restoreAdScenes, type AdProjectScene } from "@/lib/ad-project";
 import { speechUnits } from "@/lib/costs";
 import type { Json } from "@/integrations/supabase/types";
+import { useFirstProject } from "@/hooks/useFirstProject";
+import { FirstProjectGuide } from "@/components/FirstProjectGuide";
 
 export const Route = createFileRoute("/ad")({
   head: () => ({
@@ -114,6 +116,7 @@ function ProductAd() {
   const [adId, setAdId] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [result, setResult] = useState<{ url: string; blob: Blob } | null>(null);
+  const [guideSaved, setGuideSaved] = useState(false);
   const setScenes: typeof updateScenes = (next) => {
     setResult(null);
     updateScenes(next);
@@ -157,6 +160,11 @@ function ProductAd() {
     setResult(null);
     setProduct((x) => ({ ...x, ...p }));
   };
+  const guide = useFirstProject("ad", (p) => {
+    setProduct({ ...EMPTY_PRODUCT, title: p.title, description: p.description, store: p.store });
+    updateSettings((settings) => ({ ...settings, seconds: p.seconds }));
+  });
+  useEffect(() => { setGuideSaved(false); }, [product, scenes, settings]);
 
   /** A canvas-safe source for a product image: data URL for outside links, signed URL for uploads. */
   async function imageSrc(src: string) {
@@ -427,6 +435,7 @@ function ProductAd() {
         await supabase.storage.from("clips").remove([path]);
         throw error;
       }
+      setGuideSaved(true);
       toast.success("Saved to My Library");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Couldn't save the video");
@@ -456,7 +465,7 @@ function ProductAd() {
             <p className="text-sm text-muted-foreground">Product Ad · {settings.seconds} seconds · 9:16</p>
             <h1 className="mt-1 font-display text-3xl font-bold md:text-4xl">{product.title || "Product link to video ad"}</h1>
           </div>
-          <form className="flex min-w-72 flex-1 gap-2 sm:max-w-2xl" onSubmit={(e) => { e.preventDefault(); void readLink(); }}>
+          <form className="flex w-full min-w-0 flex-col gap-2 sm:min-w-72 sm:flex-1 sm:flex-row sm:max-w-2xl" onSubmit={(e) => { e.preventDefault(); void readLink(); }}>
             <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://yourstore.com/products/…" aria-label="Product link" />
             <Button type="submit" disabled={!url.trim() || !user || !!busy}>
               {busy === "read" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Link2 className="h-4 w-4" />}
@@ -465,9 +474,13 @@ function ProductAd() {
           </form>
         </header>
         {!user && <AISignIn />}
+        {guide.project && <FirstProjectGuide kind="ad" completed={[!!product.title.trim() && !!product.description.trim() && product.images.length > 0, scenes.length > 0, guideSaved]}
+          next={!product.images.length ? "Your product details are ready. Add a product photo, check the price, then write your ad." : !scenes.length ? "Check the product details, choose your tone, and write your ad. The credit cost appears beside the button." : "Review the wording, make the scenes, export your ad, then save it to My Library."}
+          action={() => document.getElementById(scenes.length ? "ad-project-scenes" : "ad-project-details")?.scrollIntoView({ block: "start", behavior: "smooth" })}
+          actionLabel={scenes.length ? "Review and finish" : "Add photos and details"} dismiss={guide.dismiss} />}
 
-        <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_340px]">
-          <section className="space-y-3 rounded-2xl border bg-card p-5">
+        <div id="ad-project-details" className="mt-6 grid grid-cols-1 gap-6 scroll-mt-28 lg:grid-cols-[minmax(0,1fr)_340px]">
+          <section className="min-w-0 space-y-3 rounded-2xl border bg-card p-5">
             <h2 className="font-display text-lg font-bold">Product</h2>
             <div className="grid gap-3 sm:grid-cols-[1fr_120px_90px]">
               <Input
@@ -673,7 +686,7 @@ function ProductAd() {
         </div>
 
         {scenes.length > 0 && (
-          <section className="mt-8">
+          <section id="ad-project-scenes" className="mt-8 scroll-mt-28">
             <div className="mb-4">{exportPanel}</div>
             <div className="flex flex-wrap items-center gap-2">
               <Button onClick={makeAll} disabled={!!busy}>

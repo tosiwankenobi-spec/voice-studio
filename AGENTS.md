@@ -37,3 +37,4 @@
 - Draft verification reads fresh private rows and uncached file bytes, compares canonical path-based snapshots and never spends AI credits; draft links contain only an ID and still require the owner's session.
 - Private-draft sign-in preserves only a validated draft UUID through the auth page and same-origin OAuth/email return; authenticated visitors return to that draft rather than the library.
 - Social clips use original-recording ranges, local transcript suggestions and trimmed audio through exportVideo; source video seeks before capture and captions retain timed words, avoiding new AI spending or altered editor timelines.
+- First-project setup is validated, account-scoped session data consumed once on studio entry; never put content in links or overwrite linked drafts. Guides follow actual media/cleanup/save results and reuse existing creation and credit gates. Sign-in returns the validated project kind to Home setup; private draft returns take precedence.

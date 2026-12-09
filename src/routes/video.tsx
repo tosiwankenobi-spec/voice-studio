@@ -46,6 +46,8 @@ import { estimateProduction, productionCostLabel } from "@/lib/production";
 import { saveVideo } from "@/lib/library";
 import { VideoDrafts } from "@/components/VideoDrafts";
 import { draftSearch } from "@/lib/video-draft";
+import { useFirstProject } from "@/hooks/useFirstProject";
+import { FirstProjectGuide } from "@/components/FirstProjectGuide";
 
 export const Route = createFileRoute("/video")({
   validateSearch: draftSearch,
@@ -116,6 +118,12 @@ function VideoStudio() {
   const [look, setLook] = useState("cinematic, photorealistic");
   const [voice, setVoice] = useState<string>("Kore");
   const [scenes, setScenes] = useState<Scene[]>([]);
+  const [guideSaved, setGuideSaved] = useState(false);
+  const guide = useFirstProject("video", (p) => {
+    setScript(p.script);
+    restoreExport({ format: p.format, captions: "karaoke", useBrand: true, aiLabel: true });
+  }, !initialDraftId);
+  useEffect(() => { setGuideSaved(false); }, [script, scenes, exportSettings.format, exportSettings.captions]);
   const [planning, setPlanning] = useState(false);
   const [making, setMaking] = useState(false);
   const [exporting, setExporting] = useState<string | null>(null);
@@ -274,6 +282,7 @@ function VideoStudio() {
         try {
           await saveVideo(blob, script || items.map((s) => s.narration).join(" "));
           savedToLibrary = true;
+          setGuideSaved(true);
           toast.success("Finished video saved to My Library.");
         } catch (e) {
           toast.error(
@@ -413,16 +422,21 @@ function VideoStudio() {
           picture — animate any scene into real motion.
         </p>
         {!user && <AISignIn draftId={initialDraftId} />}
+        {guide.project && <FirstProjectGuide kind="video" completed={[!!script.trim(), scenes.length > 0 && scenes.every((s) => !!s.audio && !!s.image), guideSaved]}
+          next={!script.trim() ? "Write the narration for your first video." : scenes.length > 0 && scenes.every((s) => !!s.audio && !!s.image) ? "Review the scenes, then finish and export your video. It will also save to My Library." : "Choose a voice and look, then review the credit estimate before creating your finished video."}
+          action={() => document.getElementById("video-project-inputs")?.scrollIntoView({ block: "start", behavior: "smooth" })}
+          actionLabel={!script.trim() ? "Add narration" : "Review and create"} dismiss={guide.dismiss} />}
         {user && <VideoDrafts key={user.id} userId={user.id} initialDraftId={initialDraftId}
           content={{ script, look, voice, scenes, settings: { ...exportSettings, dubLang } }}
           working={autoRunning || planning || making || dubbing || !!exporting || scenes.some(s => !!s.busy)}
           onOpen={(draft) => {
+            guide.dismiss();
             jobs.current.forEach(c => c.abort()); setPlaying(null);
             setScript(draft.script); setLook(draft.look); setVoice(draft.voice);
             replaceScenes(draft.scenes); restoreExport(draft.settings); setDubLang(draft.settings.dubLang); setAutoStep("");
           }} />}
 
-        <div className="mt-6 rounded-2xl border bg-card p-5">
+        <div id="video-project-inputs" className="mt-6 scroll-mt-28 rounded-2xl border bg-card p-5">
           <Textarea
             value={script}
             onChange={(e) => setScript(e.target.value)}
