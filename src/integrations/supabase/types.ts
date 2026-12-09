@@ -284,6 +284,49 @@ export type Database = {
         }
         Relationships: []
       }
+      video_drafts: {
+        Row: {
+          created_at: string
+          id: string
+          look: string
+          revision: number
+          scenes: NonNullable<Json>
+          script: string
+          settings: NonNullable<Json>
+          title: string
+          updated_at: string
+          user_id: string
+          voice: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          look?: string
+          revision?: number
+          scenes?: NonNullable<Json>
+          script?: string
+          settings?: NonNullable<Json>
+          title?: string
+          updated_at?: string
+          user_id?: string
+          voice?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          look?: string
+          revision?: number
+          scenes?: NonNullable<Json>
+          script?: string
+          settings?: NonNullable<Json>
+          title?: string
+          updated_at?: string
+          user_id?: string
+          voice?: string
+        }
+        Relationships: []
+      }
       voice_presets: {
         Row: {
           created_at: string

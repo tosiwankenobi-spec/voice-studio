@@ -30,7 +30,7 @@ export function useExportOptions(defaults: { format?: VideoFormat; captions?: Ca
     format,
     captions,
     aiDisclosure: aiLabel,
-    brand: hasBrand && useBrand ? { ...brand.data!.kit, logoUrl: brand.data!.logoUrl } : null,
+    brand: brand.data?.saved && useBrand ? { ...brand.data.kit, logoUrl: brand.data.logoUrl } : null,
   };
 
   const panel = (
@@ -88,7 +88,9 @@ export function useExportOptions(defaults: { format?: VideoFormat; captions?: Ca
     </div>
   );
 
-  return { options, panel };
+  return { options, panel, settings: { format, captions, useBrand, aiLabel }, restore: (settings: { format: VideoFormat; captions: CaptionStyle; useBrand: boolean; aiLabel: boolean }) => {
+    setFormat(settings.format); setCaptions(settings.captions); setUseBrand(settings.useBrand); setAiLabel(settings.aiLabel);
+  } };
 }
 
 /** Downloads .srt captions for the scenes (estimated timings). */

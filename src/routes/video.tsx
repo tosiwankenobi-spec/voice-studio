@@ -44,6 +44,7 @@ import { animate, download } from "@/lib/media-client";
 import { audioSeconds, exportVideo } from "@/lib/video-export";
 import { estimateProduction, productionCostLabel } from "@/lib/production";
 import { saveVideo } from "@/lib/library";
+import { VideoDrafts } from "@/components/VideoDrafts";
 
 export const Route = createFileRoute("/video")({
   head: () => ({
@@ -97,7 +98,7 @@ function VideoStudio() {
   const speakMine = useServerFn(speakWithMyVoice);
   const translate = useServerFn(translateLines);
   const saved = useQuery({ queryKey: ["voices"], queryFn: listVoices, enabled: !!user });
-  const { options: exportOpts, panel: exportPanel } = useExportOptions({
+  const { options: exportOpts, panel: exportPanel, settings: exportSettings, restore: restoreExport } = useExportOptions({
     format: "16:9",
     captions: "karaoke",
   });
@@ -409,6 +410,14 @@ function VideoStudio() {
           picture — animate any scene into real motion.
         </p>
         {!user && <AISignIn />}
+        {user && <VideoDrafts key={user.id} userId={user.id}
+          content={{ script, look, voice, scenes, settings: { ...exportSettings, dubLang } }}
+          working={autoRunning || planning || making || dubbing || !!exporting || scenes.some(s => !!s.busy)}
+          onOpen={(draft) => {
+            jobs.current.forEach(c => c.abort()); setPlaying(null);
+            setScript(draft.script); setLook(draft.look); setVoice(draft.voice);
+            replaceScenes(draft.scenes); restoreExport(draft.settings); setDubLang(draft.settings.dubLang); setAutoStep("");
+          }} />}
 
         <div className="mt-6 rounded-2xl border bg-card p-5">
           <Textarea
