@@ -31,3 +31,4 @@
 - Video exports go through `exportVideo` in `src/lib/video-export.ts` (formats, captions, brand kit, AI label); reuse `useExportOptions` for the UI.
 - Shared studio navigation lives in SiteHeader and studio artwork in StudioArtwork; global semantic tokens and fonts keep the creative workspace consistent across tools.
 - Phone home-screen support is manifest-only with InstallVocalis handling browser prompts and platform guidance; do not cache authenticated pages or add service workers without an explicit offline requirement.
+- Finished-file delivery refreshes private signed URLs through the authenticated browser client and prepares a File before the share gesture; share file bytes, never private links, and offer downloads when file sharing is unavailable.

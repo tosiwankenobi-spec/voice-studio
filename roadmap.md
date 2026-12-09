@@ -1,3 +1,9 @@
+- [x] Priority 1 — Finished-work delivery: searchable/filterable My Library and private-file sharing/download on web and phone.
+- [x] Verify delivery with signed-in saved work, mobile layout, search/filter behaviour and regression tests.
+
+Delivery verification: a real signed-in script generated a saved 5.32-second WAV, downloaded through the new delivery panel and reopened from My Library. Voice search, no-match recovery, Audio/Videos/Scripts filters and desktop/tablet/phone layout passed with no browser errors. Simulated native sharing received a 255,404-byte WAV File without a private URL; actual phone share-sheet interaction remains a physical-device check. File preparation refreshes private signed URLs, supports retry/abort and preserves formats; unsupported browsers download instead. All 167 tests passed and the preview build is clean. No new paid provider, public sharing links or schema changes were added.
+
+Next recommendations (not part of this delivery): priority 2 — resume unfinished video projects across devices; priority 3 — reusable voice/delivery presets across studios. Keep the product's own branding and avoid claiming complete competitor parity.
 - [x] Improve own-brand website/phone access with installation controls and platform guidance; verify mobile and existing creation tools.
 - [x] Confirm phone distribution: the user chose installation from the website, not Apple/Google store submission.
 

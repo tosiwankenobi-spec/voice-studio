@@ -1,8 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { toast } from "sonner";
-import { Download, FileText, Trash2, Loader2, Pencil } from "lucide-react";
+import { FileText, Trash2, Loader2, Pencil, Search, Plus, FolderOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { DeliverMedia } from "@/components/DeliverMedia";
+import { matchesLibrarySearch } from "@/lib/delivery";
 import { SiteHeader } from "@/components/SiteHeader";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -10,9 +15,9 @@ export const Route = createFileRoute("/_authenticated/library")({
   head: () => ({
     meta: [
       { title: "My Library — Vocalis" },
-      { name: "description", content: "Your saved scripts and voice clips." },
+      { name: "description", content: "Find your saved scripts, voice clips, images and videos. Share finished files from your Vocalis workspace." },
       { property: "og:title", content: "My Library — Vocalis" },
-      { property: "og:description", content: "Your saved scripts and voice clips." },
+      { property: "og:description", content: "Find, preview, download and share your finished Vocalis work on web and phone." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -43,7 +48,16 @@ async function loadLibrary() {
 
 function Library() {
   const qc = useQueryClient();
+  const [search, setSearch] = useState("");
+  const [view, setView] = useState("all");
   const { data, isLoading, error } = useQuery({ queryKey: ["library"], queryFn: loadLibrary });
+  const scripts = (data?.scripts ?? []).filter((s) => matchesLibrarySearch(search, s.title, s.content));
+  const clips = (data?.clips ?? []).filter((c) => matchesLibrarySearch(search, c.voice, c.text));
+  const media = (data?.media ?? []).filter((m) => matchesLibrarySearch(search, m.prompt, m.kind) && (view !== "images" && view !== "video" || m.kind === (view === "images" ? "image" : "video")));
+  const showScripts = view === "all" || view === "scripts";
+  const showClips = view === "all" || view === "audio";
+  const showMedia = view === "all" || view === "images" || view === "video";
+  const found = (showScripts ? scripts.length : 0) + (showClips ? clips.length : 0) + (showMedia ? media.length : 0);
 
   async function delScript(id: string) {
     const { error } = await supabase.from("scripts").delete().eq("id", id);
@@ -76,27 +90,37 @@ function Library() {
     <div className="min-h-screen bg-background bg-glow font-sans">
       <SiteHeader />
       <main className="mx-auto max-w-6xl px-5 pb-16 pt-7 sm:px-7 lg:px-9">
-        <h1 className="font-display text-4xl font-bold">
-          My <span className="text-primary">library</span>
-        </h1>
+        <header className="flex flex-wrap items-center justify-between gap-5">
+          <div><p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Your creative work</p><h1 className="mt-2 font-display text-4xl font-bold">My <span className="text-primary">library</span></h1></div>
+          <Button asChild><Link to="/voice"><Plus className="h-4 w-4" />New project</Link></Button>
+        </header>
+        <div className="mt-7 flex flex-wrap items-center justify-between gap-4 border-b pb-5">
+          <Tabs value={view} onValueChange={setView} className="min-w-0 max-w-full">
+            <TabsList aria-label="Library filters" className="h-11 max-w-full justify-start overflow-x-auto">
+              {[["all", "All work"], ["scripts", "Scripts"], ["audio", "Audio"], ["video", "Videos"], ["images", "Images"]].map(([value, label]) => <TabsTrigger key={value} value={value ?? "all"} className="px-2.5 text-xs sm:px-3">{label}</TabsTrigger>)}
+            </TabsList>
+          </Tabs>
+          <label className="relative w-full sm:w-72"><Search className="absolute left-3 top-3.5 h-4 w-4 text-muted-foreground" /><Input aria-label="Search library" placeholder="Find a script, voice or finished file" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-10" /></label>
+        </div>
         {isLoading && <Loader2 className="mt-8 h-6 w-6 animate-spin text-primary" />}
         {error && <p className="mt-8 text-destructive">{(error as Error).message}</p>}
+        {data && found === 0 && <div className="py-14 text-center"><FolderOpen className="mx-auto h-8 w-8 text-muted-foreground" /><h2 className="mt-4 font-display text-xl">{search ? "No matching work" : "Nothing here yet"}</h2><p className="mt-2 text-sm text-muted-foreground">{search ? "Try another search or choose a different filter." : "Your saved creations will appear here."}</p>{search && <Button variant="link" onClick={() => setSearch("")}>Clear search</Button>}</div>}
         {data && (
-          <div className="mt-8 grid gap-6 lg:grid-cols-2">
-            <section className="rounded-2xl border bg-card p-6">
-              <h2 className="font-display text-lg font-bold">Scripts ({data.scripts.length})</h2>
-              {data.scripts.length === 0 && (
+          <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-2">
+            {showScripts && scripts.length > 0 && <section className={`min-w-0 ${view === "scripts" ? "lg:col-span-2" : ""}`}>
+              <h2 className="font-display text-lg font-bold">Scripts ({scripts.length})</h2>
+              {scripts.length === 0 && (
                 <p className="mt-2 text-sm text-muted-foreground">No saved scripts yet.</p>
               )}
               <div className="mt-3 flex flex-col gap-3">
-                {data.scripts.map((s) => (
-                  <div key={s.id} className="rounded-xl bg-muted p-4">
+                {scripts.map((s) => (
+                  <div key={s.id} className="rounded-lg border bg-card p-4">
                     <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-2 font-semibold">
-                        <FileText className="h-4 w-4 text-primary" />
-                        {s.title}
+                      <div className="flex min-w-0 items-center gap-2 font-semibold">
+                        <FileText className="h-4 w-4 shrink-0 text-primary" />
+                        <span className="break-words">{s.title}</span>
                       </div>
-                      <div className="flex gap-1">
+                      <div className="flex shrink-0 gap-1">
                         <Button asChild size="icon" variant="ghost" aria-label="Open in studio">
                           <Link to="/voice" search={{ script: s.id }}>
                             <Pencil className="h-4 w-4" />
@@ -119,26 +143,24 @@ function Library() {
                   </div>
                 ))}
               </div>
-            </section>
-            <section className="rounded-2xl border bg-card p-6">
-              <h2 className="font-display text-lg font-bold">Voice clips ({data.clips.length})</h2>
-              {data.clips.length === 0 && (
+            </section>}
+            {showClips && clips.length > 0 && <section className={`min-w-0 ${view === "audio" ? "lg:col-span-2" : ""}`}>
+              <h2 className="font-display text-lg font-bold">Voice clips ({clips.length})</h2>
+              {clips.length === 0 && (
                 <p className="mt-2 text-sm text-muted-foreground">No saved clips yet.</p>
               )}
               <div className="mt-3 flex flex-col gap-3">
-                {data.clips.map((c) => (
-                  <div key={c.id} className="rounded-xl bg-muted p-3">
-                    <div className="mb-2 flex items-center justify-between text-xs text-muted-foreground">
-                      <span>
+                {clips.map((c) => (
+                  <div key={c.id} className="rounded-lg border bg-card p-4">
+                    <div className="mb-2 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                      <span className="min-w-0 break-words">
                         {c.voice} · {new Date(c.created_at).toLocaleString()}
                       </span>
-                      <div className="flex gap-2">
-                        <a href={c.url} download aria-label="Download">
-                          <Download className="h-4 w-4 hover:text-primary" />
-                        </a>
-                        <button aria-label="Delete" onClick={() => delClip(c.id, c.storage_path)}>
+                      <div className="flex shrink-0 gap-1">
+                        <DeliverMedia path={c.storage_path} title={c.text.slice(0, 70) || c.voice} />
+                        <Button size="icon" variant="ghost" aria-label="Delete" title="Delete clip" onClick={() => delClip(c.id, c.storage_path)}>
                           <Trash2 className="h-4 w-4 hover:text-destructive" />
-                        </button>
+                        </Button>
                       </div>
                     </div>
                     <audio controls src={c.url} className="w-full" />
@@ -146,17 +168,17 @@ function Library() {
                   </div>
                 ))}
               </div>
-            </section>
-            <section className="rounded-2xl border bg-card p-6 lg:col-span-2">
+            </section>}
+            {showMedia && media.length > 0 && <section className="min-w-0 lg:col-span-2">
               <h2 className="font-display text-lg font-bold">
-                Images &amp; videos ({data.media.length})
+                {view === "video" ? "Videos" : view === "images" ? "Images" : "Images & videos"} ({media.length})
               </h2>
-              {data.media.length === 0 && (
+              {media.length === 0 && (
                 <p className="mt-2 text-sm text-muted-foreground">No saved images or videos yet.</p>
               )}
               <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {data.media.map((m) => (
-                  <div key={m.id} className="overflow-hidden rounded-xl bg-muted">
+                {media.map((m) => (
+                  <div key={m.id} className="min-w-0 overflow-hidden rounded-lg border bg-card">
                     {m.kind === "video" ? (
                       <video src={m.url} controls className="aspect-video w-full object-cover" />
                     ) : (
@@ -169,18 +191,16 @@ function Library() {
                     <div className="flex items-start justify-between gap-2 p-3 text-xs text-muted-foreground">
                       <span className="line-clamp-2">{m.prompt || m.kind}</span>
                       <div className="flex shrink-0 gap-2">
-                        <a href={m.url} download aria-label="Download">
-                          <Download className="h-4 w-4 hover:text-primary" />
-                        </a>
-                        <button aria-label="Delete" onClick={() => delMedia(m.id, m.storage_path)}>
+                        <DeliverMedia path={m.storage_path} title={m.prompt || `Vocalis ${m.kind}`} />
+                        <Button size="icon" variant="ghost" aria-label="Delete" title="Delete file" onClick={() => delMedia(m.id, m.storage_path)}>
                           <Trash2 className="h-4 w-4 hover:text-destructive" />
-                        </button>
+                        </Button>
                       </div>
                     </div>
                   </div>
                 ))}
               </div>
-            </section>
+            </section>}
           </div>
         )}
       </main>
