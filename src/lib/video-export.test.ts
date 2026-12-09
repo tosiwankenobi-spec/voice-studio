@@ -180,6 +180,18 @@ it("rejects invalid durations before creating browser resources", async () => {
   expect(state.events).toEqual([]);
 });
 
+it("exports captions at the recording's actual word times instead of estimating them", () => {
+  const scenes = [{ seconds: 4, text: "Hello there", words: [{ w: "Hello", s: 1, e: 1.4 }, { w: "there", s: 2.5, e: 3 }] }];
+  const cues = videoCues(scenes, { captions: "subtitle" });
+  expect(cues[0]?.words[0]?.s).toBe(1);
+  expect(cues[0]?.words[1]?.s).toBe(2.5);
+});
+
+it("rejects invalid original-video offsets before starting paid-free browser export", async () => {
+  await expect(exportVideo([{ seconds: 3, video: "source.mp4", videoStart: -1 }], () => {})).rejects.toThrow("valid recording start");
+  expect(state.events).toEqual([]);
+});
+
 it("allows a healthy preload batch to exceed thirty seconds in total", async () => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   state.loadDelay = 20000;

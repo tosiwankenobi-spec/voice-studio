@@ -7,6 +7,7 @@ import {
   type Cue,
 } from "./captions";
 import { contrastText, type BrandKit } from "./brand";
+import type { Word } from "./audio";
 
 export type RenderScene = {
   image?: string | undefined;
@@ -15,6 +16,9 @@ export type RenderScene = {
   seconds: number;
   /** Narration text, used for captions. */
   text?: string | undefined;
+  /** Original recording offset; narration audio is already trimmed. */
+  videoStart?: number;
+  words?: Word[];
 };
 
 export type VideoFormat = "16:9" | "9:16" | "1:1";
@@ -254,9 +258,9 @@ function drawOverlays(
     ctx.restore();
   }
   if (opts.badge) {
-    const size = Math.round(base * 0.055);
     ctx.save();
-    ctx.font = `800 ${size}px "${font}", sans-serif`;
+    const target = Math.round(base * 0.055);
+    const size = fitFont(ctx, opts.badge, 800, target, font, W - pad * 2 - target * 1.2);
     const w = ctx.measureText(opts.badge).width + size * 1.2;
     const bg = opts.brand?.primary ?? "#f5a524";
     ctx.fillStyle = bg;
@@ -293,7 +297,8 @@ export function videoCues(scenes: RenderScene[], opts: ExportOptions = {}): Cue[
   let t = opts.brand?.introText ? INTRO_SECONDS : 0;
   const out: Cue[] = [];
   for (const s of scenes) {
-    out.push(...buildCues(estimateWordTimes(s.text ?? "", s.seconds, t), style));
+    const words = s.words?.map((w) => ({ ...w, s: w.s + t, e: w.e + t })) ?? estimateWordTimes(s.text ?? "", s.seconds, t);
+    out.push(...buildCues(words, style));
     t += s.seconds;
   }
   return out;
@@ -307,6 +312,8 @@ export async function exportVideo(
 ): Promise<Blob> {
   if (!scenes.length || scenes.some((s) => !Number.isFinite(s.seconds) || s.seconds <= 0))
     throw new Error("Every scene needs a valid duration before export.");
+  if (scenes.some((s) => s.videoStart !== undefined && (!Number.isFinite(s.videoStart) || s.videoStart < 0)))
+    throw new Error("Choose a valid recording start time.");
   opts.signal?.throwIfAborted();
   const fmt = VIDEO_FORMATS.find((f) => f.value === (opts.format ?? "16:9"))!;
   const W = opts.format ? fmt.w : 1280,
@@ -395,6 +402,17 @@ export async function exportVideo(
           video!.load();
         });
         await preparing(loaded);
+        if (scene.videoStart) {
+          const offset = scene.videoStart;
+          if (Number.isFinite(video.duration) && offset + scene.seconds > video.duration + 0.1)
+            throw new Error("The clip ends after the recording.");
+          const media = video;
+          await preparing(new Promise<void>((resolve, reject) => {
+            media.onseeked = () => resolve();
+            media.onerror = () => reject(new Error("Couldn't seek to the clip."));
+            media.currentTime = offset;
+          }));
+        }
       } else if (scene.image) image = await preparing(loadImg(scene.image));
       if (scene.audio) {
         const response = await preparing(fetch(scene.audio, { signal }));
@@ -407,7 +425,7 @@ export async function exportVideo(
         video,
         image,
         audio,
-        cues: buildCues(estimateWordTimes(scene.text ?? "", scene.seconds), style),
+        cues: buildCues(scene.words ?? estimateWordTimes(scene.text ?? "", scene.seconds), style),
       });
     }
     opts.signal?.throwIfAborted();
@@ -465,7 +483,7 @@ export async function exportVideo(
             current = i;
             onProgress(i);
             if (p.video) {
-              p.video.currentTime = 0;
+              if (!p.scene.videoStart) p.video.currentTime = 0;
               p.video.play().catch((error) => {
                 playbackError = error;
               });

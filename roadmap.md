@@ -1,3 +1,16 @@
+## Next original-feature releases (one at a time)
+- [x] Recording-to-social-clips: suggested moments, editable titles/ranges, preview, captions, vertical export and private library save.
+- [ ] Guided first project for YouTube videos, podcast cleanup and business ads. Next release.
+- [ ] Talking-face expressions, blinking, head movement and editable gestures.
+- [ ] Improve existing translation/dubbing with timing and pronunciation review.
+- [ ] Reusable series templates combining brand, captions, voice and layout.
+- [ ] Private invited-client review with time-specific comments.
+- [ ] Audit credit estimates and remaining-credit visibility across creation tools.
+- [ ] Extend the existing limited speech preview into a clearly limited first-project trial without untracked spending.
+- [ ] Add permission-cleared real finished examples; no unsupported competitor claims.
+
+First-release verification: a spoken video uploaded and transcribed live, preview began at the selected one-second offset, a three-second 1080×1920 MP4 with audio downloaded and saved/read back in My Library. Audio-only and video exports both produced timed SRT captions; phone layout has no horizontal overflow or browser errors. Fixed original Recording Editor grid overflow and long exported titles. All 188 tests passed; final export tests and preview build passed. Suggestions are local editorial candidates, not engagement predictions; clips intentionally use the original recording, not timeline edits. Subsequent improvements are queued for separate releases as requested; nothing continues in the background.
+
 - [x] Verify private-link sign-in and exact-draft reopening on independent web/phone sessions; fix lost destination and provide physical-phone steps.
 
 Private-link rule: opening a draft link and signing in must return to that exact draft, not My Library. Read and fixed the Video Studio preview sign-in, desktop/phone header sign-in/sign-out, Auth page destination, same-origin social/email return URLs and protected-route redirect; inspected useAuth session hydration and generated Lovable OAuth adapter (already preserve hydrated sessions/options). Draft open/verification remains owner-scoped and unchanged. No background job or database function performs sign-in routing. Two browser sessions verified a signed-out phone link reaches /auth?draft=ID, both sign-in entry links retain the ID, then restoring a test session returns to /video?draft=ID with private PNG/WAV, matching version/file counts and no errors; stale-write recovery and missing-file warnings also passed. All 183 tests passed, preview build clean. Actual email/password sign-in could not be exercised because preparing the temporary test account's password returned an auth-service 500; OAuth and physical-phone sign-in remain unverified. Project is not published. Physical check: publish, Save draft → Verify saved draft → Copy draft link; open on phone, sign into the same account, confirm title/version and play narration, then Verify saved draft again. No user records, permissions or provider settings were changed.

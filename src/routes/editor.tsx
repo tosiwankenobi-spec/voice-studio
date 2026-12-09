@@ -31,6 +31,7 @@ import { deletedTimelineWords, isPureDeletion, type Word } from "@/lib/audio";
 import { changedSpan, alignTranscriptWords } from "@/lib/patch";
 import { SiteHeader } from "@/components/SiteHeader";
 import { PronunciationHints } from "@/components/PronunciationHints";
+import { SocialClips } from "@/components/SocialClips";
 import {
   askClaude,
   generateSpeech,
@@ -370,9 +371,9 @@ function Editor() {
                 />
               </div>
             )}
-            <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_360px]">
-              <section className="rounded-2xl border bg-card p-6">
-                <div className="flex items-center justify-between">
+            <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+              <section className="min-w-0 rounded-2xl border bg-card p-6">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="font-display text-lg font-bold">Transcript</h2>
                   <div className="flex gap-2">
                     <Button
@@ -416,7 +417,7 @@ function Editor() {
                 <PronunciationHints text={text} />
               </section>
 
-              <aside className="flex flex-col gap-6">
+              <aside className="flex min-w-0 flex-col gap-6">
                 <div className="rounded-2xl border bg-card p-6">
                   <div className="flex items-center justify-between">
                     <h2 className="font-display text-lg font-bold">Original</h2>
@@ -552,6 +553,7 @@ function Editor() {
                 <DubPanel text={text} sourceUrl={original.url} />
               </aside>
             </div>
+            {file && user && !busy && <SocialClips key={original.url} file={file} sourceUrl={original.url} words={words} />}
           </>
         )}
       </main>

@@ -36,3 +36,4 @@
 - Video drafts store private media paths and refresh signed URLs on open; browser autosaves use revision-checked updates to prevent stale-device overwrites, and do not persist temporary progress or partial pictures.
 - Draft verification reads fresh private rows and uncached file bytes, compares canonical path-based snapshots and never spends AI credits; draft links contain only an ID and still require the owner's session.
 - Private-draft sign-in preserves only a validated draft UUID through the auth page and same-origin OAuth/email return; authenticated visitors return to that draft rather than the library.
+- Social clips use original-recording ranges, local transcript suggestions and trimmed audio through exportVideo; source video seeks before capture and captions retain timed words, avoiding new AI spending or altered editor timelines.
