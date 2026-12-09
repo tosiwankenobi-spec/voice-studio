@@ -45,11 +45,10 @@ import { audioSeconds, exportVideo } from "@/lib/video-export";
 import { estimateProduction, productionCostLabel } from "@/lib/production";
 import { saveVideo } from "@/lib/library";
 import { VideoDrafts } from "@/components/VideoDrafts";
+import { draftSearch } from "@/lib/video-draft";
 
 export const Route = createFileRoute("/video")({
-  validateSearch: (search: Record<string, unknown>): { draft?: string } => ({
-    ...(typeof search["draft"] === "string" && /^[0-9a-f-]{36}$/i.test(search["draft"]) ? { draft: search["draft"] } : {}),
-  }),
+  validateSearch: draftSearch,
   head: () => ({
     meta: [
       { title: "Video Studio — Vocalis" },
@@ -413,7 +412,7 @@ function VideoStudio() {
           Paste a script of any length. Claude splits it into scenes, each gets a voiceover and a
           picture — animate any scene into real motion.
         </p>
-        {!user && <AISignIn />}
+        {!user && <AISignIn draftId={initialDraftId} />}
         {user && <VideoDrafts key={user.id} userId={user.id} initialDraftId={initialDraftId}
           content={{ script, look, voice, scenes, settings: { ...exportSettings, dubLang } }}
           working={autoRunning || planning || making || dubbing || !!exporting || scenes.some(s => !!s.busy)}

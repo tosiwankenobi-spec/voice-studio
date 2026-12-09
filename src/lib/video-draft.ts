@@ -39,6 +39,11 @@ export function draftLink(origin: string, id: string) {
   return url.href;
 }
 
+export function draftSearch(search: Record<string, unknown>): { draft?: string } {
+  const id = search["draft"];
+  return typeof id === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) ? { draft: id } : {};
+}
+
 /** Stable snapshot: temporary progress and refreshed signed URLs never imply an edit. */
 export function draftFingerprint(title: string, content: DraftContent, pathFor: (url: string) => string) {
   return JSON.stringify({

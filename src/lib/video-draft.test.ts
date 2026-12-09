@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { assertDraftRevision, durableScenes, draftSettingsSchema, draftFingerprint, draftLink } from "./video-draft";
+import { assertDraftRevision, durableScenes, draftSettingsSchema, draftFingerprint, draftLink, draftSearch } from "./video-draft";
 
 describe("cross-device video drafts", () => {
+  it("keeps the exact draft through sign-in and rejects external destinations", () => {
+    const id = "12345678-1234-1234-1234-123456789abc";
+    expect(draftSearch({ draft: id })).toEqual({ draft: id });
+    expect(draftSearch({ draft: "https://attacker.example" })).toEqual({});
+    expect(draftSearch({ draft: "-".repeat(36) })).toEqual({});
+  });
   it("links to the exact draft without adding credentials or private media URLs", () => {
     expect(draftLink("https://vocalis.example", "draft-123")).toBe("https://vocalis.example/video?draft=draft-123");
   });

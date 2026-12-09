@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate, useLocation } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   AudioLines,
@@ -21,6 +21,7 @@ import { useMonthUsage } from "@/hooks/useMonthUsage";
 import { UsageWarning } from "@/components/UsageWarning";
 import { WARN_AT } from "@/lib/costs";
 import { InstallVocalis } from "@/components/InstallVocalis";
+import { draftSearch } from "@/lib/video-draft";
 
 const CREATE = [
   { to: "/", label: "Overview", icon: Home, exact: true },
@@ -72,6 +73,8 @@ function CreditCard() {
 }
 
 export function SiteHeader() {
+  const location = useLocation();
+  const authSearch = draftSearch(location.search);
   const { user, ready } = useAuth();
   const qc = useQueryClient();
   const nav = useNavigate();
@@ -79,7 +82,7 @@ export function SiteHeader() {
     await qc.cancelQueries();
     qc.clear();
     await supabase.auth.signOut();
-    nav({ to: "/auth", replace: true });
+    nav({ to: "/auth", search: authSearch, replace: true });
   }
   const name = user?.email?.split("@")[0] ?? "Guest";
   const initials = name.slice(0, 2).toUpperCase();
@@ -119,12 +122,12 @@ export function SiteHeader() {
           {ready && (user ? (
             <button onClick={signOut} aria-label="Sign out" title={user.email ?? ""} className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"><LogOut className="h-4 w-4" /></button>
           ) : (
-            <Link to="/auth" className="rounded-lg px-2 py-1 text-[11px] font-bold text-primary hover:bg-primary/10">Sign in</Link>
+            <Link to="/auth" search={authSearch} className="rounded-lg px-2 py-1 text-[11px] font-bold text-primary hover:bg-primary/10">Sign in</Link>
           ))}
         </div>
       </aside>
       <header className="sticky top-0 z-40 border-b border-sidebar-border bg-sidebar/95 px-5 py-3 backdrop-blur-xl lg:hidden">
-        <div className="flex items-center justify-between gap-3"><Brand /><div className="flex shrink-0 items-center gap-1"><InstallVocalis compact />{ready && (user ? <button onClick={signOut} aria-label="Sign out" className="rounded-lg p-2 text-muted-foreground"><LogOut className="h-4 w-4" /></button> : <Link to="/auth" className="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground">Sign in</Link>)}</div></div>
+        <div className="flex items-center justify-between gap-3"><Brand /><div className="flex shrink-0 items-center gap-1"><InstallVocalis compact />{ready && (user ? <button onClick={signOut} aria-label="Sign out" className="rounded-lg p-2 text-muted-foreground"><LogOut className="h-4 w-4" /></button> : <Link to="/auth" search={authSearch} className="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground">Sign in</Link>)}</div></div>
         <nav className="no-scrollbar -mx-2 mt-3 flex max-w-full gap-1 overflow-x-auto whitespace-nowrap px-2" aria-label="Main navigation">
           {[...CREATE, ...LIBRARY].map(({ to, label, ...rest }) => (
             <Link key={to} to={to} search={"search" in rest ? rest.search : true} className="rounded-lg px-3 py-2 text-[11px] font-semibold text-muted-foreground" activeProps={{ className: "rounded-lg bg-primary/10 px-3 py-2 text-[11px] font-semibold text-primary" }}>

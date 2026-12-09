@@ -8,8 +8,10 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { useAuth } from "@/hooks/useAuth";
+import { draftSearch } from "@/lib/video-draft";
 
 export const Route = createFileRoute("/auth")({
+  validateSearch: draftSearch,
   head: () => ({
     meta: [
       { title: "Sign in — Vocalis" },
@@ -24,6 +26,7 @@ export const Route = createFileRoute("/auth")({
 });
 
 function AuthPage() {
+  const { draft } = Route.useSearch();
   const nav = useNavigate();
   const { user } = useAuth();
   const [mode, setMode] = useState<"in" | "up">("in");
@@ -32,8 +35,10 @@ function AuthPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (user) nav({ to: "/library" });
-  }, [user, nav]);
+    if (!user) return;
+    if (draft) void nav({ to: "/video", search: { draft } });
+    else void nav({ to: "/library" });
+  }, [user, nav, draft]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -43,7 +48,7 @@ function AuthPage() {
         const { error } = await supabase.auth.signUp({
           email,
           password,
-          options: { emailRedirectTo: window.location.origin },
+          options: { emailRedirectTo: window.location.origin + "/auth" + (draft ? `?draft=${encodeURIComponent(draft)}` : "") },
         });
         if (error) throw error;
         toast.success("Check your email to confirm your account.");
@@ -60,7 +65,7 @@ function AuthPage() {
 
   async function social(p: "google" | "lovable") {
     const r = await lovable.auth.signInWithOAuth(p, {
-      redirect_uri: window.location.origin + "/auth",
+      redirect_uri: window.location.origin + "/auth" + (draft ? `?draft=${encodeURIComponent(draft)}` : ""),
     });
     if (r.error) toast.error(r.error.message ?? "Sign-in failed");
   }
