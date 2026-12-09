@@ -32,3 +32,26 @@ export async function durableScenes(scenes: DraftScene[], store: (url: string) =
 export function assertDraftRevision(saved: boolean) {
   if (!saved) throw new Error("This draft changed on another device. Open the latest version or save a copy.");
 }
+
+export function draftLink(origin: string, id: string) {
+  const url = new URL("/video", origin);
+  url.searchParams.set("draft", id);
+  return url.href;
+}
+
+/** Stable snapshot: temporary progress and refreshed signed URLs never imply an edit. */
+export function draftFingerprint(title: string, content: DraftContent, pathFor: (url: string) => string) {
+  return JSON.stringify({
+    title: title.trim().slice(0, 80) || "Untitled video",
+    script: content.script, look: content.look, voice: content.voice,
+    settings: draftSettingsSchema.parse(content.settings),
+    scenes: content.scenes.map((scene) => {
+      const clean = draftSceneSchema.parse(scene);
+      delete clean.image; delete clean.audio; delete clean.video;
+      if (scene.image && scene.imageFinal) clean.image = pathFor(scene.image);
+      if (scene.audio) clean.audio = pathFor(scene.audio);
+      if (scene.video) clean.video = pathFor(scene.video);
+      return clean;
+    }),
+  });
+}

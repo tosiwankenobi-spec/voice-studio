@@ -47,6 +47,9 @@ import { saveVideo } from "@/lib/library";
 import { VideoDrafts } from "@/components/VideoDrafts";
 
 export const Route = createFileRoute("/video")({
+  validateSearch: (search: Record<string, unknown>): { draft?: string } => ({
+    ...(typeof search["draft"] === "string" && /^[0-9a-f-]{36}$/i.test(search["draft"]) ? { draft: search["draft"] } : {}),
+  }),
   head: () => ({
     meta: [
       { title: "Video Studio — Vocalis" },
@@ -92,6 +95,7 @@ const toRenderScenes = (items: readonly Scene[]) =>
   }));
 
 function VideoStudio() {
+  const { draft: initialDraftId } = Route.useSearch();
   const { user } = useAuth();
   const plan = useServerFn(planScenes);
   const speak = useServerFn(generateSpeech);
@@ -410,7 +414,7 @@ function VideoStudio() {
           picture — animate any scene into real motion.
         </p>
         {!user && <AISignIn />}
-        {user && <VideoDrafts key={user.id} userId={user.id}
+        {user && <VideoDrafts key={user.id} userId={user.id} initialDraftId={initialDraftId}
           content={{ script, look, voice, scenes, settings: { ...exportSettings, dubLang } }}
           working={autoRunning || planning || making || dubbing || !!exporting || scenes.some(s => !!s.busy)}
           onOpen={(draft) => {
