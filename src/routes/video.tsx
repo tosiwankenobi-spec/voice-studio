@@ -45,6 +45,9 @@ import { audioSeconds, exportVideo } from "@/lib/video-export";
 import { estimateProduction, productionCostLabel } from "@/lib/production";
 import { saveVideo } from "@/lib/library";
 import { VideoDrafts } from "@/components/VideoDrafts";
+import { SeriesTemplates } from "@/components/SeriesTemplates";
+import { withSeriesCards } from "@/lib/series-template";
+import { DEFAULT_BRAND } from "@/lib/brand";
 import { draftSearch } from "@/lib/video-draft";
 import { useFirstProject } from "@/hooks/useFirstProject";
 import { FirstProjectGuide } from "@/components/FirstProjectGuide";
@@ -107,6 +110,9 @@ function VideoStudio() {
     format: "16:9",
     captions: "karaoke",
   });
+  const [series, setSeries] = useState({ introText: "", outroText: "", voicePresetId: null as string | null });
+  const [voiceStyle, setVoiceStyle] = useState("");
+  const videoOpts = { ...exportOpts, brand: withSeriesCards(exportOpts.brand, { ...DEFAULT_BRAND, logoUrl: null }, series.introText.trim(), series.outroText.trim()) };
   const [dubLang, setDubLang] = useState("fr");
   const [dubbing, setDubbing] = useState(false);
   const exportAbort = useRef<AbortController | null>(null);
@@ -178,7 +184,7 @@ function VideoStudio() {
             ...(signal ? { signal } : {}),
           })
         : await speak({
-            data: { text: s.narration, voice },
+            data: { text: s.narration, voice, ...(voiceStyle ? { style: voiceStyle } : {}) },
             ...(signal ? { signal } : {}),
           });
       const audio = `data:${r.mime};base64,${r.audio}`;
@@ -269,7 +275,7 @@ function VideoStudio() {
       const blob = await exportVideo(
         toRenderScenes(items),
         (i) => setExporting(`Recording scene ${i + 1} of ${items.length}… keep this tab open`),
-        { ...exportOpts, signal },
+        { ...videoOpts, signal },
       );
       signal.throwIfAborted();
       const url = URL.createObjectURL(blob);
@@ -436,6 +442,17 @@ function VideoStudio() {
             replaceScenes(draft.scenes); restoreExport(draft.settings); setDubLang(draft.settings.dubLang); setAutoStep("");
           }} />}
 
+        {user && <SeriesTemplates key={`series-${user.id}`} userId={user.id}
+          value={{ ...series, captions: exportSettings.captions, format: exportSettings.format, look }}
+          disabled={autoRunning}
+          onChange={(patch) => setSeries((prev) => ({ ...prev, ...patch }))}
+          onApply={(t, preset) => {
+            setSeries({ introText: t.introText, outroText: t.outroText, voicePresetId: t.voicePresetId });
+            restoreExport({ ...exportSettings, captions: t.captions, format: t.format });
+            if (t.look) setLook(t.look);
+            if (preset) { setVoice(preset.voice); setVoiceStyle(preset.style); }
+          }} />}
+
         <div id="video-project-inputs" className="mt-6 scroll-mt-28 rounded-2xl border bg-card p-5">
           <Textarea
             value={script}
@@ -453,7 +470,7 @@ function VideoStudio() {
             />
             <select
               value={voice}
-              onChange={(e) => setVoice(e.target.value)}
+              onChange={(e) => { setVoice(e.target.value); setVoiceStyle(""); }}
               className="h-9 rounded-md border bg-background px-3 text-sm"
               aria-label="Voice"
               disabled={autoRunning}
@@ -567,7 +584,7 @@ function VideoStudio() {
               )}
               <SrtButton
                 scenes={renderScenes}
-                options={exportOpts}
+                options={videoOpts}
                 disabled={!scenes.every((s) => s.seconds)}
               />
               <span className="text-sm text-muted-foreground">

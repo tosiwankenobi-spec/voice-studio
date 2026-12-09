@@ -259,6 +259,57 @@ export type Database = {
         }
         Relationships: []
       }
+      series_templates: {
+        Row: {
+          captions: string
+          created_at: string
+          format: string
+          id: string
+          intro_text: string
+          look: string
+          name: string
+          outro_text: string
+          updated_at: string
+          user_id: string
+          voice_preset_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          captions?: string
+          created_at?: string
+          format?: string
+          id?: string
+          intro_text?: string
+          look?: string
+          name: string
+          outro_text?: string
+          updated_at?: string
+          user_id?: string
+          voice_preset_id?: string | null
+        }
+        Update: {
+          captions?: string
+          created_at?: string
+          format?: string
+          id?: string
+          intro_text?: string
+          look?: string
+          name?: string
+          outro_text?: string
+          updated_at?: string
+          user_id?: string
+          voice_preset_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "series_templates_voice_preset_id_fkey"
+            columns: ["voice_preset_id"]
+            isOneToOne: false
+            referencedRelation: "voice_presets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       usage_events: {
         Row: {
           created_at: string

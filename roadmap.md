@@ -3,7 +3,7 @@
 - [x] Guided first projects: three Home starting paths, focused setup, prepared studio inputs, real next-step guidance, signed-in handoff and phone verification.
 - [x] Talking-face expressions, blinking, head movement and editable gestures.
 - [ ] Improve existing translation/dubbing with timing and pronunciation review.
-- [ ] Reusable series templates combining brand, captions, voice and layout.
+- [x] Reusable series templates combining brand, captions, voice and layout.
 - [ ] Private invited-client review with time-specific comments.
 - [ ] Audit credit estimates and remaining-credit visibility across creation tools.
 - [ ] Extend the existing limited speech preview into a clearly limited first-project trial without untracked spending.
