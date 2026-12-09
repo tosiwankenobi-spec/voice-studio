@@ -22,6 +22,7 @@
 - Script takes are browser-written private Cloud rows and clips objects; delivery is validated by shared pure helpers and paid generation uses the existing authenticated speech functions, preserving the shared usage gate.
 - Chosen-take export decodes and trims each take then joins with exact silence locally; a row-locking database trigger enforces take capacity and a partial unique index enforces one chosen take per line.
 - Talking avatars use transcribed word timings and a pure viseme timeline for preview/export; normalized parametric animated faces and uploaded-photo puppets share the same mouth geometry, and portrait mode remains stylized rather than claiming photorealistic face replacement.
+- Avatar expressions and timed head gestures use one deterministic performance helper in both preview and export; keep viseme geometry unchanged, honor reduced-motion preferences and validate device-local saved settings so edits cannot desynchronize speech.
 - Browser cleanup renders the current timeline into a new buffer and remaps words, with buffer snapshots for undo; DSP and detections stay pure in lib for regression tests.
 - All stock and cloned speech load the authenticated user's pronunciation dictionary inside their server handlers; single-pass whole-term replacement keeps scripts unchanged and avoids cascading spellings.
 - Credit prices, the monthly allowance and free-preview limits live only in `src/lib/costs.ts`; UI cost hints and `/usage` read from there.

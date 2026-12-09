@@ -1,5 +1,6 @@
 import { pickVideoMime } from "./video-export";
 import { mouthShapeAt, VISEME_SHAPES, type MouthShape, type VisemeFrame } from "./viseme";
+import { DEFAULT_PERFORMANCE, performanceAt, type AvatarPerformance } from "./avatar-performance";
 import {
   faceMouthGeometry,
   photoLayout,
@@ -82,6 +83,7 @@ function drawPhotoAvatar(
   face: AvatarFace,
   mouth: MouthShape,
   photo: AvatarPhoto,
+  motion: ReturnType<typeof performanceAt>,
 ) {
   ctx.fillStyle = face.backgroundColor;
   ctx.fillRect(0, 0, W, H);
@@ -94,6 +96,13 @@ function drawPhotoAvatar(
     face,
   );
   ctx.save();
+  const centerX = layout.x + layout.width / 2;
+  const centerY = layout.y + layout.height / 2;
+  const scale = Math.min(W / 600, H / 450);
+  ctx.translate(centerX + motion.x * scale, centerY + motion.y * scale);
+  ctx.rotate(motion.rotation);
+  ctx.translate(-centerX, -centerY);
+  ctx.save();
   ctx.filter = `brightness(${photo.settings.brightness}%) saturate(${photo.settings.saturation}%)`;
   ctx.drawImage(photo.image, layout.x, layout.y, layout.width, layout.height);
   ctx.restore();
@@ -105,6 +114,7 @@ function drawPhotoAvatar(
     ctx.restore();
   }
   paintMouth(ctx, face, mouth, photoMouthGeometry(layout, photo.settings, face, mouth));
+  ctx.restore();
 }
 
 export function drawAvatar(
@@ -115,9 +125,12 @@ export function drawAvatar(
   mouth: MouthShape,
   time: number,
   photo?: AvatarPhoto,
+  performance: AvatarPerformance = DEFAULT_PERFORMANCE,
+  reducedMotion = false,
 ) {
+  const motion = performanceAt(performance, time, reducedMotion);
   if (photo) {
-    drawPhotoAvatar(ctx, W, H, face, mouth, photo);
+    drawPhotoAvatar(ctx, W, H, face, mouth, photo, motion);
     return;
   }
   ctx.fillStyle = face.backgroundColor;
@@ -126,8 +139,8 @@ export function drawAvatar(
   const size = Math.min(W / 600, H / 450);
   ctx.translate(W / 2, H * 0.48);
   ctx.scale(size, size);
-  const bob = Math.sin(time * 1.8) * 2.5;
-  ctx.translate(0, bob);
+  ctx.translate(motion.x, motion.y);
+  ctx.rotate(motion.rotation);
   const ellipse = (x: number, y: number, rx: number, ry: number, color: string) => {
     ctx.fillStyle = color;
     ctx.beginPath();
@@ -185,16 +198,15 @@ export function drawAvatar(
     ctx.fill();
   }
 
-  const blink = time % 4.8 > 4.65 ? 0.12 : 1;
   const eyeX = 39 * sx * (face.eyeSpacing / 100);
   const eyeY = -26 * sy;
   const eyeSize = 9 * (face.eyeSize / 100);
-  const eyeHeight = eyeSize * (0.55 + (face.eyeOpen / 100) * 0.75) * blink;
+  const eyeHeight = eyeSize * (0.55 + (face.eyeOpen / 100) * 0.75) * motion.blink * motion.eyeScale;
   ellipse(-eyeX, eyeY, eyeSize, eyeHeight, face.eyeColor);
   ellipse(eyeX, eyeY, eyeSize, eyeHeight, face.eyeColor);
 
-  const browY = eyeY - 25 * (face.eyeSize / 100);
-  const browTilt = (face.browTilt / 40) * 6;
+  const browY = eyeY - 25 * (face.eyeSize / 100) - motion.browLift;
+  const browTilt = (face.browTilt / 40) * 6 + motion.browTilt;
   ctx.strokeStyle = face.hairColor;
   ctx.lineWidth = lineWidth;
   ctx.lineCap = "round";
@@ -222,6 +234,19 @@ export function drawAvatar(
   ctx.lineTo(10 * nose, 20 * sy);
   ctx.stroke();
   drawMouth(ctx, face, mouth);
+  // Smile corners frame the viseme, never widen a closed speech shape.
+  if (motion.smile > 0) {
+    const geometry = faceMouthGeometry(face, mouth);
+    ctx.strokeStyle = face.lipColor;
+    ctx.lineWidth = lineWidth;
+    ctx.beginPath();
+    for (const side of [-1, 1]) {
+      ctx.moveTo(side * (geometry.width + 3), geometry.y);
+      ctx.quadraticCurveTo(side * (geometry.width + 9), geometry.y - 2,
+        side * (geometry.width + 12), geometry.y - motion.smile * 9);
+    }
+    ctx.stroke();
+  }
   ctx.restore();
 }
 
@@ -273,6 +298,8 @@ export async function exportAvatar(
   progress: (percent: number) => void,
   signal: AbortSignal,
   photo?: AvatarPhoto,
+  performance: AvatarPerformance = DEFAULT_PERFORMANCE,
+  reducedMotion = false,
 ) {
   const canvas = document.createElement("canvas");
   canvas.width = portrait ? 720 : 1280;
@@ -301,7 +328,7 @@ export async function exportAvatar(
         recorder.onerror = () => reject(new Error("Video export failed."));
       }
     });
-    drawAvatar(ctx, canvas.width, canvas.height, face, { ...VISEME_SHAPES.rest }, 0, photo);
+    drawAvatar(ctx, canvas.width, canvas.height, face, { ...VISEME_SHAPES.rest }, 0, photo, performance, reducedMotion);
     recorder.start(500);
     const start = ac.currentTime + 0.05;
     src.start(start);
@@ -312,7 +339,7 @@ export async function exportAvatar(
           return;
         }
         const t = Math.max(0, ac.currentTime - start);
-        drawAvatar(ctx, canvas.width, canvas.height, face, mouthShapeAt(frames, t), t, photo);
+        drawAvatar(ctx, canvas.width, canvas.height, face, mouthShapeAt(frames, t), t, photo, performance, reducedMotion);
         progress(Math.min(100, (t / buffer.duration) * 100));
         if (t >= buffer.duration + 0.05) resolve();
         else requestAnimationFrame(tick);

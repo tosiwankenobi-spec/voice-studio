@@ -1,13 +1,15 @@
 ## Next original-feature releases (one at a time)
 - [x] Recording-to-social-clips: suggested moments, editable titles/ranges, preview, captions, vertical export and private library save.
 - [x] Guided first projects: three Home starting paths, focused setup, prepared studio inputs, real next-step guidance, signed-in handoff and phone verification.
-- [ ] Talking-face expressions, blinking, head movement and editable gestures.
+- [x] Talking-face expressions, blinking, head movement and editable gestures.
 - [ ] Improve existing translation/dubbing with timing and pronunciation review.
 - [ ] Reusable series templates combining brand, captions, voice and layout.
 - [ ] Private invited-client review with time-specific comments.
 - [ ] Audit credit estimates and remaining-credit visibility across creation tools.
 - [ ] Extend the existing limited speech preview into a clearly limited first-project trial without untracked spending.
 - [ ] Add permission-cleared real finished examples; no unsupported competitor claims.
+
+Talking-face performance verification: neutral/friendly/serious/curious expressions with strength, adjustable blinking, head movement and timed nod/shake/tilt cues use the same deterministic helper in preview and export; phoneme mouth geometry remains unchanged. Device-local settings validate and persist through reload. Uploaded real narration yielded 12 timed words and 48 mouth shapes; customized video downloaded with 1280×720 video and audio and saved/read back in My Library. Gesture editing/removal and portrait-specific controls fit on a 390 px phone; reduced-motion preferences suppress secondary animation. All 203 tests passed and preview build is clean. Expression/blink controls apply only to animated faces; portrait puppets support whole-portrait movement and gestures, not photorealistic facial expression replacement. No payments or pricing changes. Translation timing and pronunciation review is the next separate release.
 
 First-release verification: a spoken video uploaded and transcribed live, preview began at the selected one-second offset, a three-second 1080×1920 MP4 with audio downloaded and saved/read back in My Library. Audio-only and video exports both produced timed SRT captions; phone layout has no horizontal overflow or browser errors. Fixed original Recording Editor grid overflow and long exported titles. All 188 tests passed; final export tests and preview build passed. Suggestions are local editorial candidates, not engagement predictions; clips intentionally use the original recording, not timeline edits. Subsequent improvements are queued for separate releases as requested; nothing continues in the background.
 

@@ -9,6 +9,8 @@ import { AISignIn } from "@/components/AISignIn";
 import { PronunciationHints } from "@/components/PronunciationHints";
 import { FaceEditor } from "@/components/FaceEditor";
 import { PhotoFaceEditor } from "@/components/PhotoFaceEditor";
+import { AvatarPerformanceEditor } from "@/components/AvatarPerformanceEditor";
+import { DEFAULT_PERFORMANCE, parsePerformance, type AvatarPerformance } from "@/lib/avatar-performance";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -47,12 +49,12 @@ export const Route = createFileRoute("/avatar")({
       {
         name: "description",
         content:
-          "Design an animated face or stylized photo puppet with custom features, colors and phoneme-matched lip-sync.",
+          "Design a talking face with custom expressions, natural blinking, timed gestures and phoneme-matched lip-sync.",
       },
       { property: "og:title", content: "Talking Face Studio — Vocalis" },
       {
         property: "og:description",
-        content: "Customize an animated face or uploaded portrait, then turn narration into speech-timed video.",
+        content: "Create speech-timed videos with an editable animated face, expressions and timed head gestures.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -74,6 +76,9 @@ function Avatar() {
     [photo, setPhoto] = useState<{ image: HTMLImageElement; name: string } | null>(null),
     [editorsReady, setEditorsReady] = useState(false),
     [portrait, setPortrait] = useState(false);
+  const [performance, setPerformance] = useState<AvatarPerformance>({ ...DEFAULT_PERFORMANCE, cues: [] });
+  const [previewTime, setPreviewTime] = useState(0);
+  const [reducedMotion, setReducedMotion] = useState(false);
   const [buffer, setBuffer] = useState<AudioBuffer | null>(null),
     [rawWords, setRawWords] = useState<Word[]>([]),
     [currentViseme, setCurrentViseme] = useState("rest"),
@@ -101,17 +106,25 @@ function Avatar() {
   useEffect(() => {
     setFace(parseFace(localStorage.getItem("vocalis.avatar-face.v1")));
     setPhotoSettings(parsePhotoFace(localStorage.getItem("vocalis.photo-face.v1")));
+    setPerformance(parsePerformance(localStorage.getItem("vocalis.avatar-performance.v1")));
     setEditorsReady(true);
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReducedMotion(preference.matches);
+    update();
+    preference.addEventListener("change", update);
+    return () => preference.removeEventListener("change", update);
   }, []);
   useEffect(() => {
     if (!editorsReady) return;
     localStorage.setItem("vocalis.avatar-face.v1", JSON.stringify(face));
     localStorage.setItem("vocalis.photo-face.v1", JSON.stringify(photoSettings));
-  }, [editorsReady, face, photoSettings]);
+    localStorage.setItem("vocalis.avatar-performance.v1", JSON.stringify(performance));
+  }, [editorsReady, face, photoSettings, performance]);
   function stop() {
     const p = playback.current;
     playback.current = null;
     if (p) {
+      setPreviewTime(Math.max(0, p.ctx.currentTime - p.start));
       try {
         p.source.stop();
       } catch {
@@ -130,24 +143,26 @@ function Avatar() {
     const renderPhoto = mode === "photo" && photo ? { image: photo.image, settings: photoSettings } : undefined;
     const tick = () => {
       const p = playback.current,
-        t = p ? Math.max(0, p.ctx.currentTime - p.start) : 0;
+        t = p ? Math.max(0, p.ctx.currentTime - p.start) : previewTime;
       drawAvatar(
         ctx,
         c.width,
         c.height,
         face,
-        p && buffer ? mouthShapeAt(frames, t) : { ...VISEME_SHAPES.rest },
+        buffer ? mouthShapeAt(frames, t) : { ...VISEME_SHAPES.rest },
         t,
         renderPhoto,
+        performance,
+        reducedMotion,
       );
-      const active = p ? visemeFrameAt(frames, t) : null;
+      const active = buffer ? visemeFrameAt(frames, t) : null;
       const label = active?.viseme ?? "rest";
       setCurrentViseme((previous) => (previous === label ? previous : label));
       frame = requestAnimationFrame(tick);
     };
     tick();
     return () => cancelAnimationFrame(frame);
-  }, [buffer, frames, face, mode, photo, photoSettings, portrait]);
+  }, [buffer, frames, face, mode, photo, photoSettings, portrait, previewTime, performance, reducedMotion]);
   useEffect(
     () => () => {
       abort.current?.abort();
@@ -180,6 +195,7 @@ function Avatar() {
   async function narrate() {
     if (!user) return;
     stop();
+    setPreviewTime(0);
     clearResult();
     setBusy(true);
     setRawWords([]);
@@ -229,6 +245,7 @@ function Avatar() {
     setBusy(true);
     setRawWords([]);
     setStatus("Opening narration…");
+    setPreviewTime(0);
     const url = URL.createObjectURL(file);
     try {
       const decoded = await decodeNarration([url]);
@@ -282,9 +299,10 @@ function Avatar() {
       const source = ctx.createBufferSource();
       source.buffer = buffer;
       source.connect(ctx.destination);
-      playback.current = { ctx, source, start: ctx.currentTime };
+      const offset = previewTime < buffer.duration ? previewTime : 0;
+      playback.current = { ctx, source, start: ctx.currentTime - offset };
       source.onended = () => stop();
-      source.start();
+      source.start(0, offset);
       setPlaying(true);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Preview failed.");
@@ -307,6 +325,8 @@ function Avatar() {
         (percent) => setStatus(`Creating video… ${Math.round(percent)}%`),
         controller.signal,
         mode === "photo" && photo ? { image: photo.image, settings: photoSettings } : undefined,
+        performance,
+        reducedMotion,
       );
       const url = URL.createObjectURL(blob);
       resultRef.current = url;
@@ -378,6 +398,12 @@ function Avatar() {
                 {currentViseme === "rest" ? "Lips closed" : currentViseme.replace("-", " ")}
               </span>
             </div>
+            <label className="mt-4 block text-sm">
+              Preview at <output className="float-right font-mono text-muted-foreground">{previewTime.toFixed(1)} s</output>
+              <input type="range" aria-label="Preview time" min={0} max={buffer?.duration ?? Math.max(10, ...performance.cues.map((c) => c.time + 1.2))}
+                step={0.05} value={previewTime} disabled={playing || busy} className="mt-2 w-full accent-primary"
+                onChange={(e) => setPreviewTime(Number(e.target.value))} />
+            </label>
             <div className="mt-4 flex flex-wrap items-center gap-3">
               <Button variant="outline" disabled={!buffer || !frames.length || busy} onClick={play}>
                 {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
@@ -494,6 +520,8 @@ function Avatar() {
                 }}
               />
             )}
+            <AvatarPerformanceEditor value={performance} duration={buffer?.duration ?? 0} time={previewTime}
+              disabled={busy} photo={mode === "photo"} onChange={(next) => { setPerformance(next); clearResult(); }} />
             <input
               ref={photoInput}
               type="file"
