@@ -32,3 +32,4 @@
 - Shared studio navigation lives in SiteHeader and studio artwork in StudioArtwork; global semantic tokens and fonts keep the creative workspace consistent across tools.
 - Phone home-screen support is manifest-only with InstallVocalis handling browser prompts and platform guidance; do not cache authenticated pages or add service workers without an explicit offline requirement.
 - Finished-file delivery refreshes private signed URLs through the authenticated browser client and prepares a File before the share gesture; share file bytes, never private links, and offer downloads when file sharing is unavailable.
+- Reusable stock voice/style presets use browser-written private Cloud rows and user-scoped query keys; applying them changes performance settings only, preserving scripts and existing takes.

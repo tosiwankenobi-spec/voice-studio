@@ -71,6 +71,13 @@
       "when": 1792505548185,
       "tag": "0009_voice_consent",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796818610449,
+      "tag": "0010_voice_presets",
+      "breakpoints": true
     }
   ]
 }

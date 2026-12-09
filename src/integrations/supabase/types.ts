@@ -284,6 +284,34 @@ export type Database = {
         }
         Relationships: []
       }
+      voice_presets: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          style: string
+          user_id: string
+          voice: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          style?: string
+          user_id?: string
+          voice: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          style?: string
+          user_id?: string
+          voice?: string
+        }
+        Relationships: []
+      }
       voices: {
         Row: {
           consent_path: string | null

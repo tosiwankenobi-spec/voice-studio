@@ -1,3 +1,6 @@
+- [x] Add private reusable stock voice/delivery-style presets to Voice Studio, with apply, save, update and delete; verify persistence and phone layout.
+
+Preset verification: signed-in save, reload, apply voice/style, rename/update, delete and signed-out prompt passed; phone layout fits without overflow and no browser errors. All 172 tests passed and the preview build is clean. Presets currently cover stock voices and delivery style, not cloned voices or per-line pace/emphasis/pause overrides. Earlier pending ad/brand/consent setup already existed in Cloud and blocked new migrations; commented duplicate setup and restored its grants/missing ad index in the new migration without deleting data.
 - [x] Priority 1 — Finished-work delivery: searchable/filterable My Library and private-file sharing/download on web and phone.
 - [x] Verify delivery with signed-in saved work, mobile layout, search/filter behaviour and regression tests.
 

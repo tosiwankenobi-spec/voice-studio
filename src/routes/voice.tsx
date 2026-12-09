@@ -20,6 +20,7 @@ import { sentences } from "@/lib/take-delivery";
 import { taggedDownloadUrl } from "@/lib/ai-tag";
 import { download } from "@/lib/media-client";
 import { PronunciationHints } from "@/components/PronunciationHints";
+import { VoicePresets } from "@/components/VoicePresets";
 
 export const Route = createFileRoute("/voice")({
   validateSearch: (s: Record<string, unknown>): { script?: string; idea?: string } => ({
@@ -280,6 +281,7 @@ function Studio() {
             />
           </div>
           <aside className="flex min-w-0 flex-col gap-5">
+            <VoicePresets key={user?.id ?? "guest"} userId={user?.id} voice={voice} style={style} disabled={!!busy} onApply={(preset) => { setVoice(preset.voice); setStyle(preset.style); }} />
             <section className="studio-panel p-5">
               <div className="flex items-center justify-between"><div><p className="text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Narrator</p><h2 className="mt-1 font-display text-xl font-semibold">Choose a voice</h2></div><Link to="/voices" className="text-[11px] font-semibold text-primary hover:underline">My voices</Link></div>
               <div className="mt-4 grid grid-cols-2 gap-2">
