@@ -284,11 +284,11 @@ function Studio() {
               <div className="flex items-center justify-between"><div><p className="text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Narrator</p><h2 className="mt-1 font-display text-xl font-semibold">Choose a voice</h2></div><Link to="/voices" className="text-[11px] font-semibold text-primary hover:underline">My voices</Link></div>
               <div className="mt-4 grid grid-cols-2 gap-2">
                 {VOICES.map((v) => (
-                  <button key={v} aria-pressed={voice === v} onClick={() => setVoice(v)} className={`flex items-center gap-2.5 rounded-xl border p-2.5 text-left transition-all ${voice === v ? "border-primary/50 bg-primary/10" : "border-transparent bg-surface hover:border-border hover:bg-secondary"}`}>
+                  <Button key={v} variant="ghost" aria-pressed={voice === v} onClick={() => setVoice(v)} className={`h-auto justify-start gap-2.5 rounded-xl border p-2.5 text-left transition-all ${voice === v ? "border-primary/50 bg-primary/10" : "border-transparent bg-surface hover:border-border hover:bg-secondary"}`}>
                     <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg font-display text-xs font-bold ${voice === v ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground"}`}>{v[0]}</span>
                     <span className="min-w-0 flex-1"><span className="block truncate text-xs font-semibold">{v}</span><span className="mt-0.5 block text-[9px] text-muted-foreground">Stock voice</span></span>
                     {voice === v && <AudioLines className="h-3.5 w-3.5 text-primary" />}
-                  </button>
+                  </Button>
                 ))}
               </div>
             </section>
@@ -319,8 +319,8 @@ function Studio() {
                     <div className="mb-2 flex items-center justify-between text-[10px] text-muted-foreground">
                       <span>Take {takes.length - i} · {t.voice}</span>
                       <div className="flex gap-1">
-                        <button className="rounded-md p-1.5 hover:bg-secondary" aria-label="Download" onClick={async () => download(await taggedDownloadUrl(t.url), `vocalis-take-${takes.length - i}.wav`)}><Download className="h-3.5 w-3.5 hover:text-primary" /></button>
-                        <button className="rounded-md p-1.5 hover:bg-secondary" aria-label="Delete" onClick={() => setTakes((x) => x.filter((y) => y.id !== t.id))}><Trash2 className="h-3.5 w-3.5 hover:text-destructive" /></button>
+                        <Button size="icon" variant="ghost" className="h-7 w-7 rounded-md" aria-label="Download" title="Download take" onClick={async () => download(await taggedDownloadUrl(t.url), `vocalis-take-${takes.length - i}.wav`)}><Download className="h-3.5 w-3.5 hover:text-primary" /></Button>
+                        <Button size="icon" variant="ghost" className="h-7 w-7 rounded-md" aria-label="Delete" title="Delete take" onClick={() => setTakes((x) => x.filter((y) => y.id !== t.id))}><Trash2 className="h-3.5 w-3.5 hover:text-destructive" /></Button>
                       </div>
                     </div>
                     <audio controls src={t.url} className="w-full" />

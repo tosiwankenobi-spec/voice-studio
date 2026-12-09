@@ -29,3 +29,4 @@
 - Server-only modules (`*.server.ts`) are imported dynamically inside server-function handlers (`await import("./x.server")`), never at the top of a file the browser also loads.
 - Copying a voice requires spoken consent (`consent_audio` + `consent_name`, checked by `consentMatches`); don't add a clone path that skips it.
 - Video exports go through `exportVideo` in `src/lib/video-export.ts` (formats, captions, brand kit, AI label); reuse `useExportOptions` for the UI.
+- Shared studio navigation lives in SiteHeader and studio artwork in StudioArtwork; global semantic tokens and fonts keep the creative workspace consistent across tools.

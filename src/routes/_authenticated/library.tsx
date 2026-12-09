@@ -75,7 +75,7 @@ function Library() {
   return (
     <div className="min-h-screen bg-background bg-glow font-sans">
       <SiteHeader />
-      <main className="mx-auto max-w-6xl px-6 pb-16">
+      <main className="mx-auto max-w-6xl px-5 pb-16 pt-7 sm:px-7 lg:px-9">
         <h1 className="font-display text-4xl font-bold">
           My <span className="text-primary">library</span>
         </h1>

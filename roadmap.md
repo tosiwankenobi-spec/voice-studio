@@ -1,4 +1,6 @@
-- [ ] Apply a professional creative redesign to the live app shell, Home and Voice Studio, then verify desktop/mobile and existing workflows.
+- [x] Apply a professional creative redesign to the live app shell, Home and Voice Studio, then verify desktop/mobile and existing workflows.
+
+Creative redesign verification: all eight studios rendered without browser errors on desktop, tablet and phone. Fixed Home grid overflow with both empty and saved work, improved the phone sign-in prompt and Library heading spacing, and kept Voice Studio controls on the shared button system. A real signed-in test created a script from Home, selected Puck, generated and played 4.36 seconds of speech, downloaded WAV, read the clip back in My Library and reopened the saved script. Signed-in Home, Voice Studio and Library fit 1440, 887 and 390 px widths; signed-out phone layouts also passed. All 161 tests passed and the preview build is clean. The separate ElevenLabs cloned-speech check remains blocked on a saved consented voice and is outside this redesign.
 - [x] Add one-click Video Studio production: script → scenes → missing narration/images → export, with a preflight credit estimate, cancellation and resume without regenerating finished scenes.
 - [x] Verify the automated workflow and existing manual scene controls, then run the full regression suite.
 

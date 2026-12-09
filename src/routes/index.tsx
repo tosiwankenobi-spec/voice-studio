@@ -132,7 +132,7 @@ function HomePage() {
                 {QUICK.map((q) => "to" in q ? (
                   <Link key={q.label} to={q.to} className="text-[11px] font-medium text-muted-foreground underline decoration-border underline-offset-4 transition-colors hover:text-primary">{q.label}</Link>
                 ) : (
-                  <button key={q.label} className="text-[11px] font-medium text-muted-foreground underline decoration-border underline-offset-4 transition-colors hover:text-primary" onClick={() => navigate({ to: "/voice", search: { idea: q.idea } })}>{q.label}</button>
+                  <Button key={q.label} variant="link" className="h-auto p-0 text-[11px] font-medium text-muted-foreground underline decoration-border underline-offset-4 hover:text-primary" onClick={() => navigate({ to: "/voice", search: { idea: q.idea } })}>{q.label}</Button>
                 ))}
               </div>
             </div>
@@ -146,9 +146,9 @@ function HomePage() {
             <div><p className="text-[9px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Your creative toolkit</p><h2 className="mt-2 font-display text-2xl font-semibold tracking-[-0.035em]">Choose a studio</h2></div>
             <p className="hidden text-xs text-muted-foreground md:block">Clear credit costs before every generation</p>
           </div>
-          <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {filteredStudios.map(({ to, title, description, icon: Icon, art, eyebrow }) => (
-              <Link key={to} to={to} className="studio-panel group p-3 transition-all duration-300 hover:-translate-y-1 hover:border-primary/35">
+              <Link key={to} to={to} className="studio-panel group min-w-0 p-3 transition-all duration-300 hover:-translate-y-1 hover:border-primary/35">
                 <StudioArtwork variant={art} />
                 <div className="px-2 pb-2 pt-5">
                   <div className="flex items-center justify-between gap-3"><p className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted-foreground">{eyebrow}</p><ArrowUpRight className="h-4 w-4 text-muted-foreground transition-all group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary" /></div>
@@ -161,8 +161,8 @@ function HomePage() {
           {filteredStudios.length === 0 && <div className="studio-panel mt-5 p-8 text-center text-sm text-muted-foreground">No studios match “{search}”.</div>}
         </section>
 
-        <div className="mt-12 grid items-start gap-6 xl:grid-cols-[minmax(0,1.5fr)_minmax(280px,0.5fr)]">
-          <section>
+        <div className="mt-12 grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1.5fr)_minmax(280px,0.5fr)]">
+          <section className="min-w-0">
             <div className="flex items-center justify-between"><div><p className="text-[9px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Pick up where you left off</p><h2 className="mt-2 font-display text-2xl font-semibold tracking-[-0.035em]">Recent work</h2></div><Link to="/library" className="flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline">Open library<ArrowRight className="h-3.5 w-3.5" /></Link></div>
             <div className="studio-panel mt-5 overflow-hidden">
               {user && filteredRecent.map((item) => (
