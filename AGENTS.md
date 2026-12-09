@@ -30,3 +30,4 @@
 - Copying a voice requires spoken consent (`consent_audio` + `consent_name`, checked by `consentMatches`); don't add a clone path that skips it.
 - Video exports go through `exportVideo` in `src/lib/video-export.ts` (formats, captions, brand kit, AI label); reuse `useExportOptions` for the UI.
 - Shared studio navigation lives in SiteHeader and studio artwork in StudioArtwork; global semantic tokens and fonts keep the creative workspace consistent across tools.
+- Phone home-screen support is manifest-only with InstallVocalis handling browser prompts and platform guidance; do not cache authenticated pages or add service workers without an explicit offline requirement.
