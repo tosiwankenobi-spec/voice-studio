@@ -41,7 +41,13 @@ export async function streamImage(
   };
   const res = await send(true);
   if (!res.ok || !res.body) {
-    throw new Error(`Image generation failed: ${res.status} ${await res.text().catch(() => "")}`);
+    const text = await res.text().catch(() => "");
+    // Our route answers sign-in, limit and trial refusals with a short friendly sentence.
+    throw new Error(
+      res.status < 500 && text && text.length < 300 && !text.trim().startsWith("{")
+        ? text
+        : `Image generation failed (${res.status}). Please try again.`,
+    );
   }
 
   let sawCompleted = false;
