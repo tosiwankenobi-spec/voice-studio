@@ -2,7 +2,7 @@
 - [x] Recording-to-social-clips: suggested moments, editable titles/ranges, preview, captions, vertical export and private library save.
 - [x] Guided first projects: three Home starting paths, focused setup, prepared studio inputs, real next-step guidance, signed-in handoff and phone verification.
 - [x] Talking-face expressions, blinking, head movement and editable gestures.
-- [ ] Improve existing translation/dubbing with timing and pronunciation review.
+- [x] Improve existing translation/dubbing with timing and pronunciation review.
 - [x] Reusable series templates combining brand, captions, voice and layout.
 - [ ] Private invited-client review with time-specific comments.
 - [ ] Audit credit estimates and remaining-credit visibility across creation tools.

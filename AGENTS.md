@@ -40,3 +40,4 @@
 - Social clips use original-recording ranges, local transcript suggestions and trimmed audio through exportVideo; source video seeks before capture and captions retain timed words, avoiding new AI spending or altered editor timelines.
 - First-project setup is validated, account-scoped session data consumed once on studio entry; never put content in links or overwrite linked drafts. Guides follow actual media/cleanup/save results and reuse existing creation and credit gates. Sign-in returns the validated project kind to Home setup; private draft returns take precedence.
 - Series templates: private browser-written rows; their intro/outro override only brand card text at export.
+- Dubbing translates first, then speaks the reviewed text; timing and dictionary-match review are pure helpers in `src/lib/dub.ts` so nothing is spoken (or charged) before the user approves the wording.

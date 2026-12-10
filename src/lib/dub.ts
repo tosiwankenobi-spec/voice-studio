@@ -41,3 +41,23 @@ export function fitSpeed(
 export function paceFor(speed: number): "slower" | "normal" | "faster" {
   return speed >= 1.08 ? "faster" : speed <= 0.92 ? "slower" : "normal";
 }
+
+export type TimingFit = "fits" | "long" | "short";
+/** Compares dub length with the original; within 8% counts as fitting. */
+export function timingReview(originalSeconds: number, dubbedSeconds: number) {
+  if (!(originalSeconds > 0) || !(dubbedSeconds > 0)) return null;
+  const diff = dubbedSeconds - originalSeconds;
+  const fit: TimingFit = Math.abs(diff) / originalSeconds <= 0.08 ? "fits" : diff > 0 ? "long" : "short";
+  return { fit, diff: Math.round(diff * 10) / 10, percent: Math.round((dubbedSeconds / originalSeconds) * 100) };
+}
+
+const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** Dictionary entries whose whole term appears in the text (case-insensitive), in text order. */
+export function matchedPronunciations<T extends { term: string; say_as: string }>(text: string, entries: T[]) {
+  return entries
+    .filter((e) => e.term.trim())
+    .map((e) => ({ e, i: text.search(new RegExp(`(?<![\\p{L}\\p{N}_])${esc(e.term.trim())}(?![\\p{L}\\p{N}_])`, "iu")) }))
+    .filter((x) => x.i >= 0)
+    .sort((a, b) => a.i - b.i)
+    .map((x) => x.e);
+}
