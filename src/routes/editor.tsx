@@ -346,7 +346,7 @@ function Editor() {
               <span className="font-display text-xl font-bold text-foreground">
                 Upload a recording
               </span>
-              <span className="text-sm">Audio or video, up to 25 MB</span>
+              <span className="text-sm">Audio or video, up to 25 MB · transcript about 2–3 credits per minute</span>
             </Button>
             <div className="mt-4 flex items-center justify-center gap-3 text-sm text-muted-foreground">
               or {recButton}

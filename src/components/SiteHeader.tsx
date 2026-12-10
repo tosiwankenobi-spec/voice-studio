@@ -8,6 +8,7 @@ import {
   Languages,
   Library,
   LogOut,
+  Coins,
   Megaphone,
   Mic2,
   Palette,
@@ -56,19 +57,32 @@ function Brand() {
 }
 
 function CreditCard() {
-  const { summary, allowance, share } = useMonthUsage();
+  const { summary, allowance, share, left } = useMonthUsage();
   const used = Math.round(summary?.total ?? 0);
   return (
     <div className={`mx-4 rounded-2xl border bg-surface p-4 ${share >= WARN_AT ? "border-primary" : "border-sidebar-border"}`}>
       <div className="flex items-center justify-between gap-2 text-[11px]">
-        <span className="text-muted-foreground">Monthly credits</span>
-        <span className="font-mono text-[10px] text-foreground">{used.toLocaleString()} / {allowance.toLocaleString()}</span>
+        <span className="text-muted-foreground">Credits left this month</span>
+        <span className="font-mono text-[10px] text-muted-foreground">{used.toLocaleString()} used</span>
       </div>
+      <p className={`mt-1 font-display text-2xl font-bold ${share >= WARN_AT ? "text-primary" : "text-foreground"}`} data-testid="credits-left">
+        {left === null ? "…" : left.toLocaleString()}<span className="ml-1 text-xs font-normal text-muted-foreground">of {allowance.toLocaleString()}</span>
+      </p>
       <div className="mt-3 h-1 overflow-hidden rounded-full bg-secondary">
         <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${Math.min(100, share * 100)}%` }} />
       </div>
       <Link to="/usage" className="mt-3 inline-flex text-[11px] font-semibold text-muted-foreground transition-colors hover:text-primary">View usage &amp; limits</Link>
     </div>
+  );
+}
+
+function CreditChip() {
+  const { left, share } = useMonthUsage();
+  return (
+    <Link to="/usage" aria-label={`${left ?? "Loading"} credits left this month`} data-testid="credits-left-chip"
+      className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 font-mono text-[11px] font-semibold ${share >= WARN_AT ? "border-primary text-primary" : "border-sidebar-border text-foreground"}`}>
+      <Coins className="h-3.5 w-3.5" aria-hidden />{left === null ? "…" : left.toLocaleString()}
+    </Link>
   );
 }
 
@@ -127,7 +141,7 @@ export function SiteHeader() {
         </div>
       </aside>
       <header className="sticky top-0 z-40 border-b border-sidebar-border bg-sidebar/95 px-5 py-3 backdrop-blur-xl lg:hidden">
-        <div className="flex items-center justify-between gap-3"><Brand /><div className="flex shrink-0 items-center gap-1"><InstallVocalis compact />{ready && (user ? <button onClick={signOut} aria-label="Sign out" className="rounded-lg p-2 text-muted-foreground"><LogOut className="h-4 w-4" /></button> : <Link to="/auth" search={authSearch} className="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground">Sign in</Link>)}</div></div>
+        <div className="flex items-center justify-between gap-3"><Brand /><div className="flex shrink-0 items-center gap-1">{user && <CreditChip />}<InstallVocalis compact />{ready && (user ? <button onClick={signOut} aria-label="Sign out" className="rounded-lg p-2 text-muted-foreground"><LogOut className="h-4 w-4" /></button> : <Link to="/auth" search={authSearch} className="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground">Sign in</Link>)}</div></div>
         <nav className="no-scrollbar -mx-2 mt-3 flex max-w-full gap-1 overflow-x-auto whitespace-nowrap px-2" aria-label="Main navigation">
           {[...CREATE, ...LIBRARY].map(({ to, label, ...rest }) => (
             <Link key={to} to={to} search={"search" in rest ? rest.search : true} className="rounded-lg px-3 py-2 text-[11px] font-semibold text-muted-foreground" activeProps={{ className: "rounded-lg bg-primary/10 px-3 py-2 text-[11px] font-semibold text-primary" }}>

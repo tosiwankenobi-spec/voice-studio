@@ -1,3 +1,4 @@
+import { speechUnits } from "@/lib/costs";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { consentMatches, requireVoiceConsent } from "@/lib/studio-validation";
@@ -99,7 +100,7 @@ export const generateSpeech = createServerFn({ method: "POST" })
       .filter(Boolean)
       .join(". ");
     if (data.preview) await reservePreview(context, data.text);
-    else await recordAIUsage(context, "tts", (style ? `${style}: ${data.text}` : data.text).length);
+    else await recordAIUsage(context, "tts", speechUnits(data.text, style));
     const { spokenPronunciation } = await import("./pronunciation.server");
     const pronounced = await spokenPronunciation(context.supabase, context.userId, data.text);
     const spoken = style ? `${style}: ${pronounced}` : pronounced;

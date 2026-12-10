@@ -1,3 +1,4 @@
+import { CostHint } from "@/components/CostHint";
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -118,7 +119,8 @@ function ImageStudio() {
             rows={3}
             placeholder="A cozy bakery at sunrise, warm light through the window, film photo"
           />
-          <div className="mt-3 flex justify-end">
+          <div className="mt-3 flex items-center justify-end gap-3">
+            <CostHint kind="image" units={1} />
             <Button onClick={generate} disabled={busy || !user}>
               {busy ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -210,6 +212,7 @@ function ImageStudio() {
                         )}
                       </Button>
                     )}
+                    {!it.video && !it.animating && !it.jobId && <CostHint kind="video" units={8} />}
                   </div>
                 )}
               </div>

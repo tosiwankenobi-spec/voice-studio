@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { MONTHLY_ALLOWANCE, monthStart, summarizeUsage, type UsageRow } from "@/lib/costs";
+import { MONTHLY_ALLOWANCE, creditsLeft, monthStart, summarizeUsage, type UsageRow } from "@/lib/costs";
 import { useAuth } from "@/hooks/useAuth";
 
 async function loadMonth(): Promise<UsageRow[]> {
@@ -27,13 +27,16 @@ export function useMonthUsage() {
     queryKey: ["usage", "month"],
     queryFn: loadMonth,
     enabled: !!user,
-    staleTime: 60_000,
+    staleTime: 15_000,
+    refetchInterval: 20_000,
+    refetchOnWindowFocus: true,
   });
   const summary = q.data ? summarizeUsage(q.data) : null;
   return {
     ...q,
     summary,
     allowance: MONTHLY_ALLOWANCE,
+    left: summary ? creditsLeft(summary.total) : null,
     share: summary ? summary.total / MONTHLY_ALLOWANCE : 0,
   };
 }

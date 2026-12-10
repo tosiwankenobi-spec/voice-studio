@@ -1,3 +1,5 @@
+import { CostHint } from "@/components/CostHint";
+import { estimateSpeechSeconds } from "@/lib/costs";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
@@ -607,6 +609,10 @@ function Avatar() {
               )}
               Generate & lip-sync
             </Button>
+            <div className="text-center text-xs text-muted-foreground">
+              <CostHint kind={voice.startsWith("saved:") ? "cloned_tts" : "tts"} units={splitNarration(text).map((p) => p.length)} /> +{" "}
+              <CostHint kind="transcription" units={splitNarration(text).map((p) => estimateSpeechSeconds(p.length))} times={3} /> for lip-sync timing
+            </div>
             <input
               ref={input}
               type="file"

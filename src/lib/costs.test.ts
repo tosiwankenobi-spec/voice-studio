@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { costLabel, creditsFor, summarizeUsage, requestCredits, speechUnits } from "./costs";
+import { costLabel, creditsFor, creditsLeft, estimateSpeechSeconds, summarizeUsage, requestCredits, speechUnits } from "./costs";
 
 it("rounds each batch request separately, just like the recorded usage", () => {
   expect(requestCredits("tts", Array(20).fill(20))).toBe(20);
@@ -37,5 +37,19 @@ describe("credit costs", () => {
       ["2026-10-20", 8],
       ["2026-10-21", 1],
     ]);
+  });
+});
+
+describe("credits left", () => {
+  it("subtracts usage from the monthly allowance and never goes negative", () => {
+    expect(creditsLeft(150)).toBe(1850);
+    expect(creditsLeft(2500)).toBe(0);
+  });
+  it("estimates spoken length at about 15 characters a second", () => {
+    expect(estimateSpeechSeconds(150)).toBe(10);
+    expect(estimateSpeechSeconds(0)).toBe(0);
+  });
+  it("animating an image for the default 8 seconds costs 40 credits", () => {
+    expect(creditsFor("video", 8)).toBe(40);
   });
 });

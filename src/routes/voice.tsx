@@ -1,3 +1,4 @@
+import { speechUnits } from "@/lib/costs";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
@@ -305,7 +306,7 @@ function Studio() {
               </div>
             </section>
             <section className="hero-surface rounded-2xl border border-primary/25 p-5 shadow-glow">
-              <div className="flex items-center justify-between gap-2 text-[11px]"><span className="text-muted-foreground">{sentences(text).length} lines · {text.length.toLocaleString()} characters</span><CostHint kind="tts" units={text.length} /></div>
+              <div className="flex items-center justify-between gap-2 text-[11px]"><span className="text-muted-foreground">{sentences(text).length} lines · {text.length.toLocaleString()} characters</span><CostHint kind="tts" units={speechUnits(text, style)} /></div>
               <Button className="mt-4 w-full" size="lg" disabled={!!busy || !text.trim() || !user} onClick={runVoice}>
                 {busy === "voice" ? <Loader2 className="h-4 w-4 animate-spin" /> : <AudioLines className="h-4 w-4" />}
                 {busy === "voice" ? "Generating your voiceover…" : "Generate voiceover"}

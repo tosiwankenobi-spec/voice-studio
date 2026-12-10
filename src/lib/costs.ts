@@ -53,6 +53,17 @@ export function requestCredits(kind: UsageKind, units: number | readonly number[
     : units.reduce((sum, amount) => sum + creditsFor(kind, amount), 0);
 }
 
+/** Credits left this month, never below zero. */
+export function creditsLeft(used: number, allowance = MONTHLY_ALLOWANCE) {
+  return Math.max(0, Math.round(allowance - used));
+}
+
+/** Rough spoken length: about 15 characters per second of speech. */
+export function estimateSpeechSeconds(chars: number) {
+  return chars > 0 ? Math.max(1, Math.ceil(chars / 15)) : 0;
+}
+
+/** The exact text the speech ledger counts: optional style, then the line. */
 export function speechUnits(text: string, style = "") {
   return (style ? `${style}: ${text}` : text).length;
 }

@@ -1,3 +1,4 @@
+import { speechUnits } from "@/lib/costs";
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -592,7 +593,7 @@ function VideoStudio() {
               </span>
               <CostHint
                 kind={voice.startsWith("saved:") ? "cloned_tts" : "tts"}
-                units={scenes.filter((s) => !s.audio).map((s) => s.narration.length)}
+                units={scenes.filter((s) => !s.audio).map((s) => voice.startsWith("saved:") ? s.narration.length : speechUnits(s.narration, voiceStyle))}
                 className="ml-auto"
               />
               <span className="text-xs text-muted-foreground">
