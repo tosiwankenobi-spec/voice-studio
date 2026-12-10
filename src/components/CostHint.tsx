@@ -21,7 +21,7 @@ export function CostHint({
   return (
     <span
       className={`inline-flex items-center gap-1 text-xs ${over ? "font-semibold text-destructive" : "text-muted-foreground"} ${className}`}
-      title={over ? `This needs more than the ${left} credits you have left this month` : "Estimated cost before you generate"}
+      title={over ? `This needs more than the ${left} credits you have left` : "Estimated cost before you generate"}
     >
       <Coins className="h-3.5 w-3.5" aria-hidden /> {costLabel(credits)}{over ? ` (only ${left} left)` : ""}
     </span>

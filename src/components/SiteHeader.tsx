@@ -57,12 +57,12 @@ function Brand() {
 }
 
 function CreditCard() {
-  const { summary, allowance, share, left } = useMonthUsage();
+  const { summary, allowance, share, left, trial } = useMonthUsage();
   const used = Math.round(summary?.total ?? 0);
   return (
     <div className={`mx-4 rounded-2xl border bg-surface p-4 ${share >= WARN_AT ? "border-primary" : "border-sidebar-border"}`}>
       <div className="flex items-center justify-between gap-2 text-[11px]">
-        <span className="text-muted-foreground">Credits left this month</span>
+        <span className="text-muted-foreground">{trial ? "Free trial credits left" : "Credits left this month"}</span>
         <span className="font-mono text-[10px] text-muted-foreground">{used.toLocaleString()} used</span>
       </div>
       <p className={`mt-1 font-display text-2xl font-bold ${share >= WARN_AT ? "text-primary" : "text-foreground"}`} data-testid="credits-left">
@@ -77,9 +77,9 @@ function CreditCard() {
 }
 
 function CreditChip() {
-  const { left, share } = useMonthUsage();
+  const { left, share, trial } = useMonthUsage();
   return (
-    <Link to="/usage" aria-label={`${left ?? "Loading"} credits left this month`} data-testid="credits-left-chip"
+    <Link to="/usage" aria-label={`${left ?? "Loading"} credits left ${trial ? "in your free trial" : "this month"}`} data-testid="credits-left-chip"
       className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 font-mono text-[11px] font-semibold ${share >= WARN_AT ? "border-primary text-primary" : "border-sidebar-border text-foreground"}`}>
       <Coins className="h-3.5 w-3.5" aria-hidden />{left === null ? "…" : left.toLocaleString()}
     </Link>

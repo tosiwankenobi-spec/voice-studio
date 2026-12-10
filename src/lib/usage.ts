@@ -40,6 +40,25 @@ export const recordAIUsage = createServerOnlyFn(
       .gt("created_at", new Date(now - AI_WINDOW_MS).toISOString());
     if (error || count === null) throw new Error("Couldn't check AI usage. Please try again.");
     if (count >= AI_CALL_LIMIT) throw new UsageLimitError(AI_LIMIT_MESSAGE);
+    const plan = await context.supabase
+      .from("account_plans")
+      .select("plan")
+      .eq("user_id", context.userId)
+      .maybeSingle();
+    if (plan.error) throw new Error("Couldn't check your plan. Please try again.");
+    // No row means trial: fail closed for accounts the sign-up trigger somehow missed.
+    if ((plan.data?.plan ?? "trial") === "trial") {
+      const { creditsFor, trialBlock } = await import("./costs");
+      const rows = await context.supabase
+        .from("usage_events")
+        .select("kind, units")
+        .eq("user_id", context.userId)
+        .limit(5000);
+      if (rows.error) throw new Error("Couldn't check your trial credits. Please try again.");
+      const used = rows.data.reduce((sum, r) => sum + creditsFor(r.kind, r.units), 0);
+      const reason = trialBlock(used, kind, units);
+      if (reason) throw new UsageLimitError(reason);
+    }
     // Deliberately not atomic: a small concurrent overshoot is accepted.
     const saved = await context.supabase.from("usage_events").insert({
       user_id: context.userId,

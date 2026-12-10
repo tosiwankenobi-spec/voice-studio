@@ -32,13 +32,14 @@
 - Video exports go through `exportVideo` in `src/lib/video-export.ts` (formats, captions, brand kit, AI label); reuse `useExportOptions` for the UI.
 - Shared studio navigation lives in SiteHeader and studio artwork in StudioArtwork; global semantic tokens and fonts keep the creative workspace consistent across tools.
 - Phone home-screen support is manifest-only with InstallVocalis handling browser prompts and platform guidance; do not cache authenticated pages or add service workers without an explicit offline requirement.
-- Finished-file delivery refreshes private signed URLs through the authenticated browser client and prepares a File before the share gesture; share file bytes, never private links, and offer downloads when file sharing is unavailable.
-- Reusable stock voice/style presets use browser-written private Cloud rows and user-scoped query keys; applying them changes performance settings only, preserving scripts and existing takes.
-- Video drafts store private media paths and refresh signed URLs on open; browser autosaves use revision-checked updates to prevent stale-device overwrites, and do not persist temporary progress or partial pictures.
+- File delivery refreshes signed URLs and shares file bytes, never private links; fall back to download.
+- Voice presets: private browser-written rows; applying changes only performance settings.
+- Video drafts store private paths, refresh signed URLs on open, and autosave with revision checks.
 - Draft verification reads fresh rows/uncached files, no credits; draft links hold only an ID.
-- Private-draft sign-in preserves only a validated draft UUID through the auth page and same-origin OAuth/email return; authenticated visitors return to that draft rather than the library.
+- Sign-in from a draft link carries only a validated draft UUID and returns to that draft.
 - Social clips use original-recording ranges, local transcript suggestions and trimmed audio through exportVideo; source video seeks before capture and captions retain timed words, avoiding new AI spending or altered editor timelines.
 - First-project setup is validated, account-scoped session data consumed once on studio entry; never put content in links or overwrite linked drafts. Guides follow actual media/cleanup/save results and reuse existing creation and credit gates. Sign-in returns the validated project kind to Home setup; private draft returns take precedence.
 - Series templates: private rows; intro/outro override only brand card text.
 - Dubbing: translate, user reviews text, then speak; review helpers pure in `src/lib/dub.ts`.
 - Client review: public functions verify an active secret link before a scoped admin read/insert; reviewers get no table access.
+- Trial: server-only account_plans; recordAIUsage applies pure trialBlock; no row = trial.

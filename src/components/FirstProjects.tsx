@@ -61,7 +61,7 @@ export function FirstProjects({ initialKind }: { initialKind?: FirstProjectKind 
             <fieldset><legend className="mb-2 text-sm font-medium">Ad length</legend><div className="flex flex-wrap gap-2">{([15, 30, 60] as const).map((n) => <Button key={n} type="button" aria-pressed={seconds === n} variant={seconds === n ? "default" : "outline"} onClick={() => setSeconds(n)}>{n} seconds</Button>)}</div></fieldset>
           </>}
           {kind === "podcast" && <p className="text-sm text-muted-foreground">Audio or video, up to 25 MB. Audio cleanup runs without extra AI credits; uploading includes transcription.</p>}
-          {kind !== "podcast" && <p className="text-xs text-muted-foreground">No credits spent during setup. Review the cost before creating.</p>}
+          {kind !== "podcast" && <p className="text-xs text-muted-foreground">No credits spent during setup. New accounts get a one-time free trial of 150 credits for a first project; review the cost before creating.</p>}
           {user ? <Button type="submit" className="w-full">{kind === "podcast" ? "Continue to upload" : kind === "ad" ? "Continue to product photos" : "Continue to Video Studio"}<ArrowRight className="h-4 w-4" /></Button> : <Button asChild className="w-full"><Link to="/auth" search={kind ? { project: kind } : {}}>Sign in to start creating<ArrowRight className="h-4 w-4" /></Link></Button>}
         </form>
       </DialogContent>

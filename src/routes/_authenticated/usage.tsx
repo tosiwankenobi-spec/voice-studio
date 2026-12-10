@@ -4,7 +4,7 @@ import { Loader2 } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Progress } from "@/components/ui/progress";
 import { useMonthUsage } from "@/hooks/useMonthUsage";
-import { FREE_PREVIEWS_PER_DAY, PRICES, WARN_AT } from "@/lib/costs";
+import { FREE_PREVIEWS_PER_DAY, PRICES, TRIAL_CREDITS, WARN_AT } from "@/lib/costs";
 import type { UsageKind } from "@/lib/usage";
 
 export const Route = createFileRoute("/_authenticated/usage")({
@@ -22,7 +22,7 @@ export const Route = createFileRoute("/_authenticated/usage")({
 });
 
 function Usage() {
-  const { summary, allowance, share, isLoading, error } = useMonthUsage();
+  const { summary, allowance, share, trial, isLoading, error } = useMonthUsage();
   const now = new Date();
   const days = Array.from({ length: now.getDate() }, (_, i) => {
     const d = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(i + 1).padStart(2, "0")}`;
@@ -49,7 +49,7 @@ function Usage() {
             <section className="mt-6 rounded-2xl border bg-card p-6">
               <div className="flex flex-wrap items-end justify-between gap-2">
                 <div>
-                  <p className="text-sm text-muted-foreground">This month</p>
+                  <p className="text-sm text-muted-foreground">{trial ? "Free trial" : "This month"}</p>
                   <p className="font-display text-4xl font-bold">
                     {summary.total.toLocaleString()}{" "}
                     <span className="text-lg text-muted-foreground">
@@ -66,12 +66,25 @@ function Usage() {
               <Progress
                 value={Math.min(100, share * 100)}
                 className="mt-4"
-                aria-label="Credits used this month"
+                aria-label={trial ? "Free trial credits used" : "Credits used this month"}
               />
-              <p className="mt-3 text-xs text-muted-foreground">
-                First-sentence previews are free (up to {FREE_PREVIEWS_PER_DAY} a day). Resets on
-                the 1st.
-              </p>
+              {trial ? (
+                <div className="mt-4 rounded-xl border border-primary/40 bg-surface p-4 text-sm" data-testid="trial-limits">
+                  <p className="font-semibold">Your free trial covers one first project</p>
+                  <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">
+                    <li>{TRIAL_CREDITS} credits in total, one time. They don't reset each month.</li>
+                    <li>Enough for a short narrated video with still images, or transcribing and cleaning up about 40 minutes of a podcast.</li>
+                    <li>Copying your own voice and animated motion clips aren't included.</li>
+                    <li>First-sentence voice previews stay free (up to {FREE_PREVIEWS_PER_DAY} a day).</li>
+                  </ul>
+                  <p className="mt-2 text-muted-foreground">When the trial credits run out, creating stops; nothing is ever charged to you.</p>
+                </div>
+              ) : (
+                <p className="mt-3 text-xs text-muted-foreground">
+                  First-sentence previews are free (up to {FREE_PREVIEWS_PER_DAY} a day). Resets on
+                  the 1st.
+                </p>
+              )}
             </section>
             <section className="mt-6 rounded-2xl border bg-card p-6">
               <h2 className="font-display text-lg font-bold">Credits per day</h2>

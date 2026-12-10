@@ -6,7 +6,7 @@
 - [x] Reusable series templates combining brand, captions, voice and layout.
 - [x] Private invited-client review with time-specific comments.
 - [x] Audit credit estimates and remaining-credit visibility across creation tools.
-- [ ] Extend the existing limited speech preview into a clearly limited first-project trial without untracked spending.
+- [x] Extend the existing limited speech preview into a clearly limited first-project trial without untracked spending.
 - [ ] Add permission-cleared real finished examples; no unsupported competitor claims.
 
 Talking-face performance verification: neutral/friendly/serious/curious expressions with strength, adjustable blinking, head movement and timed nod/shake/tilt cues use the same deterministic helper in preview and export; phoneme mouth geometry remains unchanged. Device-local settings validate and persist through reload. Uploaded real narration yielded 12 timed words and 48 mouth shapes; customized video downloaded with 1280×720 video and audio and saved/read back in My Library. Gesture editing/removal and portrait-specific controls fit on a 390 px phone; reduced-motion preferences suppress secondary animation. All 203 tests passed and preview build is clean. Expression/blink controls apply only to animated faces; portrait puppets support whole-portrait movement and gestures, not photorealistic facial expression replacement. No payments or pricing changes. Translation timing and pronunciation review is the next separate release.

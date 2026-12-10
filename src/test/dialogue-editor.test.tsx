@@ -3,7 +3,9 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ComponentType } from "react";
 
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
-vi.mock("@tanstack/react-query", () => ({ useQuery: () => ({ data: [] }) }));
+vi.mock("@tanstack/react-query", () => ({
+  useQuery: (o: { queryKey: unknown[] }) => ({ data: o.queryKey[0] === "usage" ? { plan: "full", rows: [] } : [] }),
+}));
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "owner" }, ready: true }) }));
 vi.mock("@/components/SiteHeader", () => ({ SiteHeader: () => null }));
 vi.mock("@/components/PronunciationHints", () => ({ PronunciationHints: () => null }));

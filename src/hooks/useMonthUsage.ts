@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { MONTHLY_ALLOWANCE, creditsLeft, monthStart, summarizeUsage, type UsageRow } from "@/lib/costs";
+import { MONTHLY_ALLOWANCE, TRIAL_CREDITS, type Plan, creditsLeft, monthStart, summarizeUsage, type UsageRow } from "@/lib/costs";
 import { useAuth } from "@/hooks/useAuth";
 
 async function loadMonth(): Promise<UsageRow[]> {
@@ -20,23 +20,36 @@ async function loadMonth(): Promise<UsageRow[]> {
   }
 }
 
-/** This calendar month's usage for the signed-in user, summarised in credits. */
+async function loadPlan(): Promise<{ plan: Plan; rows: UsageRow[] }> {
+  const { data, error } = await supabase.from("account_plans").select("plan").maybeSingle();
+  if (error) throw error;
+  const plan: Plan = data?.plan === "full" ? "full" : "trial";
+  if (plan === "full") return { plan, rows: await loadMonth() };
+  const all = await supabase.from("usage_events").select("kind, units, created_at").limit(5000);
+  if (all.error) throw all.error;
+  return { plan, rows: all.data };
+}
+
+/** Trial accounts see their one-time trial credits; full accounts see this calendar month. */
 export function useMonthUsage() {
   const { user } = useAuth();
   const q = useQuery({
-    queryKey: ["usage", "month"],
-    queryFn: loadMonth,
+    queryKey: ["usage", "month", user?.id],
+    queryFn: loadPlan,
     enabled: !!user,
     staleTime: 15_000,
     refetchInterval: 20_000,
     refetchOnWindowFocus: true,
   });
-  const summary = q.data ? summarizeUsage(q.data) : null;
+  const summary = q.data ? summarizeUsage(q.data.rows) : null;
+  const trial = q.data?.plan === "trial";
+  const allowance = trial ? TRIAL_CREDITS : MONTHLY_ALLOWANCE;
   return {
     ...q,
     summary,
-    allowance: MONTHLY_ALLOWANCE,
-    left: summary ? creditsLeft(summary.total) : null,
-    share: summary ? summary.total / MONTHLY_ALLOWANCE : 0,
+    trial,
+    allowance,
+    left: summary ? creditsLeft(summary.total, allowance) : null,
+    share: summary ? summary.total / allowance : 0,
   };
 }

@@ -90,3 +90,24 @@ export function summarizeUsage(rows: UsageRow[]) {
 export function monthStart(now = new Date()) {
   return new Date(now.getFullYear(), now.getMonth(), 1);
 }
+
+/**
+ * Free trial for new creators: a one-time allowance (not monthly) that covers a first project.
+ * Voice copying and animated motion clips are paid-plan tools. Existing pricing recommendations
+ * (Creator, Studio) are not active plans; full-access accounts keep MONTHLY_ALLOWANCE.
+ */
+export const TRIAL_CREDITS = 150;
+export const TRIAL_BLOCKED: readonly UsageKind[] = ["voice_clone", "video"];
+export type Plan = "trial" | "full";
+
+/** Null when the trial may spend `units` of `kind`; otherwise a friendly reason. */
+export function trialBlock(usedCredits: number, kind: UsageKind, units: number): string | null {
+  if (TRIAL_BLOCKED.includes(kind))
+    return kind === "video"
+      ? "Animated motion clips aren't part of the free trial. Still images work."
+      : "Copying your voice isn't part of the free trial. Stock voices work.";
+  const cost = creditsFor(kind, units);
+  if (cost > 0 && usedCredits + cost > TRIAL_CREDITS)
+    return `This needs ${cost} credits and your free trial has ${creditsLeft(usedCredits, TRIAL_CREDITS)} left of ${TRIAL_CREDITS}.`;
+  return null;
+}

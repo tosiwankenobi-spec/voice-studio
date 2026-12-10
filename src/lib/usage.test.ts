@@ -13,8 +13,13 @@ function setup(count: number | null = 0, readError: unknown = null, writeError: 
     rows.push(row);
     return { error: writeError };
   });
+  const planSelect = vi.fn(() => ({
+    eq: () => ({ maybeSingle: async () => ({ data: { plan: "full" }, error: null }) }),
+  }));
   const supabase = {
-    from: vi.fn(() => ({ select, insert })),
+    from: vi.fn((table: string) =>
+      table === "account_plans" ? { select: planSelect } : { select, insert },
+    ),
   } as unknown as SupabaseClient<Database>;
   return { context: { supabase, userId: "owner" }, rows, eq, gt, insert };
 }
@@ -71,5 +76,25 @@ describe("AI usage reservations", () => {
       await expect(recordAIUsage(s.context, "tts", value)).rejects.toThrow("Invalid usage");
     }
     expect(s.insert).not.toHaveBeenCalled();
+  });
+  it("stops a trial account that has used its free credits", async () => {
+    const insert = vi.fn();
+    const supabase = {
+      from: vi.fn((table: string) =>
+        table === "account_plans"
+          ? { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { plan: "trial" }, error: null }) }) }) }
+          : {
+              select: () => ({
+                eq: () => ({
+                  gt: async () => ({ count: 0, error: null }),
+                  limit: async () => ({ data: [{ kind: "image", units: 37 }], error: null }),
+                }),
+              }),
+              insert,
+            },
+      ),
+    } as unknown as SupabaseClient<Database>;
+    await expect(recordAIUsage({ supabase, userId: "new" }, "image", 1)).rejects.toThrow("free trial");
+    expect(insert).not.toHaveBeenCalled();
   });
 });
