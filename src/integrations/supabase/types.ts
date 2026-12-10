@@ -183,6 +183,84 @@ export type Database = {
         }
         Relationships: []
       }
+      review_comments: {
+        Row: {
+          at_seconds: number
+          author_name: string
+          body: string
+          created_at: string
+          id: string
+          resolved: boolean
+          review_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          at_seconds: number
+          author_name: string
+          body: string
+          created_at?: string
+          id?: string
+          resolved?: boolean
+          review_id: string
+        }
+        Update: {
+          at_seconds?: number
+          author_name?: string
+          body?: string
+          created_at?: string
+          id?: string
+          resolved?: boolean
+          review_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "review_comments_review_id_fkey"
+            columns: ["review_id"]
+            isOneToOne: false
+            referencedRelation: "review_links"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      review_links: {
+        Row: {
+          active: boolean
+          created_at: string
+          id: string
+          media_id: string
+          title: string
+          token: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          media_id: string
+          title?: string
+          token?: string
+          user_id?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          media_id?: string
+          title?: string
+          token?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "review_links_media_id_fkey"
+            columns: ["media_id"]
+            isOneToOne: false
+            referencedRelation: "media"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       script_takes: {
         Row: {
           chosen: boolean

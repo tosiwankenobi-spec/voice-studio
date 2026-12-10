@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DeliverMedia } from "@/components/DeliverMedia";
+import { ClientReview } from "@/components/ClientReview";
 import { matchesLibrarySearch } from "@/lib/delivery";
 import { SiteHeader } from "@/components/SiteHeader";
 import { supabase } from "@/integrations/supabase/client";
@@ -192,6 +193,7 @@ function Library() {
                       <span className="line-clamp-2">{m.prompt || m.kind}</span>
                       <div className="flex shrink-0 gap-2">
                         <DeliverMedia path={m.storage_path} title={m.prompt || `Vocalis ${m.kind}`} />
+                        {m.kind === "video" && <ClientReview mediaId={m.id} title={m.prompt || "Video review"} />}
                         <Button size="icon" variant="ghost" aria-label="Delete" title="Delete file" onClick={() => delMedia(m.id, m.storage_path)}>
                           <Trash2 className="h-4 w-4 hover:text-destructive" />
                         </Button>

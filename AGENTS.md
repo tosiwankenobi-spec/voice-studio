@@ -41,3 +41,4 @@
 - First-project setup is validated, account-scoped session data consumed once on studio entry; never put content in links or overwrite linked drafts. Guides follow actual media/cleanup/save results and reuse existing creation and credit gates. Sign-in returns the validated project kind to Home setup; private draft returns take precedence.
 - Series templates: private rows; intro/outro override only brand card text.
 - Dubbing: translate, user reviews text, then speak; review helpers pure in `src/lib/dub.ts`.
+- Client review: secret-code links; public review server functions verify an active link before a narrowly scoped admin read/insert; reviewers never get table access.

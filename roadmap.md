@@ -4,7 +4,7 @@
 - [x] Talking-face expressions, blinking, head movement and editable gestures.
 - [x] Improve existing translation/dubbing with timing and pronunciation review.
 - [x] Reusable series templates combining brand, captions, voice and layout.
-- [ ] Private invited-client review with time-specific comments.
+- [x] Private invited-client review with time-specific comments.
 - [ ] Audit credit estimates and remaining-credit visibility across creation tools.
 - [ ] Extend the existing limited speech preview into a clearly limited first-project trial without untracked spending.
 - [ ] Add permission-cleared real finished examples; no unsupported competitor claims.
