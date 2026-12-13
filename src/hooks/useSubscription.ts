@@ -2,12 +2,7 @@ import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import {
-  currentSubscription,
-  paidPlanForProduct,
-  SUBSCRIPTION_COLUMNS,
-  type SubscriptionSummary,
-} from "@/lib/plans";
+import { currentSubscription, loadSubscriptions, paidPlanForProduct } from "@/lib/plans";
 
 
 export function useSubscription() {
@@ -21,14 +16,9 @@ export function useSubscription() {
     refetchInterval: 15_000,
     refetchOnWindowFocus: true,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("subscriptions")
-        .select(SUBSCRIPTION_COLUMNS)
-        .eq("user_id", user!.id)
-        .order("created_at", { ascending: false })
-        .limit(10);
-      if (error) throw error;
-      return data as SubscriptionSummary[];
+      const { rows, error, schemaMissing } = await loadSubscriptions(supabase, user!.id);
+      if (error && !schemaMissing) throw error;
+      return rows;
     },
   });
 

@@ -1,9 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
+  CHECKOUT_SUBSCRIPTION_COLUMNS,
   currentSubscription,
   formatPlanPrice,
+  isMissingSubscriptionSchemaError,
+  loadSubscriptions,
   monthlyCreditBlock,
   PLAN_CATALOG,
+  SUBSCRIPTION_COLUMNS,
   subscriptionIsActive,
   type SubscriptionSummary,
 } from "./plans";
@@ -83,5 +87,95 @@ describe("paid credit limits", () => {
   });
   it("keeps free previews available at the paid limit", () => {
     expect(monthlyCreditBlock("creator", 2000, "tts_preview", 200)).toBeNull();
+  });
+});
+
+describe("missing subscriptions schema detection", () => {
+  it("recognizes missing table/column and PostgREST schema-cache errors", () => {
+    expect(isMissingSubscriptionSchemaError({ code: "42P01", message: 'relation "public.subscriptions" does not exist' })).toBe(true);
+    expect(isMissingSubscriptionSchemaError({ code: "42703", message: "column subscriptions.provider does not exist" })).toBe(true);
+    expect(isMissingSubscriptionSchemaError({ code: "PGRST204", message: "Could not find the 'provider' column of 'subscriptions' in the schema cache" })).toBe(true);
+    expect(isMissingSubscriptionSchemaError({ code: "PGRST205", message: "Could not find the table 'public.subscriptions' in the schema cache" })).toBe(true);
+    expect(isMissingSubscriptionSchemaError({ message: "Could not find the table 'public.subscriptions' in the schema cache" })).toBe(true);
+  });
+  it("does not treat permission or empty errors as missing schema", () => {
+    expect(isMissingSubscriptionSchemaError({ code: "42501", message: "permission denied for table subscriptions" })).toBe(false);
+    expect(isMissingSubscriptionSchemaError(null)).toBe(false);
+    expect(isMissingSubscriptionSchemaError(undefined)).toBe(false);
+  });
+  it("keeps the minimal checkout column set free of legacy columns", () => {
+    expect(CHECKOUT_SUBSCRIPTION_COLUMNS.split(",")).toEqual([
+      "stripe_subscription_id",
+      "stripe_customer_id",
+      "product_id",
+      "status",
+      "current_period_end",
+      "cancel_at_period_end",
+      "environment",
+      "created_at",
+    ]);
+    for (const legacy of ["provider", "paddle_subscription_id", "paddle_customer_id", "price_id", "current_period_start"]) {
+      expect(CHECKOUT_SUBSCRIPTION_COLUMNS.split(",")).not.toContain(legacy);
+      expect(SUBSCRIPTION_COLUMNS.split(",")).toContain(legacy);
+    }
+  });
+});
+
+describe("loadSubscriptions schema-drift fallback", () => {
+  function mockSupabase(results: { data?: unknown; error?: unknown }[]) {
+    const selects: string[] = [];
+    let call = 0;
+    const supabase = {
+      from: vi.fn(() => ({
+        select: (columns: string) => {
+          selects.push(columns);
+          const result = results[Math.min(call++, results.length - 1)];
+          const builder: any = {
+            eq: () => builder,
+            order: () => builder,
+            limit: async () => result,
+          };
+          return builder;
+        },
+      })),
+    };
+    return { supabase, selects };
+  }
+
+  it("retries with minimal columns when a legacy column is missing", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const row = subscription({ stripe_subscription_id: "sub_1" });
+    const { supabase, selects } = mockSupabase([
+      { data: null, error: { code: "PGRST204", message: "Could not find the 'provider' column of 'subscriptions' in the schema cache" } },
+      { data: [row], error: null },
+    ]);
+    const result = await loadSubscriptions(supabase, "owner");
+    expect(selects).toEqual([SUBSCRIPTION_COLUMNS, CHECKOUT_SUBSCRIPTION_COLUMNS]);
+    expect(result.rows).toEqual([row]);
+    expect(result.error).toBeNull();
+    expect(result.schemaMissing).toBe(false);
+  });
+
+  it("reports schemaMissing when the table is absent entirely", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const missing = { code: "PGRST205", message: "Could not find the table 'public.subscriptions' in the schema cache" };
+    const { supabase } = mockSupabase([
+      { data: null, error: missing },
+      { data: null, error: missing },
+    ]);
+    const result = await loadSubscriptions(supabase, "owner");
+    expect(result.rows).toEqual([]);
+    expect(result.schemaMissing).toBe(true);
+    expect(result.error).toEqual(missing);
+  });
+
+  it("does not retry or hide non-schema errors", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const denied = { code: "42501", message: "permission denied for table subscriptions" };
+    const { supabase, selects } = mockSupabase([{ data: null, error: denied }]);
+    const result = await loadSubscriptions(supabase, "owner");
+    expect(selects).toHaveLength(1);
+    expect(result.schemaMissing).toBe(false);
+    expect(result.error).toEqual(denied);
   });
 });

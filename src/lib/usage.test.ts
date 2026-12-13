@@ -104,3 +104,37 @@ describe("AI usage reservations", () => {
     expect(insert).not.toHaveBeenCalled();
   });
 });
+
+describe("missing subscriptions schema", () => {
+  it("does not block a grandfathered full account when subscriptions table is missing", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const missing = {
+      code: "PGRST205",
+      message: "Could not find the table 'public.subscriptions' in the schema cache",
+    };
+    const insert = vi.fn(async () => ({ error: null }));
+    const supabase = {
+      from: vi.fn((table: string) =>
+        table === "account_plans"
+          ? { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { plan: "full" }, error: null }) }) }) }
+          : table === "subscriptions"
+            ? {
+                select: () => {
+                  const builder: any = {
+                    eq: () => builder,
+                    order: () => builder,
+                    limit: async () => ({ data: null, error: missing }),
+                  };
+                  return builder;
+                },
+              }
+            : {
+                select: () => ({ eq: () => ({ gt: async () => ({ count: 0, error: null }) }) }),
+                insert,
+              },
+      ),
+    } as unknown as SupabaseClient<Database>;
+    await recordAIUsage({ supabase, userId: "owner" }, "image", 1);
+    expect(insert).toHaveBeenCalledTimes(1);
+  });
+});

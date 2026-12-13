@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { ELEVENLABS_MONTHLY_CHAR_CAPS, MONTHLY_ALLOWANCE, TRIAL_CREDITS, type Plan, creditsLeft, elevenLabsChars, elevenLabsRemaining, estimateElevenLabsCostUsd, monthStart, summarizeUsage, type UsageRow } from "@/lib/costs";
 import { useAuth } from "@/hooks/useAuth";
-import { currentSubscription, paidPlanForProduct, PLAN_CATALOG, SUBSCRIPTION_COLUMNS, type PaidPlanId, type SubscriptionSummary } from "@/lib/plans";
+import { currentSubscription, loadSubscriptions, paidPlanForProduct, PLAN_CATALOG, type PaidPlanId, type SubscriptionSummary } from "@/lib/plans";
 
 async function loadMonth(): Promise<UsageRow[]> {
   const rows: UsageRow[] = [];
@@ -30,15 +30,11 @@ async function loadPlan(): Promise<{
 }> {
   const [account, subscriptions] = await Promise.all([
     supabase.from("account_plans").select("plan").maybeSingle(),
-    supabase
-      .from("subscriptions")
-      .select(SUBSCRIPTION_COLUMNS)
-      .order("created_at", { ascending: false })
-      .limit(10),
+    loadSubscriptions(supabase),
   ]);
   if (account.error) throw account.error;
-  if (subscriptions.error) throw subscriptions.error;
-  const subscription = currentSubscription((subscriptions.data ?? []) as SubscriptionSummary[]);
+  if (subscriptions.error && !subscriptions.schemaMissing) throw subscriptions.error;
+  const subscription = currentSubscription(subscriptions.rows);
   const paidPlan = subscription ? paidPlanForProduct(subscription.product_id) : null;
   const plan: Plan = paidPlan || account.data?.plan === "full" ? "full" : "trial";
   const monthRows = await loadMonth();

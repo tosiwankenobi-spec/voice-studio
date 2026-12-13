@@ -1,7 +1,6 @@
 import { createServerOnlyFn } from "@tanstack/react-start";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import type { SubscriptionSummary } from "@/lib/plans";
 
 export const AI_CALL_LIMIT = 60;
 export const AI_WINDOW_MS = 10 * 60 * 1000;
@@ -48,18 +47,13 @@ export const recordAIUsage = createServerOnlyFn(
       .eq("user_id", context.userId)
       .maybeSingle();
     if (plan.error) throw new Error("Couldn't check your plan. Please try again.");
-    const { currentSubscription, monthlyCreditBlock, SUBSCRIPTION_COLUMNS } = await import("./plans");
-    const subscriptions = await context.supabase
-      .from("subscriptions")
-      .select(SUBSCRIPTION_COLUMNS)
-      .eq("user_id", context.userId)
-      .order("created_at", { ascending: false })
-      .limit(10);
-    if (subscriptions.error) throw new Error("Couldn't check your subscription. Please try again.");
-    const paidSubscription = currentSubscription(
-      (subscriptions.data ?? []) as SubscriptionSummary[],
-      now,
-    );
+    const { currentSubscription, loadSubscriptions, monthlyCreditBlock } = await import("./plans");
+    const subscriptions = await loadSubscriptions(context.supabase, context.userId);
+    // Missing subscriptions schema must not block usage: account_plans still
+    // gates trial vs full (grandfathered full accounts keep working).
+    if (subscriptions.error && !subscriptions.schemaMissing)
+      throw new Error("Couldn't check your subscription. Please try again.");
+    const paidSubscription = currentSubscription(subscriptions.rows, now);
     const paidPlan = paidSubscription?.product_id === "creator_plan" ? "creator" : null;
     // No row means trial: fail closed for accounts the sign-up trigger somehow missed.
     const planName = paidPlan || plan.data?.plan === "full" ? "full" : "trial";

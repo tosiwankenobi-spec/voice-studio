@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { currentSubscription, SUBSCRIPTION_COLUMNS, type SubscriptionSummary } from "@/lib/plans";
+import { currentSubscription, loadSubscriptions } from "@/lib/plans";
 
 function origin(): string {
   const request = getRequest();
@@ -9,21 +9,24 @@ function origin(): string {
   return process.env["APP_ORIGIN"] || url?.origin || "https://script-and-sound-studio.lovable.app";
 }
 
-async function mySubscriptions(context: { supabase: any; userId: string }) {
-  const { data, error } = await context.supabase
-    .from("subscriptions")
-    .select(SUBSCRIPTION_COLUMNS)
-    .eq("user_id", context.userId)
-    .order("created_at", { ascending: false })
-    .limit(10);
+async function mySubscriptions(
+  context: { supabase: any; userId: string },
+  // Checkout may proceed when the subscriptions schema is missing entirely
+  // (treated as no known subscription; the repair migration + webhook sync
+  // restore the table). Portal/cancel require a real subscription row, so
+  // they keep failing clearly instead.
+  allowMissingSchema = false,
+) {
+  const { rows, error, schemaMissing } = await loadSubscriptions(context.supabase, context.userId);
+  if (schemaMissing && allowMissingSchema) return [];
   if (error) throw new Error("Couldn't check your subscription. Please try again.");
-  return (data ?? []) as SubscriptionSummary[];
+  return rows;
 }
 
 export const createStripeCheckout = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const rows = await mySubscriptions(context);
+    const rows = await mySubscriptions(context, true);
     if (currentSubscription(rows)) throw new Error("You already have an active Creator plan.");
     const customerId = rows.find((r) => r.stripe_customer_id)?.stripe_customer_id ?? null;
     const email = (context.claims as { email?: string })?.email ?? null;
