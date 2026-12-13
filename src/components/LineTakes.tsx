@@ -11,7 +11,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { generateSpeech, speakWithMyVoice } from "@/lib/studio.functions";
+import { generateSpeech, speakWithLibraryVoice, speakWithMyVoice } from "@/lib/studio.functions";
+import { elevenIdOf, isElevenSelection } from "@/lib/voice-library";
+import { useVoiceLibrary } from "@/components/VoiceLibrary";
 import { listVoices } from "@/lib/voices";
 import { loadTakes, storeTake, chooseTake, deleteTake, type ScriptTake } from "@/lib/takes";
 import {
@@ -46,9 +48,11 @@ export function LineTakes({
   onVoiceChange: (voice: string) => void;
 }) {
   const stock = useServerFn(generateSpeech),
-    cloned = useServerFn(speakWithMyVoice);
+    cloned = useServerFn(speakWithMyVoice),
+    librarySpeak = useServerFn(speakWithLibraryVoice);
   const queryClient = useQueryClient();
   const voices = useQuery({ queryKey: ["voices"], queryFn: listVoices, enabled: signedIn });
+  const library = useVoiceLibrary(signedIn);
   const [takes, setTakes] = useState<ScriptTake[]>([]);
   const [settings, setSettings] = useState<Record<string, Delivery>>({});
   const [busy, setBusy] = useState<number | "export" | "load" | null>(null);
@@ -123,15 +127,20 @@ export function LineTakes({
       const savedVoice = voices.data?.find((v) => `saved:${v.id}` === voice);
       if (voice.startsWith("saved:") && !savedVoice)
         throw new Error("Choose one of your saved voices.");
+      const libraryVoice = isElevenSelection(voice)
+        ? library.data?.voices.find((v) => v.id === elevenIdOf(voice))
+        : undefined;
       const result = savedVoice
         ? await cloned({ data: { text: line, voiceId: savedVoice.eleven_voice_id, delivery } })
-        : await stock({ data: { text: line, voice, style, delivery } });
+        : isElevenSelection(voice)
+          ? await librarySpeak({ data: { text: line, voiceId: elevenIdOf(voice)!, delivery } })
+          : await stock({ data: { text: line, voice, style, delivery } });
       setStatus(`Saving line ${i + 1}…`);
       const take = await storeTake({
         scriptId: id,
         lineIndex: i,
         lineText: line,
-        voice: savedVoice?.name ?? voice,
+        voice: savedVoice?.name ?? libraryVoice?.name ?? voice,
         settings: delivery,
         url: `data:${result.mime};base64,${result.audio}`,
         chosen: !current.some((t) => t.chosen),
@@ -219,7 +228,7 @@ export function LineTakes({
               <SelectValue placeholder="Voice" />
             </SelectTrigger>
             <SelectContent>
-              {!voice.startsWith("saved:") && <SelectItem value={voice}>{voice}</SelectItem>}
+              {!voice.startsWith("saved:") && <SelectItem value={voice}>{isElevenSelection(voice) ? (library.data?.voices.find((v) => v.id === elevenIdOf(voice))?.name ?? "Library voice") : voice}</SelectItem>}
               {voice.startsWith("saved:") && <SelectItem value="Kore">Kore</SelectItem>}
               {voices.data.map((v) => (
                 <SelectItem key={v.id} value={`saved:${v.id}`}>

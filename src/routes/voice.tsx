@@ -13,7 +13,9 @@ import { AISignIn } from "@/components/AISignIn";
 import { useAuth } from "@/hooks/useAuth";
 import { saveClip, saveScript } from "@/lib/library";
 import { supabase } from "@/integrations/supabase/client";
-import { askClaude, generateSpeech, VOICES } from "@/lib/studio.functions";
+import { askClaude, generateSpeech, speakWithLibraryVoice, VOICES } from "@/lib/studio.functions";
+import { VoiceLibrary } from "@/components/VoiceLibrary";
+import { elevenIdOf, isElevenSelection } from "@/lib/voice-library";
 import { LineTakes } from "@/components/LineTakes";
 import { CostHint } from "@/components/CostHint";
 import { FREE_PREVIEW_CHARS } from "@/lib/costs";
@@ -67,6 +69,8 @@ type Take = { id: string; url: string; voice: string; text: string };
 function Studio() {
   const { script: scriptParam, idea } = Route.useSearch();
   const speak = useServerFn(generateSpeech);
+  const speakLibrary = useServerFn(speakWithLibraryVoice);
+  const [libraryName, setLibraryName] = useState("");
   const claude = useServerFn(askClaude);
   const [text, setText] = useState(idea ?? "");
   const [voice, setVoice] = useState<string>("Kore");
@@ -165,10 +169,10 @@ function Studio() {
     }
     setBusy("preview");
     try {
-      const r = await speak({ data: { text: firstSentence, voice, style, preview: true } });
+      const r = isElevenSelection(voice) ? await speakLibrary({ data: { text: firstSentence, voiceId: elevenIdOf(voice)!, preview: true } }) : await speak({ data: { text: firstSentence, voice, style, preview: true } });
       const url = `data:${r.mime};base64,${r.audio}`;
       setTakes((t) => [
-        { id: crypto.randomUUID(), url, voice: `${voice} · free preview`, text: firstSentence },
+        { id: crypto.randomUUID(), url, voice: `${libraryName || voice} · free preview`, text: firstSentence },
         ...t,
       ]);
     } catch (e) {
@@ -185,11 +189,11 @@ function Studio() {
     }
     setBusy("voice");
     try {
-      const r = await speak({ data: { text, voice, style } });
+      const r = isElevenSelection(voice) ? await speakLibrary({ data: { text, voiceId: elevenIdOf(voice)! } }) : await speak({ data: { text, voice, style } });
       const url = `data:${r.mime};base64,${r.audio}`;
-      setTakes((t) => [{ id: crypto.randomUUID(), url, voice, text }, ...t]);
+      setTakes((t) => [{ id: crypto.randomUUID(), url, voice: libraryName || voice, text }, ...t]);
       if (user) {
-        saveClip({ dataUrl: url, voice, text, scriptId })
+        saveClip({ dataUrl: url, voice: libraryName || voice, text, scriptId })
           .then(() => toast.success("Clip saved to your library"))
           .catch((e) => toast.error(e instanceof Error ? e.message : "Couldn't save clip"));
       }
@@ -282,18 +286,19 @@ function Studio() {
             />
           </div>
           <aside className="flex min-w-0 flex-col gap-5">
-            <VoicePresets key={user?.id ?? "guest"} userId={user?.id} voice={voice} style={style} disabled={!!busy} onApply={(preset) => { setVoice(preset.voice); setStyle(preset.style); }} />
+            <VoicePresets key={user?.id ?? "guest"} userId={user?.id} voice={voice} style={style} disabled={!!busy} onApply={(preset) => { setVoice(preset.voice); if (!isElevenSelection(preset.voice)) setLibraryName(""); setStyle(preset.style); }} />
             <section className="studio-panel p-5">
               <div className="flex items-center justify-between"><div><p className="text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Narrator</p><h2 className="mt-1 font-display text-xl font-semibold">Choose a voice</h2></div><Link to="/voices" className="text-[11px] font-semibold text-primary hover:underline">My voices</Link></div>
               <div className="mt-4 grid grid-cols-2 gap-2">
                 {VOICES.map((v) => (
-                  <Button key={v} variant="ghost" aria-pressed={voice === v} onClick={() => setVoice(v)} className={`h-auto justify-start gap-2.5 rounded-xl border p-2.5 text-left transition-all ${voice === v ? "border-primary/50 bg-primary/10" : "border-transparent bg-surface hover:border-border hover:bg-secondary"}`}>
+                  <Button key={v} variant="ghost" aria-pressed={voice === v} onClick={() => { setVoice(v); setLibraryName(""); }} className={`h-auto justify-start gap-2.5 rounded-xl border p-2.5 text-left transition-all ${voice === v ? "border-primary/50 bg-primary/10" : "border-transparent bg-surface hover:border-border hover:bg-secondary"}`}>
                     <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg font-display text-xs font-bold ${voice === v ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground"}`}>{v[0]}</span>
                     <span className="min-w-0 flex-1"><span className="block truncate text-xs font-semibold">{v}</span><span className="mt-0.5 block text-[9px] text-muted-foreground">Stock voice</span></span>
                     {voice === v && <AudioLines className="h-3.5 w-3.5 text-primary" />}
                   </Button>
                 ))}
               </div>
+              <VoiceLibrary value={voice} signedIn={!!user} disabled={!!busy} onSelect={(sel, v) => { setVoice(sel); setLibraryName(v.name); }} />
             </section>
             <section className="studio-panel p-5">
               <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Performance</p><h2 className="mt-1 font-display text-xl font-semibold">Delivery style</h2>

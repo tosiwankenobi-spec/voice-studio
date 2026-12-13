@@ -20,6 +20,7 @@ import {
   MAX_LONG_FORM_CHARS,
   MAX_TTS_REQUEST_CHARS,
 } from "@/lib/long-form";
+import { normalizeElevenVoices, type LibraryVoice } from "@/lib/voice-library";
 
 function toBase64(buf: Uint8Array) {
   let bin = "";
@@ -463,6 +464,76 @@ export const cloneMyVoice = createServerFn({ method: "POST" })
       throw new Error("Couldn't save the copied voice. Please try again.");
     }
     return { id: row.id, voiceId: j.voice_id };
+  });
+
+
+async function fetchLibraryVoices(): Promise<LibraryVoice[]> {
+  const res = await fetch(`${ELEVEN}/v1/voices`, { headers: { "xi-api-key": elevenKey() } });
+  if (!res.ok) throw await elevenFailure(res);
+  return normalizeElevenVoices(await res.json());
+}
+
+/** ElevenLabs stock voice library (premade/professional). Gemini VOICES remain the fallback in the UI. */
+export const listVoiceLibrary = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async () => {
+    if (!process.env["ELEVENLABS_API_KEY"]) return { available: false, voices: [] as LibraryVoice[] };
+    try {
+      return { available: true, voices: await fetchLibraryVoices() };
+    } catch (e) {
+      console.error("voice library failed", e);
+      return { available: false, voices: [] as LibraryVoice[] };
+    }
+  });
+
+async function elevenSpeak(
+  data: { text: string; voiceId: string; delivery: Delivery | null; speed: number | null; preview: boolean },
+  context: Ctx,
+) {
+  if (data.preview) await reservePreview(context, data.text);
+  else await recordAIUsage(context, "cloned_tts", data.text.length);
+  const { spokenPronunciation } = await import("./pronunciation.server");
+  const pronounced = await spokenPronunciation(context.supabase, context.userId, data.text);
+  const parts: Uint8Array[] = [];
+  const chunks = chunkText(pronounced);
+  for (const [i, chunk] of chunks.entries()) {
+    const res = await fetch(`${ELEVEN}/v1/text-to-speech/${data.voiceId}?output_format=mp3_44100_128`, {
+      method: "POST",
+      headers: { "xi-api-key": elevenKey(), "Content-Type": "application/json" },
+      body: JSON.stringify({
+        text: data.delivery ? elevenText(chunk, { ...data.delivery, pause: i === chunks.length - 1 ? data.delivery.pause : 0 }) : chunk,
+        model_id: "eleven_multilingual_v2",
+        voice_settings: {
+          ...(data.delivery ? elevenVoiceSettings(data.delivery) : { stability: 0.5, style: 0 }),
+          similarity_boost: 0.85,
+          use_speaker_boost: true,
+          ...(data.speed !== null ? { speed: data.speed } : data.delivery ? { speed: deliverySpeed(data.delivery) } : {}),
+        },
+      }),
+    });
+    if (!res.ok) throw await elevenFailure(res);
+    parts.push(new Uint8Array(await res.arrayBuffer()));
+  }
+  return { audio: toBase64(stitchAudio(parts, "audio/mpeg")), mime: "audio/mpeg" };
+}
+
+const elevenInput = (d: { text: string; voiceId: string; delivery?: Partial<Delivery>; speed?: number; preview?: boolean }) => {
+  const text = String(d.text ?? "").trim();
+  if (!text) throw new Error("Write something first.");
+  if (text.length > MAX_LONG_FORM_CHARS) throw new Error(`Keep scripts under ${MAX_LONG_FORM_CHARS.toLocaleString()} characters.`);
+  if (!/^[A-Za-z0-9]{10,40}$/.test(String(d.voiceId))) throw new Error("Invalid voice.");
+  return { text, voiceId: d.voiceId, delivery: d.delivery ? deliverySettings(d.delivery) : null,
+    speed: d.speed === undefined ? null : Math.min(1.2, Math.max(0.7, Number(d.speed) || 1)), preview: d.preview === true };
+};
+
+/** Speak with an ElevenLabs stock/library voice; id must be in the account library (not a clone). */
+export const speakWithLibraryVoice = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(elevenInput)
+  .handler(async ({ data, context }) => {
+    const voices = await fetchLibraryVoices();
+    if (!voices.some((v) => v.id === data.voiceId)) throw new Error("Choose a voice from the library.");
+    return elevenSpeak(data, context);
   });
 
 export const speakWithMyVoice = createServerFn({ method: "POST" })

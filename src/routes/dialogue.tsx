@@ -11,7 +11,9 @@ import { PronunciationHints } from "@/components/PronunciationHints";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/hooks/useAuth";
-import { VOICES, generateSpeech, speakWithMyVoice } from "@/lib/studio.functions";
+import { VOICES, generateSpeech, speakWithLibraryVoice, speakWithMyVoice } from "@/lib/studio.functions";
+import { useVoiceLibrary } from "@/components/VoiceLibrary";
+import { elevenIdOf, elevenSelection, isElevenSelection } from "@/lib/voice-library";
 import { listVoices } from "@/lib/voices";
 import { defaultCast, gapAfter, parseDialogue, speakersOf } from "@/lib/dialogue";
 import { joinAudio } from "@/lib/join-audio";
@@ -48,6 +50,8 @@ function Dialogue() {
   const { user } = useAuth();
   const speak = useServerFn(generateSpeech);
   const speakMine = useServerFn(speakWithMyVoice);
+  const speakLibrary = useServerFn(speakWithLibraryVoice);
+  const library = useVoiceLibrary(!!user);
   const voices = useQuery({ queryKey: ["voices"], queryFn: listVoices, enabled: !!user });
   const [script, setScript] = useState(EXAMPLE);
   const [cast, setCast] = useState<Record<string, string>>({});
@@ -79,7 +83,9 @@ function Dialogue() {
     const delivery = directionFor(i);
     const r = mine
       ? await speakMine({ data: { text: l.text, voiceId: mine.eleven_voice_id, delivery } })
-      : await speak({ data: { text: l.text, voice: v, delivery } });
+      : isElevenSelection(v)
+        ? await speakLibrary({ data: { text: l.text, voiceId: elevenIdOf(v)!, delivery } })
+        : await speak({ data: { text: l.text, voice: v, delivery } });
     const url = `data:${r.mime};base64,${r.audio}`;
     setClips((c) => ({ ...c, [keyOf(i)]: url }));
     return url;
@@ -131,10 +137,10 @@ function Dialogue() {
 
   const missing = lines.map((l, i) => (clips[keyOf(i)] ? null : l)).filter(Boolean) as typeof lines;
   const stockChars = missing
-    .filter((l) => !castFor(l.speaker).startsWith("saved:"))
+    .filter((l) => !castFor(l.speaker).startsWith("saved:") && !isElevenSelection(castFor(l.speaker)))
     .map((l) => l.text.length);
   const minechars = missing
-    .filter((l) => castFor(l.speaker).startsWith("saved:"))
+    .filter((l) => castFor(l.speaker).startsWith("saved:") || isElevenSelection(castFor(l.speaker)))
     .map((l) => l.text.length);
 
   return (
@@ -262,6 +268,15 @@ function Dialogue() {
                         {v.name}
                       </option>
                     ))}
+                    {!!library.data?.voices?.length && (
+                      <optgroup label="ElevenLabs library">
+                        {library.data.voices.map((v) => (
+                          <option key={v.id} value={elevenSelection(v.id)}>
+                            {v.name}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
                   </select>
                 </label>
               ))}

@@ -13,6 +13,8 @@ vi.mock("@/lib/studio.functions", () => ({
   VOICES: ["Kore", "Puck"],
   generateSpeech: async () => ({ mime: "audio/wav", audio: "AA==" }),
   speakWithMyVoice: vi.fn(),
+  speakWithLibraryVoice: vi.fn(),
+  listVoiceLibrary: async () => ({ available: false, voices: [] }),
 }));
 vi.mock("@/lib/voices", () => ({ listVoices: async () => [] }));
 vi.mock("@/lib/join-audio", () => ({
