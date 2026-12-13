@@ -47,7 +47,7 @@ vi.mock("@tanstack/react-start", () => ({
               ? {
                   select: () => ({
                     eq: () => ({
-                      eq: () => ({ gt: async () => ({ count: state.previews, error: null }) }),
+                      in: () => ({ gt: async () => ({ count: state.previews, error: null }) }),
                     }),
                   }),
                 }

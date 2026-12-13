@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { MONTHLY_ALLOWANCE, TRIAL_CREDITS, type Plan, creditsLeft, monthStart, summarizeUsage, type UsageRow } from "@/lib/costs";
+import { ELEVENLABS_MONTHLY_CHAR_CAPS, MONTHLY_ALLOWANCE, TRIAL_CREDITS, type Plan, creditsLeft, elevenLabsChars, elevenLabsRemaining, estimateElevenLabsCostUsd, monthStart, summarizeUsage, type UsageRow } from "@/lib/costs";
 import { useAuth } from "@/hooks/useAuth";
 
 async function loadMonth(): Promise<UsageRow[]> {
@@ -20,14 +20,15 @@ async function loadMonth(): Promise<UsageRow[]> {
   }
 }
 
-async function loadPlan(): Promise<{ plan: Plan; rows: UsageRow[] }> {
+async function loadPlan(): Promise<{ plan: Plan; rows: UsageRow[]; monthRows: UsageRow[] }> {
   const { data, error } = await supabase.from("account_plans").select("plan").maybeSingle();
   if (error) throw error;
   const plan: Plan = data?.plan === "full" ? "full" : "trial";
-  if (plan === "full") return { plan, rows: await loadMonth() };
+  const monthRows = await loadMonth();
+  if (plan === "full") return { plan, rows: monthRows, monthRows };
   const all = await supabase.from("usage_events").select("kind, units, created_at").limit(5000);
   if (all.error) throw all.error;
-  return { plan, rows: all.data };
+  return { plan, rows: all.data, monthRows };
 }
 
 /** Trial accounts see their one-time trial credits; full accounts see this calendar month. */
@@ -42,11 +43,23 @@ export function useMonthUsage() {
     refetchOnWindowFocus: true,
   });
   const summary = q.data ? summarizeUsage(q.data.rows) : null;
+  const elevenUsed = q.data ? elevenLabsChars(q.data.monthRows ?? q.data.rows) : 0;
+  const elevenCap = ELEVENLABS_MONTHLY_CHAR_CAPS[q.data?.plan ?? "trial"];
+  const eleven = q.data
+    ? {
+        used: elevenUsed,
+        cap: elevenCap,
+        remaining: elevenLabsRemaining(q.data.plan, elevenUsed),
+        share: elevenCap ? elevenUsed / elevenCap : 0,
+        estCostUsd: estimateElevenLabsCostUsd(elevenUsed),
+      }
+    : null;
   const trial = q.data?.plan === "trial";
   const allowance = trial ? TRIAL_CREDITS : MONTHLY_ALLOWANCE;
   return {
     ...q,
     summary,
+    eleven,
     trial,
     allowance,
     left: summary ? creditsLeft(summary.total, allowance) : null,

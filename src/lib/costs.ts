@@ -16,6 +16,12 @@ export const PRICES: Record<UsageKind, Price> = {
   tts: { per: 1000, credits: 1, unit: "characters", label: "Stock voice speech" },
   cloned_tts: { per: 1000, credits: 3, unit: "characters", label: "Your-voice speech" },
   tts_preview: { per: 1000, credits: 0, unit: "characters", label: "Free previews" },
+  elevenlabs_preview: {
+    per: 1000,
+    credits: 0,
+    unit: "characters",
+    label: "Premium-voice previews",
+  },
   claude: { per: 1, credits: 1, unit: "requests", label: "Claude writing help" },
   scene_planning: { per: 1, credits: 2, unit: "requests", label: "Scene planning" },
   ad_planning: { per: 1, credits: 2, unit: "requests", label: "Ad scripts" },
@@ -99,6 +105,48 @@ export function monthStart(now = new Date()) {
 export const TRIAL_CREDITS = 150;
 export const TRIAL_BLOCKED: readonly UsageKind[] = ["voice_clone", "video"];
 export type Plan = "trial" | "full";
+
+/**
+ * ElevenLabs cost guardrails. Every premium-voice character (library voices, cloned voices,
+ * and their free previews) spends the owner's ElevenLabs credits, so each account gets a hard
+ * monthly character cap by plan, enforced server-side before generation. Trial is small —
+ * about 5 minutes of speech a month; full is about 100 minutes. Change caps here only.
+ */
+export const ELEVENLABS_MONTHLY_CHAR_CAPS: Record<Plan, number> = {
+  trial: 5_000,
+  full: 100_000,
+};
+/** Usage kinds that spend ElevenLabs characters; units are characters. */
+export const ELEVENLABS_CHAR_KINDS: readonly UsageKind[] = ["cloned_tts", "elevenlabs_preview"];
+/** Rough provider cost for the admin estimate; actual ElevenLabs billing varies by plan/model. */
+export const ELEVENLABS_EST_USD_PER_1000_CHARS = 0.3;
+
+export function elevenLabsChars(rows: readonly { kind: string; units: number }[]) {
+  return rows.reduce(
+    (sum, r) => (ELEVENLABS_CHAR_KINDS.includes(r.kind as UsageKind) ? sum + r.units : sum),
+    0,
+  );
+}
+
+export function elevenLabsRemaining(plan: Plan, usedChars: number) {
+  return Math.max(0, ELEVENLABS_MONTHLY_CHAR_CAPS[plan] - usedChars);
+}
+
+/** Null when `chars` more premium-voice characters fit this month; otherwise the hard-stop reason. */
+export function elevenLabsBlock(plan: Plan, usedChars: number, chars: number): string | null {
+  if (!(chars > 0)) return null;
+  const cap = ELEVENLABS_MONTHLY_CHAR_CAPS[plan];
+  if (usedChars + chars <= cap) return null;
+  const left = elevenLabsRemaining(plan, usedChars);
+  return plan === "trial"
+    ? `Premium voices are capped at ${cap.toLocaleString()} characters a month on the free trial and you have ${left.toLocaleString()} left. This needs ${chars.toLocaleString()}. Stock voices still work, or upgrade for a higher cap.`
+    : `Premium voices are capped at ${cap.toLocaleString()} characters a month and you have ${left.toLocaleString()} left. This needs ${chars.toLocaleString()}. The cap resets on the 1st; stock voices still work.`;
+}
+
+/** Estimated ElevenLabs spend in USD for `chars` characters. Estimate only, not a bill. */
+export function estimateElevenLabsCostUsd(chars: number) {
+  return Math.max(0, chars) / 1000 * ELEVENLABS_EST_USD_PER_1000_CHARS;
+}
 
 /** Null when the trial may spend `units` of `kind`; otherwise a friendly reason. */
 export function trialBlock(usedCredits: number, kind: UsageKind, units: number): string | null {

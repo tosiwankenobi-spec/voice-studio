@@ -21,7 +21,8 @@ export type UsageKind =
   | "product_fetch"
   | "ad_planning"
   | "translation"
-  | "tts_preview";
+  | "tts_preview"
+  | "elevenlabs_preview";
 
 /** Reservations count attempts, including provider failures; they are not billing records. */
 export const recordAIUsage = createServerOnlyFn(
@@ -47,8 +48,24 @@ export const recordAIUsage = createServerOnlyFn(
       .maybeSingle();
     if (plan.error) throw new Error("Couldn't check your plan. Please try again.");
     // No row means trial: fail closed for accounts the sign-up trigger somehow missed.
-    if ((plan.data?.plan ?? "trial") === "trial") {
-      const { creditsFor, trialBlock } = await import("./costs");
+    const planName = plan.data?.plan === "full" ? "full" : "trial";
+    const { creditsFor, trialBlock, ELEVENLABS_CHAR_KINDS, elevenLabsBlock, elevenLabsChars, monthStart } =
+      await import("./costs");
+    // Hard stop: premium-voice characters are capped per month by plan, checked before the
+    // reservation (and therefore before any ElevenLabs generation) so credits can't be burned.
+    if (ELEVENLABS_CHAR_KINDS.includes(kind)) {
+      const rows = await context.supabase
+        .from("usage_events")
+        .select("kind, units")
+        .eq("user_id", context.userId)
+        .in("kind", [...ELEVENLABS_CHAR_KINDS])
+        .gte("created_at", monthStart(new Date(now)).toISOString())
+        .limit(10000);
+      if (rows.error) throw new Error("Couldn't check your premium-voice usage. Please try again.");
+      const reason = elevenLabsBlock(planName, elevenLabsChars(rows.data), Math.ceil(units));
+      if (reason) throw new UsageLimitError(reason);
+    }
+    if (planName === "trial") {
       const rows = await context.supabase
         .from("usage_events")
         .select("kind, units")

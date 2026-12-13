@@ -4,7 +4,13 @@ import { Loader2 } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Progress } from "@/components/ui/progress";
 import { useMonthUsage } from "@/hooks/useMonthUsage";
-import { FREE_PREVIEWS_PER_DAY, PRICES, TRIAL_CREDITS, WARN_AT } from "@/lib/costs";
+import {
+  ELEVENLABS_EST_USD_PER_1000_CHARS,
+  FREE_PREVIEWS_PER_DAY,
+  PRICES,
+  TRIAL_CREDITS,
+  WARN_AT,
+} from "@/lib/costs";
 import type { UsageKind } from "@/lib/usage";
 
 export const Route = createFileRoute("/_authenticated/usage")({
@@ -22,7 +28,7 @@ export const Route = createFileRoute("/_authenticated/usage")({
 });
 
 function Usage() {
-  const { summary, allowance, share, trial, isLoading, error } = useMonthUsage();
+  const { summary, eleven, allowance, share, trial, isLoading, error } = useMonthUsage();
   const now = new Date();
   const days = Array.from({ length: now.getDate() }, (_, i) => {
     const d = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(i + 1).padStart(2, "0")}`;
@@ -86,6 +92,43 @@ function Usage() {
                 </p>
               )}
             </section>
+            {eleven && (
+              <section className="mt-6 rounded-2xl border bg-card p-6" data-testid="elevenlabs-usage">
+                <div className="flex flex-wrap items-end justify-between gap-2">
+                  <div>
+                    <p className="text-sm text-muted-foreground">
+                      Premium voices (ElevenLabs) this month
+                    </p>
+                    <p className="font-display text-4xl font-bold">
+                      {eleven.used.toLocaleString()}{" "}
+                      <span className="text-lg text-muted-foreground">
+                        / {eleven.cap.toLocaleString()} characters
+                      </span>
+                    </p>
+                  </div>
+                  <p
+                    className={`text-sm ${eleven.share >= WARN_AT ? "text-primary" : "text-muted-foreground"}`}
+                  >
+                    {eleven.remaining.toLocaleString()} left · {Math.round(eleven.share * 100)}%
+                    used
+                  </p>
+                </div>
+                <Progress
+                  value={Math.min(100, eleven.share * 100)}
+                  className="mt-4"
+                  aria-label="Premium-voice characters used this month"
+                />
+                <p className="mt-3 text-xs text-muted-foreground">
+                  Library and cloned voices count toward this cap, previews included. Generation
+                  stops at the cap and resets on the 1st. Stock voices don't count.
+                </p>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Owner cost estimate: ${eleven.estCostUsd.toFixed(2)} USD this month (at $
+                  {ELEVENLABS_EST_USD_PER_1000_CHARS.toFixed(2)} per 1,000 characters, estimate
+                  only — actual ElevenLabs billing varies by plan).
+                </p>
+              </section>
+            )}
             <section className="mt-6 rounded-2xl border bg-card p-6">
               <h2 className="font-display text-lg font-bold">Credits per day</h2>
               <div className="mt-4 h-64">

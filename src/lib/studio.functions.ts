@@ -67,7 +67,7 @@ async function failure(res: Response) {
 type Ctx = { supabase: SupabaseClient<Database>; userId: string };
 
 /** Free previews: short (first-sentence) clips that cost no credits, capped per day. */
-async function reservePreview(context: Ctx, text: string) {
+async function reservePreview(context: Ctx, text: string, kind: "tts_preview" | "elevenlabs_preview" = "tts_preview") {
   if (text.length > FREE_PREVIEW_CHARS)
     throw new Error(`Free previews are limited to ${FREE_PREVIEW_CHARS} characters.`);
   const since = new Date();
@@ -76,7 +76,7 @@ async function reservePreview(context: Ctx, text: string) {
     .from("usage_events")
     .select("id", { count: "exact", head: true })
     .eq("user_id", context.userId)
-    .eq("kind", "tts_preview")
+    .in("kind", ["tts_preview", "elevenlabs_preview"])
     .gt("created_at", since.toISOString());
   if (error || count === null)
     throw new Error("Couldn't check your free previews. Please try again.");
@@ -84,7 +84,7 @@ async function reservePreview(context: Ctx, text: string) {
     throw new Error(
       `You've used today's ${FREE_PREVIEWS_PER_DAY} free previews. Generate the full clip instead.`,
     );
-  await recordAIUsage(context, "tts_preview", text.length);
+  await recordAIUsage(context, kind, text.length);
 }
 
 export const generateSpeech = createServerFn({ method: "POST" })
@@ -490,7 +490,7 @@ async function elevenSpeak(
   data: { text: string; voiceId: string; delivery: Delivery | null; speed: number | null; preview: boolean },
   context: Ctx,
 ) {
-  if (data.preview) await reservePreview(context, data.text);
+  if (data.preview) await reservePreview(context, data.text, "elevenlabs_preview");
   else await recordAIUsage(context, "cloned_tts", data.text.length);
   const { spokenPronunciation } = await import("./pronunciation.server");
   const pronounced = await spokenPronunciation(context.supabase, context.userId, data.text);
@@ -571,7 +571,7 @@ export const speakWithMyVoice = createServerFn({ method: "POST" })
       .eq("user_id", context.userId)
       .maybeSingle();
     if (error || !owned) throw new Error("Choose one of your saved voices.");
-    if (data.preview) await reservePreview(context, data.text);
+    if (data.preview) await reservePreview(context, data.text, "elevenlabs_preview");
     else await recordAIUsage(context, "cloned_tts", data.text.length);
     const { spokenPronunciation } = await import("./pronunciation.server");
     const pronounced = await spokenPronunciation(context.supabase, context.userId, data.text);
