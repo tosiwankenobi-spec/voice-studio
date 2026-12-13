@@ -1,6 +1,7 @@
 import { createServerOnlyFn } from "@tanstack/react-start";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
+import type { SubscriptionSummary } from "@/lib/plans";
 
 export const AI_CALL_LIMIT = 60;
 export const AI_WINDOW_MS = 10 * 60 * 1000;
@@ -47,10 +48,42 @@ export const recordAIUsage = createServerOnlyFn(
       .eq("user_id", context.userId)
       .maybeSingle();
     if (plan.error) throw new Error("Couldn't check your plan. Please try again.");
+    const { getServerPaddleEnvironment } = await import("./paddle.server");
+    const { currentSubscription, monthlyCreditBlock } = await import("./plans");
+    const subscriptions = await context.supabase
+      .from("subscriptions")
+      .select("paddle_subscription_id,paddle_customer_id,product_id,price_id,status,current_period_start,current_period_end,cancel_at_period_end,environment,created_at")
+      .eq("user_id", context.userId)
+      .eq("environment", getServerPaddleEnvironment())
+      .order("created_at", { ascending: false })
+      .limit(10);
+    if (subscriptions.error) throw new Error("Couldn't check your subscription. Please try again.");
+    const paidSubscription = currentSubscription(
+      (subscriptions.data ?? []) as SubscriptionSummary[],
+      now,
+    );
+    const paidPlan = paidSubscription?.product_id === "creator_plan"
+      ? "creator"
+      : paidSubscription?.product_id === "studio_plan"
+        ? "studio"
+        : null;
     // No row means trial: fail closed for accounts the sign-up trigger somehow missed.
-    const planName = plan.data?.plan === "full" ? "full" : "trial";
+    const planName = paidPlan || plan.data?.plan === "full" ? "full" : "trial";
     const { creditsFor, trialBlock, ELEVENLABS_CHAR_KINDS, elevenLabsBlock, elevenLabsChars, monthStart } =
       await import("./costs");
+    let monthRows: { kind: string; units: number }[] | null = null;
+    const loadMonthRows = async () => {
+      if (monthRows) return monthRows;
+      const rows = await context.supabase
+        .from("usage_events")
+        .select("kind, units")
+        .eq("user_id", context.userId)
+        .gte("created_at", monthStart(new Date(now)).toISOString())
+        .limit(10000);
+      if (rows.error) throw new Error("Couldn't check your monthly usage. Please try again.");
+      monthRows = rows.data;
+      return monthRows;
+    };
     // Hard stop: premium-voice characters are capped per month by plan, checked before the
     // reservation (and therefore before any ElevenLabs generation) so credits can't be burned.
     if (ELEVENLABS_CHAR_KINDS.includes(kind)) {
@@ -65,7 +98,12 @@ export const recordAIUsage = createServerOnlyFn(
       const reason = elevenLabsBlock(planName, elevenLabsChars(rows.data), Math.ceil(units));
       if (reason) throw new UsageLimitError(reason);
     }
-    if (planName === "trial") {
+    if (paidPlan) {
+      const rows = await loadMonthRows();
+      const used = rows.reduce((sum, r) => sum + creditsFor(r.kind, r.units), 0);
+      const reason = monthlyCreditBlock(paidPlan, used, kind, units);
+      if (reason) throw new UsageLimitError(reason);
+    } else if (planName === "trial") {
       const rows = await context.supabase
         .from("usage_events")
         .select("kind, units")

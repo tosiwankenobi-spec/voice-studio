@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Loader2 } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -12,6 +12,7 @@ import {
   WARN_AT,
 } from "@/lib/costs";
 import type { UsageKind } from "@/lib/usage";
+import { PLAN_CATALOG } from "@/lib/plans";
 
 export const Route = createFileRoute("/_authenticated/usage")({
   head: () => ({
@@ -28,7 +29,7 @@ export const Route = createFileRoute("/_authenticated/usage")({
 });
 
 function Usage() {
-  const { summary, eleven, allowance, share, trial, isLoading, error } = useMonthUsage();
+  const { summary, eleven, allowance, share, trial, paidPlan, isLoading, error } = useMonthUsage();
   const now = new Date();
   const days = Array.from({ length: now.getDate() }, (_, i) => {
     const d = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(i + 1).padStart(2, "0")}`;
@@ -55,7 +56,7 @@ function Usage() {
             <section className="mt-6 rounded-2xl border bg-card p-6">
               <div className="flex flex-wrap items-end justify-between gap-2">
                 <div>
-                  <p className="text-sm text-muted-foreground">{trial ? "Free trial" : "This month"}</p>
+                  <p className="text-sm text-muted-foreground">{trial ? "Free trial" : paidPlan ? `${PLAN_CATALOG[paidPlan].name} plan` : "This month"}</p>
                   <p className="font-display text-4xl font-bold">
                     {summary.total.toLocaleString()}{" "}
                     <span className="text-lg text-muted-foreground">
@@ -84,12 +85,13 @@ function Usage() {
                     <li>First-sentence voice previews stay free (up to {FREE_PREVIEWS_PER_DAY} a day).</li>
                   </ul>
                   <p className="mt-2 text-muted-foreground">When the trial credits run out, creating stops; nothing is ever charged to you.</p>
+                  <Link to="/pricing" className="mt-3 inline-flex text-sm font-semibold text-primary hover:underline">See Creator and Studio plans</Link>
                 </div>
               ) : (
-                <p className="mt-3 text-xs text-muted-foreground">
-                  First-sentence previews are free (up to {FREE_PREVIEWS_PER_DAY} a day). Resets on
-                  the 1st.
-                </p>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                  <p>First-sentence previews are free (up to {FREE_PREVIEWS_PER_DAY} a day). Resets on the 1st.</p>
+                  <Link to="/pricing" className="font-semibold text-primary hover:underline">{paidPlan ? "Manage your plan" : "View paid plans"}</Link>
+                </div>
               )}
             </section>
             {eleven && (

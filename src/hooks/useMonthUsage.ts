@@ -2,6 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { ELEVENLABS_MONTHLY_CHAR_CAPS, MONTHLY_ALLOWANCE, TRIAL_CREDITS, type Plan, creditsLeft, elevenLabsChars, elevenLabsRemaining, estimateElevenLabsCostUsd, monthStart, summarizeUsage, type UsageRow } from "@/lib/costs";
 import { useAuth } from "@/hooks/useAuth";
+import { getPaddleEnvironment } from "@/lib/paddle";
+import { currentSubscription, paidPlanForProduct, PLAN_CATALOG, type PaidPlanId, type SubscriptionSummary } from "@/lib/plans";
 
 async function loadMonth(): Promise<UsageRow[]> {
   const rows: UsageRow[] = [];
@@ -20,22 +22,40 @@ async function loadMonth(): Promise<UsageRow[]> {
   }
 }
 
-async function loadPlan(): Promise<{ plan: Plan; rows: UsageRow[]; monthRows: UsageRow[] }> {
-  const { data, error } = await supabase.from("account_plans").select("plan").maybeSingle();
-  if (error) throw error;
-  const plan: Plan = data?.plan === "full" ? "full" : "trial";
+async function loadPlan(): Promise<{
+  plan: Plan;
+  paidPlan: PaidPlanId | null;
+  subscription: SubscriptionSummary | null;
+  rows: UsageRow[];
+  monthRows: UsageRow[];
+}> {
+  const environment = getPaddleEnvironment();
+  const [account, subscriptions] = await Promise.all([
+    supabase.from("account_plans").select("plan").maybeSingle(),
+    supabase
+      .from("subscriptions")
+      .select("paddle_subscription_id,paddle_customer_id,product_id,price_id,status,current_period_start,current_period_end,cancel_at_period_end,environment,created_at")
+      .eq("environment", environment)
+      .order("created_at", { ascending: false })
+      .limit(10),
+  ]);
+  if (account.error) throw account.error;
+  if (subscriptions.error) throw subscriptions.error;
+  const subscription = currentSubscription((subscriptions.data ?? []) as SubscriptionSummary[]);
+  const paidPlan = subscription ? paidPlanForProduct(subscription.product_id) : null;
+  const plan: Plan = paidPlan || account.data?.plan === "full" ? "full" : "trial";
   const monthRows = await loadMonth();
-  if (plan === "full") return { plan, rows: monthRows, monthRows };
+  if (plan === "full") return { plan, paidPlan, subscription, rows: monthRows, monthRows };
   const all = await supabase.from("usage_events").select("kind, units, created_at").limit(5000);
   if (all.error) throw all.error;
-  return { plan, rows: all.data, monthRows };
+  return { plan, paidPlan, subscription, rows: all.data, monthRows };
 }
 
-/** Trial accounts see their one-time trial credits; full accounts see this calendar month. */
+/** Trial accounts see one-time credits; paid and legacy full accounts see this calendar month. */
 export function useMonthUsage() {
   const { user } = useAuth();
   const q = useQuery({
-    queryKey: ["usage", "month", user?.id],
+    queryKey: ["usage", "month", user?.id, getPaddleEnvironment()],
     queryFn: loadPlan,
     enabled: !!user,
     staleTime: 15_000,
@@ -55,12 +75,19 @@ export function useMonthUsage() {
       }
     : null;
   const trial = q.data?.plan === "trial";
-  const allowance = trial ? TRIAL_CREDITS : MONTHLY_ALLOWANCE;
+  const paidPlan = q.data?.paidPlan ?? null;
+  const allowance = paidPlan
+    ? PLAN_CATALOG[paidPlan].monthlyCredits
+    : trial
+      ? TRIAL_CREDITS
+      : MONTHLY_ALLOWANCE;
   return {
     ...q,
     summary,
     eleven,
     trial,
+    paidPlan,
+    subscription: q.data?.subscription ?? null,
     allowance,
     left: summary ? creditsLeft(summary.total, allowance) : null,
     share: summary ? summary.total / allowance : 0,

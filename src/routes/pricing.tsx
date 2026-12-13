@@ -1,0 +1,181 @@
+import { useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { useQueryClient } from "@tanstack/react-query";
+import { ArrowRight, Check, Loader2, Sparkles } from "lucide-react";
+import { toast } from "sonner";
+import { SiteHeader } from "@/components/SiteHeader";
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/useAuth";
+import { usePaddleCheckout } from "@/hooks/usePaddleCheckout";
+import { useSubscription } from "@/hooks/useSubscription";
+import { cancelSubscription, changeSubscriptionPlan, createCustomerPortal } from "@/lib/payments.functions";
+import { formatPlanPrice, PLAN_CATALOG, type PaidPlanId } from "@/lib/plans";
+import { TRIAL_CREDITS } from "@/lib/costs";
+
+export const Route = createFileRoute("/pricing")({
+  head: () => ({
+    meta: [
+      { title: "Plans & Pricing — Vocalis" },
+      { name: "description", content: "Start with a limited free trial, then choose Creator at CA$19 or Studio at CA$39 per month." },
+      { property: "og:title", content: "Plans & Pricing — Vocalis" },
+      { property: "og:description", content: "Simple monthly plans for AI voice, audio cleanup and narrated video creation." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: PricingPage,
+});
+
+const FEATURES = [
+  "Recording cleanup, captions and talking faces",
+  "Voice presets, video drafts and business ads",
+  "Voice copying and animated motion clips",
+  "Private library and finished-file delivery",
+];
+
+function PricingPage() {
+  const { user, ready } = useAuth();
+  const { subscription, plan: currentPlan, refetch } = useSubscription();
+  const { openCheckout, loading: checkoutLoading } = usePaddleCheckout();
+  const changePlan = useServerFn(changeSubscriptionPlan);
+  const cancelPlan = useServerFn(cancelSubscription);
+  const openPortal = useServerFn(createCustomerPortal);
+  const queryClient = useQueryClient();
+  const [busy, setBusy] = useState<string | null>(null);
+
+  async function choose(plan: PaidPlanId) {
+    if (!user) return;
+    setBusy(plan);
+    try {
+      if (subscription) {
+        if (subscription.cancel_at_period_end) {
+          await manageBilling();
+          return;
+        }
+        await changePlan({ data: { plan, environment: subscription.environment === "live" ? "live" : "sandbox" } });
+        toast.success(`Your ${PLAN_CATALOG[plan].name} plan change was submitted. Your new allowance will appear shortly.`);
+      } else {
+        await openCheckout({
+          priceId: PLAN_CATALOG[plan].priceId,
+          userId: user.id,
+          ...(user.email ? { customerEmail: user.email } : {}),
+          successUrl: `${window.location.origin}/checkout/success`,
+        });
+      }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Checkout couldn't open. Please try again.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function manageBilling() {
+    if (!subscription) return;
+    setBusy("portal");
+    try {
+      const { url } = await openPortal({ data: { environment: subscription.environment === "live" ? "live" : "sandbox" } });
+      window.open(url, "_blank", "noopener,noreferrer");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Billing management couldn't open.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function cancel() {
+    if (!subscription || !window.confirm("Cancel at the end of your current paid period? You'll keep your plan until then.")) return;
+    setBusy("cancel");
+    try {
+      await cancelPlan({ data: { environment: subscription.environment === "live" ? "live" : "sandbox" } });
+      toast.success("Cancellation requested. Your paid access stays on until the period ends.");
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+      await refetch();
+      void queryClient.invalidateQueries({ queryKey: ["usage"] });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Your plan couldn't be canceled. Please try again.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-background bg-glow font-sans">
+      <SiteHeader />
+      <main className="mx-auto max-w-6xl px-5 pb-20 pt-10 sm:px-7 lg:px-10">
+        <header className="mx-auto max-w-3xl text-center">
+          <p className="flex items-center justify-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-primary"><Sparkles className="h-3.5 w-3.5" />Simple plans, clear limits</p>
+          <h1 className="mt-5 font-display text-4xl font-semibold tracking-[-0.05em] sm:text-6xl">Create at your own pace.</h1>
+          <p className="mx-auto mt-5 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">Try Vocalis free, then choose the monthly generation allowance that fits. Every plan shows the cost before you create.</p>
+        </header>
+
+        {subscription && (
+          <section className="mx-auto mt-8 max-w-3xl rounded-2xl border border-primary/30 bg-primary/5 p-5 text-center" data-testid="current-subscription">
+            <p className="text-sm font-semibold">Your {PLAN_CATALOG[currentPlan ?? "creator"].name} plan is {subscription.status === "past_due" ? "waiting on a payment update" : subscription.cancel_at_period_end ? "set to cancel" : "active"}.</p>
+            <p className="mt-1 text-xs leading-5 text-muted-foreground">
+              {subscription.cancel_at_period_end && subscription.current_period_end
+                ? `Paid access continues until ${new Date(subscription.current_period_end).toLocaleDateString()}.`
+                : subscription.current_period_end
+                  ? `Current paid period ends ${new Date(subscription.current_period_end).toLocaleDateString()}. Credits reset on the 1st of each month.`
+                  : "Credits reset on the 1st of each month."}
+            </p>
+            <div className="mt-4 flex flex-wrap justify-center gap-2">
+              <Button variant="outline" size="sm" onClick={manageBilling} disabled={busy !== null}>{busy === "portal" ? <Loader2 className="animate-spin" /> : null}Manage billing</Button>
+              {!subscription.cancel_at_period_end && <Button variant="ghost" size="sm" onClick={cancel} disabled={busy !== null}>{busy === "cancel" ? <Loader2 className="animate-spin" /> : null}Cancel at period end</Button>}
+            </div>
+          </section>
+        )}
+
+        <div className="mt-10 grid items-stretch gap-5 lg:grid-cols-3">
+          <section className="studio-panel flex flex-col p-6">
+            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Free trial</p>
+            <h2 className="mt-3 font-display text-3xl font-semibold">Try a first project</h2>
+            <p className="mt-4 font-display text-4xl font-semibold">CA$0</p>
+            <p className="mt-1 text-xs text-muted-foreground">No card required</p>
+            <ul className="mt-6 flex-1 space-y-3 text-sm text-muted-foreground">
+              <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />{TRIAL_CREDITS} credits, one time</li>
+              <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />Stock voices, images and core editing</li>
+              <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />No voice copying or motion clips</li>
+            </ul>
+            {!user && <Button asChild variant="outline" className="mt-7 w-full"><Link to="/auth">Start free<ArrowRight /></Link></Button>}
+            {user && !subscription && <Button asChild variant="outline" className="mt-7 w-full"><Link to="/">Open your studio<ArrowRight /></Link></Button>}
+          </section>
+
+          {(Object.keys(PLAN_CATALOG) as PaidPlanId[]).map((plan) => {
+            const details = PLAN_CATALOG[plan];
+            const isCurrent = currentPlan === plan;
+            return (
+              <section key={plan} className={`studio-panel relative flex flex-col p-6 ${plan === "studio" ? "border-primary/45 shadow-glow" : ""}`}>
+                {plan === "studio" && <span className="absolute right-5 top-5 rounded-full bg-primary/10 px-3 py-1 font-mono text-[9px] uppercase tracking-wider text-primary">More room to create</span>}
+                <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">{details.name}</p>
+                <h2 className="mt-3 max-w-[75%] font-display text-3xl font-semibold">{details.description}</h2>
+                <p className="mt-5 font-display text-4xl font-semibold">{formatPlanPrice(plan)}<span className="ml-1 text-sm font-normal text-muted-foreground">/ month</span></p>
+                <p className="mt-2 text-sm font-semibold text-primary">{details.monthlyCredits.toLocaleString()} credits every month</p>
+                <ul className="mt-6 flex-1 space-y-3 text-sm text-muted-foreground">
+                  {FEATURES.map((feature) => <li key={feature} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />{feature}</li>)}
+                </ul>
+                {ready && !user ? (
+                  <Button asChild className="mt-7 w-full" variant={plan === "creator" ? "outline" : "default"}><Link to="/auth">Sign in to choose {details.name}<ArrowRight /></Link></Button>
+                ) : (
+                  <Button className="mt-7 w-full" variant={plan === "creator" ? "outline" : "default"} onClick={() => void choose(plan)} disabled={!ready || busy !== null || checkoutLoading || isCurrent} data-testid={`choose-${plan}`}>
+                    {(busy === plan || (checkoutLoading && !subscription)) && <Loader2 className="animate-spin" />}
+                    {isCurrent ? "Your current plan" : subscription ? `Switch to ${details.name}` : `Choose ${details.name}`}
+                  </Button>
+                )}
+              </section>
+            );
+          })}
+        </div>
+
+        <section className="mx-auto mt-10 max-w-3xl rounded-2xl border bg-card p-6 text-sm leading-6 text-muted-foreground">
+          <h2 className="font-display text-xl font-semibold text-foreground">How your plan works</h2>
+          <div className="mt-4 grid gap-5 sm:grid-cols-3">
+            <p><strong className="block text-foreground">Plan changes</strong>Upgrades and downgrades take effect immediately, with prorated billing. Your new allowance appears after payment confirmation.</p>
+            <p><strong className="block text-foreground">Cancellation</strong>Cancel any time. You keep paid access until the end of the period you've already paid for.</p>
+            <p><strong className="block text-foreground">Credits</strong>Allowances reset on the 1st of each month and don't roll over. Generation stops at your limit; free previews remain available.</p>
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+}

@@ -17,6 +17,7 @@ import { Route as AvatarRouteImport } from './routes/avatar'
 import { Route as DialogueRouteImport } from './routes/dialogue'
 import { Route as EditorRouteImport } from './routes/editor'
 import { Route as ImagesRouteImport } from './routes/images'
+import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as ResponsibleUseRouteImport } from './routes/responsible-use'
 import { Route as VideoRouteImport } from './routes/video'
 import { Route as VoiceRouteImport } from './routes/voice'
@@ -28,6 +29,7 @@ import { Route as AuthenticatedVoicesRouteImport } from './routes/_authenticated
 import { Route as ApiGenerateImageRouteImport } from './routes/api/generate-image'
 import { Route as CheckoutSuccessRouteImport } from './routes/checkout/success'
 import { Route as ReviewTokenRouteImport } from './routes/review.$token'
+import { Route as ApiPublicPaymentsWebhookRouteImport } from './routes/api/public/payments/webhook'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -66,6 +68,11 @@ const EditorRoute = EditorRouteImport.update({
 const ImagesRoute = ImagesRouteImport.update({
   id: '/images',
   path: '/images',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PricingRoute = PricingRouteImport.update({
+  id: '/pricing',
+  path: '/pricing',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResponsibleUseRoute = ResponsibleUseRouteImport.update({
@@ -124,6 +131,12 @@ const ReviewTokenRoute = ReviewTokenRouteImport.update({
   path: '/review/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicPaymentsWebhookRoute =
+  ApiPublicPaymentsWebhookRouteImport.update({
+    id: '/api/public/payments/webhook',
+    path: '/api/public/payments/webhook',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -133,6 +146,7 @@ export interface FileRoutesByFullPath {
   '/dialogue': typeof DialogueRoute
   '/editor': typeof EditorRoute
   '/images': typeof ImagesRoute
+  '/pricing': typeof PricingRoute
   '/responsible-use': typeof ResponsibleUseRoute
   '/video': typeof VideoRoute
   '/voice': typeof VoiceRoute
@@ -144,6 +158,7 @@ export interface FileRoutesByFullPath {
   '/api/generate-image': typeof ApiGenerateImageRoute
   '/checkout/success': typeof CheckoutSuccessRoute
   '/review/$token': typeof ReviewTokenRoute
+  '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -153,6 +168,7 @@ export interface FileRoutesByTo {
   '/dialogue': typeof DialogueRoute
   '/editor': typeof EditorRoute
   '/images': typeof ImagesRoute
+  '/pricing': typeof PricingRoute
   '/responsible-use': typeof ResponsibleUseRoute
   '/video': typeof VideoRoute
   '/voice': typeof VoiceRoute
@@ -164,6 +180,7 @@ export interface FileRoutesByTo {
   '/api/generate-image': typeof ApiGenerateImageRoute
   '/checkout/success': typeof CheckoutSuccessRoute
   '/review/$token': typeof ReviewTokenRoute
+  '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -175,6 +192,7 @@ export interface FileRoutesById {
   '/dialogue': typeof DialogueRoute
   '/editor': typeof EditorRoute
   '/images': typeof ImagesRoute
+  '/pricing': typeof PricingRoute
   '/responsible-use': typeof ResponsibleUseRoute
   '/video': typeof VideoRoute
   '/voice': typeof VoiceRoute
@@ -186,6 +204,7 @@ export interface FileRoutesById {
   '/api/generate-image': typeof ApiGenerateImageRoute
   '/checkout/success': typeof CheckoutSuccessRoute
   '/review/$token': typeof ReviewTokenRoute
+  '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -197,6 +216,7 @@ export interface FileRouteTypes {
     | '/dialogue'
     | '/editor'
     | '/images'
+    | '/pricing'
     | '/responsible-use'
     | '/video'
     | '/voice'
@@ -208,6 +228,7 @@ export interface FileRouteTypes {
     | '/api/generate-image'
     | '/checkout/success'
     | '/review/$token'
+    | '/api/public/payments/webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -217,6 +238,7 @@ export interface FileRouteTypes {
     | '/dialogue'
     | '/editor'
     | '/images'
+    | '/pricing'
     | '/responsible-use'
     | '/video'
     | '/voice'
@@ -228,6 +250,7 @@ export interface FileRouteTypes {
     | '/api/generate-image'
     | '/checkout/success'
     | '/review/$token'
+    | '/api/public/payments/webhook'
   id:
     | '__root__'
     | '/'
@@ -238,6 +261,7 @@ export interface FileRouteTypes {
     | '/dialogue'
     | '/editor'
     | '/images'
+    | '/pricing'
     | '/responsible-use'
     | '/video'
     | '/voice'
@@ -249,6 +273,7 @@ export interface FileRouteTypes {
     | '/api/generate-image'
     | '/checkout/success'
     | '/review/$token'
+    | '/api/public/payments/webhook'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -260,12 +285,14 @@ export interface RootRouteChildren {
   DialogueRoute: typeof DialogueRoute
   EditorRoute: typeof EditorRoute
   ImagesRoute: typeof ImagesRoute
+  PricingRoute: typeof PricingRoute
   ResponsibleUseRoute: typeof ResponsibleUseRoute
   VideoRoute: typeof VideoRoute
   VoiceRoute: typeof VoiceRoute
   ApiGenerateImageRoute: typeof ApiGenerateImageRoute
   CheckoutSuccessRoute: typeof CheckoutSuccessRoute
   ReviewTokenRoute: typeof ReviewTokenRoute
+  ApiPublicPaymentsWebhookRoute: typeof ApiPublicPaymentsWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -324,6 +351,13 @@ declare module '@tanstack/react-router' {
       path: '/images'
       fullPath: '/images'
       preLoaderRoute: typeof ImagesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pricing': {
+      id: '/pricing'
+      path: '/pricing'
+      fullPath: '/pricing'
+      preLoaderRoute: typeof PricingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/responsible-use': {
@@ -403,6 +437,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReviewTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/payments/webhook': {
+      id: '/api/public/payments/webhook'
+      path: '/api/public/payments/webhook'
+      fullPath: '/api/public/payments/webhook'
+      preLoaderRoute: typeof ApiPublicPaymentsWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -434,12 +475,14 @@ const rootRouteChildren: RootRouteChildren = {
   DialogueRoute: DialogueRoute,
   EditorRoute: EditorRoute,
   ImagesRoute: ImagesRoute,
+  PricingRoute: PricingRoute,
   ResponsibleUseRoute: ResponsibleUseRoute,
   VideoRoute: VideoRoute,
   VoiceRoute: VoiceRoute,
   ApiGenerateImageRoute: ApiGenerateImageRoute,
   CheckoutSuccessRoute: CheckoutSuccessRoute,
   ReviewTokenRoute: ReviewTokenRoute,
+  ApiPublicPaymentsWebhookRoute: ApiPublicPaymentsWebhookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

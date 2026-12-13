@@ -10,6 +10,11 @@ export { EventName };
 
 export type PaddleEnv = "sandbox" | "live";
 
+/** Server-side equivalent of the browser token-prefix check, read only when handling a request. */
+export function getServerPaddleEnvironment(): PaddleEnv {
+  return process.env["VITE_PAYMENTS_CLIENT_TOKEN"]?.startsWith("test_") ? "sandbox" : "live";
+}
+
 const GATEWAY_BASE_URL = "https://connector-gateway.lovable.dev/paddle";
 
 export function getConnectionApiKey(env: PaddleEnv): string {

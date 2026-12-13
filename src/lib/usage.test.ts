@@ -18,7 +18,11 @@ function setup(count: number | null = 0, readError: unknown = null, writeError: 
   }));
   const supabase = {
     from: vi.fn((table: string) =>
-      table === "account_plans" ? { select: planSelect } : { select, insert },
+      table === "account_plans"
+        ? { select: planSelect }
+        : table === "subscriptions"
+          ? { select: () => ({ eq: () => ({ eq: () => ({ order: () => ({ limit: async () => ({ data: [], error: null }) }) }) }) }) }
+          : { select, insert },
     ),
   } as unknown as SupabaseClient<Database>;
   return { context: { supabase, userId: "owner" }, rows, eq, gt, insert };
@@ -83,7 +87,9 @@ describe("AI usage reservations", () => {
       from: vi.fn((table: string) =>
         table === "account_plans"
           ? { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { plan: "trial" }, error: null }) }) }) }
-          : {
+          : table === "subscriptions"
+            ? { select: () => ({ eq: () => ({ eq: () => ({ order: () => ({ limit: async () => ({ data: [], error: null }) }) }) }) }) }
+            : {
               select: () => ({
                 eq: () => ({
                   gt: async () => ({ count: 0, error: null }),

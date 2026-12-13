@@ -4,7 +4,10 @@ export function SiteFooter() {
   return (
     <footer className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 border-t px-6 py-6 text-xs text-muted-foreground">
       <span>© {new Date().getFullYear()} Vocalis · Verolane Digital Solutions</span>
-      <nav className="flex gap-4">
+      <nav className="flex flex-wrap gap-4">
+        <Link to="/pricing" className="hover:text-foreground">
+          Plans &amp; pricing
+        </Link>
         <Link to="/responsible-use" className="hover:text-foreground">
           Responsible use
         </Link>

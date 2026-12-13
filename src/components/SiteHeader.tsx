@@ -23,6 +23,7 @@ import { UsageWarning } from "@/components/UsageWarning";
 import { WARN_AT } from "@/lib/costs";
 import { InstallVocalis } from "@/components/InstallVocalis";
 import { draftSearch } from "@/lib/video-draft";
+import { PLAN_CATALOG } from "@/lib/plans";
 
 const CREATE = [
   { to: "/", label: "Overview", icon: Home, exact: true },
@@ -39,6 +40,7 @@ const LIBRARY = [
   { to: "/voices", label: "My Voices", icon: Mic2 },
   { to: "/pronunciations", label: "Pronunciations", icon: Languages, search: { term: "" } },
   { to: "/brand", label: "Brand Kit", icon: Palette },
+  { to: "/pricing", label: "Plans & pricing", icon: Coins },
 ] as const;
 
 function Brand() {
@@ -57,12 +59,12 @@ function Brand() {
 }
 
 function CreditCard() {
-  const { summary, allowance, share, left, trial } = useMonthUsage();
+  const { summary, allowance, share, left, trial, paidPlan } = useMonthUsage();
   const used = Math.round(summary?.total ?? 0);
   return (
     <div className={`mx-4 rounded-2xl border bg-surface p-4 ${share >= WARN_AT ? "border-primary" : "border-sidebar-border"}`}>
       <div className="flex items-center justify-between gap-2 text-[11px]">
-        <span className="text-muted-foreground">{trial ? "Free trial credits left" : "Credits left this month"}</span>
+        <span className="text-muted-foreground">{trial ? "Free trial credits left" : paidPlan ? `${PLAN_CATALOG[paidPlan].name} credits left` : "Credits left this month"}</span>
         <span className="font-mono text-[10px] text-muted-foreground">{used.toLocaleString()} used</span>
       </div>
       <p className={`mt-1 font-display text-2xl font-bold ${share >= WARN_AT ? "text-primary" : "text-foreground"}`} data-testid="credits-left">
