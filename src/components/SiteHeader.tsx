@@ -26,7 +26,7 @@ import { draftSearch } from "@/lib/video-draft";
 
 const CREATE = [
   { to: "/", label: "Overview", icon: Home, exact: true },
-  { to: "/voice", label: "Voice Studio", icon: AudioLines },
+  { to: "/voice", label: "Voice", icon: AudioLines },
   { to: "/dialogue", label: "Multi-voice", icon: Users },
   { to: "/editor", label: "Recording Editor", icon: PencilLine },
   { to: "/video", label: "Video Studio", icon: Clapperboard },

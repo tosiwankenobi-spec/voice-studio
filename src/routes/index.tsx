@@ -29,7 +29,7 @@ export const Route = createFileRoute("/")({
 });
 
 const STUDIOS: ReadonlyArray<{ to: "/voice" | "/editor" | "/ad" | "/dialogue" | "/video" | "/avatar"; title: string; description: string; icon: typeof AudioLines; art: StudioArt; eyebrow: string }> = [
-  { to: "/voice", title: "Voice Studio", description: "Write, shape and direct natural voiceovers, one line at a time.", icon: AudioLines, art: "voice", eyebrow: "Write + narrate" },
+  { to: "/voice", title: "Voice", description: "Write, shape and direct natural voiceovers, one line at a time.", icon: AudioLines, art: "voice", eyebrow: "Write + narrate" },
   { to: "/editor", title: "Recording Editor", description: "Edit recordings like text, clean the sound and patch any word.", icon: Mic2, art: "editor", eyebrow: "Edit + enhance" },
   { to: "/video", title: "Video Studio", description: "Turn a script into a polished narrated video, ready to share.", icon: Clapperboard, art: "video", eyebrow: "Script to screen" },
   { to: "/dialogue", title: "Multi-voice", description: "Give every speaker a distinct voice for podcasts and dialogue.", icon: Users, art: "dialogue", eyebrow: "Direct conversations" },
@@ -53,7 +53,7 @@ async function loadRecent(): Promise<Recent[]> {
   ]);
   for (const result of [scripts, clips, media, ads]) if (result.error) throw result.error;
   return [
-    ...(scripts.data ?? []).map((x) => ({ id: `s-${x.id}`, title: x.title, studio: "Voice Studio", date: x.updated_at })),
+    ...(scripts.data ?? []).map((x) => ({ id: `s-${x.id}`, title: x.title, studio: "Voice", date: x.updated_at })),
     ...(clips.data ?? []).map((x) => ({ id: `c-${x.id}`, title: x.text.slice(0, 70) || "Voice clip", studio: x.voice, date: x.created_at })),
     ...(media.data ?? []).map((x) => ({ id: `m-${x.id}`, title: x.prompt || `Saved ${x.kind}`, studio: x.kind === "video" ? "Video" : "Image", date: x.created_at })),
     ...(ads.data ?? []).map((x) => ({ id: `a-${x.id}`, title: (x.product as { title?: string })?.title || "Product ad", studio: "Product Ad", date: x.updated_at })),

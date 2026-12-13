@@ -110,7 +110,7 @@ export function SeriesTemplates({ userId, value, disabled, onChange, onApply }: 
             <option value="">Keep the voice chosen below</option>
             {presets.data?.map((p) => <option key={p.id} value={p.id}>{p.name} · {p.voice}</option>)}
           </select></label>
-        {presets.data?.length === 0 && <p className="text-xs text-muted-foreground">Save a voice preset in Voice Studio to add it here.</p>}
+        {presets.data?.length === 0 && <p className="text-xs text-muted-foreground">Save a voice preset in Vocalis to add it here.</p>}
         <p className="text-xs text-muted-foreground">The template also saves the current picture style, video size and caption style.</p>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto]">
           <Input value={name} maxLength={60} disabled={locked} placeholder="Template name" aria-label="Template name" onChange={(e) => setName(e.target.value)} />

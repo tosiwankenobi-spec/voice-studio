@@ -30,12 +30,12 @@ export const Route = createFileRoute("/voice")({
   }),
   head: () => ({
     meta: [
-      { title: "Voice Studio — Vocalis" },
+      { title: "Voice — Vocalis" },
       {
         name: "description",
         content: "Write with Claude, then turn scripts into natural AI voiceovers in seconds.",
       },
-      { property: "og:title", content: "Voice Studio — Vocalis" },
+      { property: "og:title", content: "Voice — Vocalis" },
       {
         property: "og:description",
         content: "Write with Claude, then turn scripts into natural AI voiceovers.",
@@ -217,7 +217,7 @@ function Studio() {
       <main className="mx-auto max-w-[1500px] px-5 pb-20 pt-7 sm:px-7 lg:px-9">
         <header className="flex flex-wrap items-center justify-between gap-5">
           <div className="min-w-0">
-            <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground"><span>Voice Studio</span><span className="h-1 w-1 rounded-full bg-border" /><span className="normal-case tracking-normal">{savedLabel}</span></div>
+            <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground"><span>Vocalis Voice</span><span className="h-1 w-1 rounded-full bg-border" /><span className="normal-case tracking-normal">{savedLabel}</span></div>
             <h1 className="mt-2 max-w-3xl truncate font-display text-3xl font-semibold tracking-[-0.04em] md:text-[38px]">{title}</h1>
           </div>
           <div className="flex flex-wrap gap-2">

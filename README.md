@@ -1,4 +1,4 @@
-# Voice Studio
+# Vocalis
 
 a program like descript or 11 labs but better
 
