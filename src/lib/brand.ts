@@ -14,8 +14,8 @@ export type BrandKit = {
 };
 
 export const DEFAULT_BRAND: BrandKit = {
-  primary: "#f5a524",
-  secondary: "#1a1410",
+  primary: "#2dd4ff",
+  secondary: "#07090f",
   font: "Syne",
   introText: "",
   outroText: "",

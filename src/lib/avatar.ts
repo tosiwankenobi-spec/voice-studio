@@ -109,7 +109,7 @@ function drawPhotoAvatar(
   if (photo.settings.warmth !== 0) {
     ctx.save();
     ctx.globalAlpha = Math.abs(photo.settings.warmth) / 250;
-    ctx.fillStyle = photo.settings.warmth > 0 ? "#F59E0B" : "#22D3EE";
+    ctx.fillStyle = photo.settings.warmth > 0 ? "#F472B6" : "#22D3EE";
     ctx.fillRect(layout.x, layout.y, layout.width, layout.height);
     ctx.restore();
   }

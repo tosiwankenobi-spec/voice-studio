@@ -262,7 +262,7 @@ function drawOverlays(
     const target = Math.round(base * 0.055);
     const size = fitFont(ctx, opts.badge, 800, target, font, W - pad * 2 - target * 1.2);
     const w = ctx.measureText(opts.badge).width + size * 1.2;
-    const bg = opts.brand?.primary ?? "#f5a524";
+    const bg = opts.brand?.primary ?? "#2dd4ff";
     ctx.fillStyle = bg;
     roundRect(ctx, pad, pad, w, size * 1.6, size * 0.8);
     ctx.fillStyle = contrastText(bg);
@@ -320,7 +320,7 @@ export async function exportVideo(
     H = opts.format ? fmt.h : 720;
   const brand = opts.brand ?? null;
   const font = brand?.font ?? "Plus Jakarta Sans";
-  const highlight = brand?.primary ?? "#f5a524";
+  const highlight = brand?.primary ?? "#2dd4ff";
   const style = opts.captions ?? "none";
   const ac = new AudioContext();
   const videos: HTMLVideoElement[] = [];

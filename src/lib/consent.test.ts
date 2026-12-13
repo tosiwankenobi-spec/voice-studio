@@ -31,13 +31,13 @@ describe("brand kit", () => {
       font: "Comic Sans" as never,
       introText: "x".repeat(200),
     });
-    expect(k.primary).toBe("#f5a524");
+    expect(k.primary).toBe("#2dd4ff");
     expect(k.secondary).toBe("#00ff00");
     expect(k.font).toBe("Syne");
     expect(k.introText).toHaveLength(80);
   });
   it("picks readable text colours", () => {
     expect(contrastText("#ffffff")).toBe("#111111");
-    expect(contrastText("#1a1410")).toBe("#ffffff");
+    expect(contrastText("#07090f")).toBe("#ffffff");
   });
 });
