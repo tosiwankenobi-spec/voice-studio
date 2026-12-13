@@ -43,3 +43,4 @@
 - Dubbing: translate, user reviews text, then speak; review helpers pure in `src/lib/dub.ts`.
 - Client review: public functions verify an active secret link before a scoped admin read/insert; reviewers get no table access.
 - Trial: server-only account_plans; recordAIUsage applies pure trialBlock; no row = trial.
+- Payments: Stripe Creator CA$39/month (Jeff approved 2026-12-13), inline price_data, webhook `/api/public/stripe-webhook` syncs `subscriptions` + flips `account_plans` trial/full. Secrets `STRIPE_SECRET_KEY`/`STRIPE_WEBHOOK_SECRET` in Lovable only. Paddle code is legacy/unused for new sales.

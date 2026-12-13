@@ -48,13 +48,11 @@ export const recordAIUsage = createServerOnlyFn(
       .eq("user_id", context.userId)
       .maybeSingle();
     if (plan.error) throw new Error("Couldn't check your plan. Please try again.");
-    const { getServerPaddleEnvironment } = await import("./paddle.server");
-    const { currentSubscription, monthlyCreditBlock } = await import("./plans");
+    const { currentSubscription, monthlyCreditBlock, SUBSCRIPTION_COLUMNS } = await import("./plans");
     const subscriptions = await context.supabase
       .from("subscriptions")
-      .select("paddle_subscription_id,paddle_customer_id,product_id,price_id,status,current_period_start,current_period_end,cancel_at_period_end,environment,created_at")
+      .select(SUBSCRIPTION_COLUMNS)
       .eq("user_id", context.userId)
-      .eq("environment", getServerPaddleEnvironment())
       .order("created_at", { ascending: false })
       .limit(10);
     if (subscriptions.error) throw new Error("Couldn't check your subscription. Please try again.");
@@ -62,11 +60,7 @@ export const recordAIUsage = createServerOnlyFn(
       (subscriptions.data ?? []) as SubscriptionSummary[],
       now,
     );
-    const paidPlan = paidSubscription?.product_id === "creator_plan"
-      ? "creator"
-      : paidSubscription?.product_id === "studio_plan"
-        ? "studio"
-        : null;
+    const paidPlan = paidSubscription?.product_id === "creator_plan" ? "creator" : null;
     // No row means trial: fail closed for accounts the sign-up trigger somehow missed.
     const planName = paidPlan || plan.data?.plan === "full" ? "full" : "trial";
     const { creditsFor, trialBlock, ELEVENLABS_CHAR_KINDS, elevenLabsBlock, elevenLabsChars, monthStart } =

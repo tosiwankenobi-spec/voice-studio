@@ -26,17 +26,12 @@ function subscription(overrides: Partial<SubscriptionSummary> = {}): Subscriptio
 }
 
 describe("paid plan catalog", () => {
-  it("keeps Creator at CA$19 with 2,000 monthly credits", () => {
-    expect(PLAN_CATALOG.creator.amount).toBe(1900);
+  it("keeps Creator at CA$39 with 2,000 monthly credits", () => {
+    expect(PLAN_CATALOG.creator.amount).toBe(3900);
     expect(PLAN_CATALOG.creator.currency).toBe("CAD");
     expect(PLAN_CATALOG.creator.monthlyCredits).toBe(2000);
-    expect(formatPlanPrice("creator")).toBe("CA$19");
-  });
-  it("keeps Studio at CA$39 with 6,000 monthly credits", () => {
-    expect(PLAN_CATALOG.studio.amount).toBe(3900);
-    expect(PLAN_CATALOG.studio.currency).toBe("CAD");
-    expect(PLAN_CATALOG.studio.monthlyCredits).toBe(6000);
-    expect(formatPlanPrice("studio")).toBe("CA$39");
+    expect(formatPlanPrice("creator")).toBe("CA$39");
+    expect(Object.keys(PLAN_CATALOG)).toEqual(["creator"]);
   });
 });
 
@@ -69,14 +64,13 @@ describe("subscription access", () => {
       [
         subscription({ created_at: "2026-12-01T00:00:00Z" }),
         subscription({
-          product_id: "studio_plan",
-          price_id: "studio_monthly",
+          stripe_subscription_id: "sub_new",
           created_at: "2026-12-12T00:00:00Z",
         }),
       ],
       NOW,
     );
-    expect(selected?.product_id).toBe("studio_plan");
+    expect(selected?.stripe_subscription_id).toBe("sub_new");
   });
 });
 
@@ -86,9 +80,6 @@ describe("paid credit limits", () => {
   });
   it("stops a Creator request above 2,000 credits without spending", () => {
     expect(monthlyCreditBlock("creator", 1997, "image", 1)).toMatch(/3 left of 2,000/);
-  });
-  it("gives Studio the larger 6,000-credit allowance", () => {
-    expect(monthlyCreditBlock("studio", 2000, "image", 1)).toBeNull();
   });
   it("keeps free previews available at the paid limit", () => {
     expect(monthlyCreditBlock("creator", 2000, "tts_preview", 200)).toBeNull();

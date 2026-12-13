@@ -2,20 +2,18 @@ import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { getPaddleEnvironment } from "@/lib/paddle";
 import {
   currentSubscription,
   paidPlanForProduct,
+  SUBSCRIPTION_COLUMNS,
   type SubscriptionSummary,
 } from "@/lib/plans";
 
-const SUBSCRIPTION_COLUMNS =
-  "paddle_subscription_id,paddle_customer_id,product_id,price_id,status,current_period_start,current_period_end,cancel_at_period_end,environment,created_at";
 
 export function useSubscription() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const environment = getPaddleEnvironment();
+  const environment = "live";
   const queryKey = ["subscription", user?.id, environment] as const;
   const query = useQuery({
     queryKey,
@@ -27,7 +25,6 @@ export function useSubscription() {
         .from("subscriptions")
         .select(SUBSCRIPTION_COLUMNS)
         .eq("user_id", user!.id)
-        .eq("environment", environment)
         .order("created_at", { ascending: false })
         .limit(10);
       if (error) throw error;

@@ -2,8 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { ELEVENLABS_MONTHLY_CHAR_CAPS, MONTHLY_ALLOWANCE, TRIAL_CREDITS, type Plan, creditsLeft, elevenLabsChars, elevenLabsRemaining, estimateElevenLabsCostUsd, monthStart, summarizeUsage, type UsageRow } from "@/lib/costs";
 import { useAuth } from "@/hooks/useAuth";
-import { getPaddleEnvironment } from "@/lib/paddle";
-import { currentSubscription, paidPlanForProduct, PLAN_CATALOG, type PaidPlanId, type SubscriptionSummary } from "@/lib/plans";
+import { currentSubscription, paidPlanForProduct, PLAN_CATALOG, SUBSCRIPTION_COLUMNS, type PaidPlanId, type SubscriptionSummary } from "@/lib/plans";
 
 async function loadMonth(): Promise<UsageRow[]> {
   const rows: UsageRow[] = [];
@@ -29,13 +28,11 @@ async function loadPlan(): Promise<{
   rows: UsageRow[];
   monthRows: UsageRow[];
 }> {
-  const environment = getPaddleEnvironment();
   const [account, subscriptions] = await Promise.all([
     supabase.from("account_plans").select("plan").maybeSingle(),
     supabase
       .from("subscriptions")
-      .select("paddle_subscription_id,paddle_customer_id,product_id,price_id,status,current_period_start,current_period_end,cancel_at_period_end,environment,created_at")
-      .eq("environment", environment)
+      .select(SUBSCRIPTION_COLUMNS)
       .order("created_at", { ascending: false })
       .limit(10),
   ]);
@@ -55,7 +52,7 @@ async function loadPlan(): Promise<{
 export function useMonthUsage() {
   const { user } = useAuth();
   const q = useQuery({
-    queryKey: ["usage", "month", user?.id, getPaddleEnvironment()],
+    queryKey: ["usage", "month", user?.id],
     queryFn: loadPlan,
     enabled: !!user,
     staleTime: 15_000,

@@ -21,7 +21,7 @@ function setup(count: number | null = 0, readError: unknown = null, writeError: 
       table === "account_plans"
         ? { select: planSelect }
         : table === "subscriptions"
-          ? { select: () => ({ eq: () => ({ eq: () => ({ order: () => ({ limit: async () => ({ data: [], error: null }) }) }) }) }) }
+          ? { select: () => ({ eq: () => ({ order: () => ({ limit: async () => ({ data: [], error: null }) }) }) }) }
           : { select, insert },
     ),
   } as unknown as SupabaseClient<Database>;
@@ -88,7 +88,7 @@ describe("AI usage reservations", () => {
         table === "account_plans"
           ? { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { plan: "trial" }, error: null }) }) }) }
           : table === "subscriptions"
-            ? { select: () => ({ eq: () => ({ eq: () => ({ order: () => ({ limit: async () => ({ data: [], error: null }) }) }) }) }) }
+            ? { select: () => ({ eq: () => ({ order: () => ({ limit: async () => ({ data: [], error: null }) }) }) }) }
             : {
               select: () => ({
                 eq: () => ({

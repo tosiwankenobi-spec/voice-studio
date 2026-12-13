@@ -1,25 +1,16 @@
 import { creditsFor, creditsLeft } from "./costs";
 import type { UsageKind } from "./usage";
 
-/** The sellable catalog. Amounts match the payment provider's human-readable prices. */
+/** The sellable catalog: one paid plan, approved by Jeff 2026-12-13. */
 export const PLAN_CATALOG = {
   creator: {
     name: "Creator",
     productId: "creator_plan",
     priceId: "creator_monthly",
-    amount: 1900,
-    currency: "CAD",
-    monthlyCredits: 2000,
-    description: "For solo creators making voiceovers, social clips and videos.",
-  },
-  studio: {
-    name: "Studio",
-    productId: "studio_plan",
-    priceId: "studio_monthly",
     amount: 3900,
     currency: "CAD",
-    monthlyCredits: 6000,
-    description: "For frequent creators who need a larger generation allowance.",
+    monthlyCredits: 2000,
+    description: "Full Vocalis studio for solo creators: voices, dialogue, video and export.",
   },
 } as const;
 
@@ -27,8 +18,11 @@ export type PaidPlanId = keyof typeof PLAN_CATALOG;
 export type PaymentEnvironment = "sandbox" | "live";
 
 export type SubscriptionSummary = {
-  paddle_subscription_id: string;
-  paddle_customer_id: string;
+  provider?: string | null;
+  paddle_subscription_id: string | null;
+  paddle_customer_id: string | null;
+  stripe_subscription_id?: string | null;
+  stripe_customer_id?: string | null;
   product_id: string;
   price_id: string;
   status: string;
@@ -39,43 +33,25 @@ export type SubscriptionSummary = {
   created_at: string;
 };
 
+export const SUBSCRIPTION_COLUMNS =
+  "provider,paddle_subscription_id,paddle_customer_id,stripe_subscription_id,stripe_customer_id,product_id,price_id,status,current_period_start,current_period_end,cancel_at_period_end,environment,created_at";
+
 export function paidPlanForProduct(productId: string): PaidPlanId | null {
-  if (productId === PLAN_CATALOG.creator.productId) return "creator";
-  if (productId === PLAN_CATALOG.studio.productId) return "studio";
-  return null;
+  return productId === PLAN_CATALOG.creator.productId ? "creator" : null;
 }
 
-/** Active, trialing and past-due plans retain access; canceled plans end after the paid period. */
 export function subscriptionIsActive(subscription: SubscriptionSummary, now = Date.now()) {
-  const end = subscription.current_period_end
-    ? Date.parse(subscription.current_period_end)
-    : null;
+  const end = subscription.current_period_end ? Date.parse(subscription.current_period_end) : null;
   const withinPaidPeriod = end === null || end > now;
-  if (["active", "trialing", "past_due"].includes(subscription.status)) {
-    return withinPaidPeriod;
-  }
+  if (["active", "trialing", "past_due"].includes(subscription.status)) return withinPaidPeriod;
   return subscription.status === "canceled" && end !== null && end > now;
 }
 
-/** Pick the newest usable subscription, independent of the database's return order. */
-export function currentSubscription<T extends SubscriptionSummary>(
-  rows: readonly T[],
-  now = Date.now(),
-): T | null {
-  return (
-    [...rows]
-      .sort((a, b) => b.created_at.localeCompare(a.created_at))
-      .find((row) => subscriptionIsActive(row, now)) ?? null
-  );
+export function currentSubscription<T extends SubscriptionSummary>(rows: readonly T[], now = Date.now()): T | null {
+  return [...rows].sort((a, b) => b.created_at.localeCompare(a.created_at)).find((row) => subscriptionIsActive(row, now)) ?? null;
 }
 
-/** A paid-generation hard stop. Free previews and other zero-credit actions stay available. */
-export function monthlyCreditBlock(
-  plan: PaidPlanId,
-  usedCredits: number,
-  kind: UsageKind,
-  units: number,
-): string | null {
+export function monthlyCreditBlock(plan: PaidPlanId, usedCredits: number, kind: UsageKind, units: number): string | null {
   const allowance = PLAN_CATALOG[plan].monthlyCredits;
   const cost = creditsFor(kind, units);
   if (cost > 0 && usedCredits + cost > allowance) {
@@ -85,6 +61,5 @@ export function monthlyCreditBlock(
 }
 
 export function formatPlanPrice(plan: PaidPlanId) {
-  const amount = PLAN_CATALOG[plan].amount / 100;
-  return `CA$${amount.toFixed(0)}`;
+  return `CA$${(PLAN_CATALOG[plan].amount / 100).toFixed(0)}`;
 }
