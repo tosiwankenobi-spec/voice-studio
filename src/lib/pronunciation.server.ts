@@ -11,8 +11,6 @@ export async function spokenPronunciation(
     .select("term, say_as")
     .eq("user_id", userId);
   if (error) throw new Error("Could not load your pronunciations. Please try again.");
-  const spoken = applyPronunciations(text, data ?? []);
-  if (spoken.length > 5000)
-    throw new Error("Pronunciations made this passage too long. Split it into shorter lines.");
-  return spoken;
+  // Long-form callers chunk the result to the per-request provider cap.
+  return applyPronunciations(text, data ?? []);
 }

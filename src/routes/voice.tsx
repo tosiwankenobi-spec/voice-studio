@@ -249,14 +249,14 @@ function Studio() {
             <section className="studio-panel overflow-hidden">
               <div className="flex items-center justify-between gap-3 border-b bg-surface/50 px-5 py-4">
                 <div><p className="text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Your words</p><h2 className="mt-1 font-display text-xl font-semibold">Script editor</h2></div>
-                <span className="rounded-full bg-secondary px-2.5 py-1 font-mono text-[10px] text-muted-foreground">{text.length.toLocaleString()} / 5,000</span>
+                <span className="rounded-full bg-secondary px-2.5 py-1 font-mono text-[10px] text-muted-foreground">{text.length.toLocaleString()} / 50,000</span>
               </div>
               <Textarea
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 placeholder="Start writing here, paste your script, or let Claude draft it for you…"
                 className="min-h-64 resize-y rounded-none border-0 bg-transparent px-6 py-6 text-[18px] leading-8 shadow-none focus-visible:ring-0"
-                maxLength={5000}
+                maxLength={50000}
               />
               <div className="px-5 pb-5">
                 {!user && <p className="mb-3 text-[11px] text-muted-foreground"><Link to="/auth" className="font-semibold text-primary hover:underline">Sign in to save your work</Link></p>}

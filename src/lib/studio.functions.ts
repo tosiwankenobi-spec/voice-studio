@@ -11,8 +11,22 @@ import {
   deliveryPrompt,
   deliverySpeed,
   elevenText,
+  elevenVoiceSettings,
   type Delivery,
 } from "@/lib/take-delivery";
+import {
+  chunkText,
+  stitchAudio,
+  MAX_LONG_FORM_CHARS,
+  MAX_TTS_REQUEST_CHARS,
+} from "@/lib/long-form";
+
+function toBase64(buf: Uint8Array) {
+  let bin = "";
+  for (let i = 0; i < buf.length; i += 0x8000)
+    bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
 
 const GATEWAY = "https://ai.gateway.lovable.dev";
 const TTS_MODEL = "google/gemini-3.1-flash-tts-preview";
@@ -84,7 +98,8 @@ export const generateSpeech = createServerFn({ method: "POST" })
     }) => {
       const text = String(d.text ?? "").trim();
       if (!text) throw new Error("Write something first.");
-      if (text.length > 5000) throw new Error("Keep scripts under 5,000 characters.");
+      if (text.length > MAX_LONG_FORM_CHARS)
+        throw new Error(`Keep scripts under ${MAX_LONG_FORM_CHARS.toLocaleString()} characters.`);
       const voice = (VOICES as readonly string[]).includes(d.voice) ? d.voice : "Kore";
       return {
         text,
@@ -103,26 +118,36 @@ export const generateSpeech = createServerFn({ method: "POST" })
     else await recordAIUsage(context, "tts", speechUnits(data.text, style));
     const { spokenPronunciation } = await import("./pronunciation.server");
     const pronounced = await spokenPronunciation(context.supabase, context.userId, data.text);
-    const spoken = style ? `${style}: ${pronounced}` : pronounced;
-    const res = await fetch(`${GATEWAY}/v1/audio/speech`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key()}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: TTS_MODEL,
-        contents: [{ role: "user", parts: [{ text: spoken }] }],
-        generationConfig: {
-          responseModalities: ["AUDIO"],
-          speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: data.voice } } },
-        },
-        stream_format: "audio",
-      }),
-    });
-    if (!res.ok) throw await failure(res);
-    const buf = new Uint8Array(await res.arrayBuffer());
-    let bin = "";
-    for (let i = 0; i < buf.length; i += 0x8000)
-      bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
-    return { audio: btoa(bin), mime: res.headers.get("content-type") || "audio/wav" };
+    // Long-form: chunk to the per-request cap (leaving room for the style
+    // prompt), voice each chunk in order, then stitch into one file.
+    const chunks = chunkText(pronounced, MAX_TTS_REQUEST_CHARS - style.length - 2);
+    const parts: Uint8Array[] = [];
+    let mime = "audio/wav";
+    for (const [i, chunk] of chunks.entries()) {
+      // The end pause belongs only on the final chunk.
+      const chunkStyle =
+        data.delivery && i < chunks.length - 1
+          ? [data.style, deliveryPrompt({ ...data.delivery, pause: 0 })].filter(Boolean).join(". ")
+          : style;
+      const spoken = chunkStyle ? `${chunkStyle}: ${chunk}` : chunk;
+      const res = await fetch(`${GATEWAY}/v1/audio/speech`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${key()}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: TTS_MODEL,
+          contents: [{ role: "user", parts: [{ text: spoken }] }],
+          generationConfig: {
+            responseModalities: ["AUDIO"],
+            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: data.voice } } },
+          },
+          stream_format: "audio",
+        }),
+      });
+      if (!res.ok) throw await failure(res);
+      mime = res.headers.get("content-type") || mime;
+      parts.push(new Uint8Array(await res.arrayBuffer()));
+    }
+    return { audio: toBase64(stitchAudio(parts, mime)), mime };
   });
 
 export const askClaude = createServerFn({ method: "POST" })
@@ -452,7 +477,8 @@ export const speakWithMyVoice = createServerFn({ method: "POST" })
     }) => {
       const text = String(d.text ?? "").trim();
       if (!text) throw new Error("Write something first.");
-      if (text.length > 5000) throw new Error("Keep scripts under 5,000 characters.");
+      if (text.length > MAX_LONG_FORM_CHARS)
+        throw new Error(`Keep scripts under ${MAX_LONG_FORM_CHARS.toLocaleString()} characters.`);
       if (!/^[A-Za-z0-9]{10,40}$/.test(String(d.voiceId))) throw new Error("Invalid voice.");
       // Explicit speed (used by dubbing to fit timing) overrides the delivery pace. ElevenLabs accepts 0.7–1.2.
       const speed =
@@ -478,31 +504,39 @@ export const speakWithMyVoice = createServerFn({ method: "POST" })
     else await recordAIUsage(context, "cloned_tts", data.text.length);
     const { spokenPronunciation } = await import("./pronunciation.server");
     const pronounced = await spokenPronunciation(context.supabase, context.userId, data.text);
-    const res = await fetch(
-      `${ELEVEN}/v1/text-to-speech/${data.voiceId}?output_format=mp3_44100_128`,
-      {
-        method: "POST",
-        headers: { "xi-api-key": elevenKey(), "Content-Type": "application/json" },
-        body: JSON.stringify({
-          text: data.delivery ? elevenText(pronounced, data.delivery) : pronounced,
-          model_id: "eleven_multilingual_v2",
-          voice_settings: {
-            stability: 0.5,
-            similarity_boost: 0.85,
-            use_speaker_boost: true,
-            ...(data.speed !== null
-              ? { speed: data.speed }
-              : data.delivery
-                ? { speed: deliverySpeed(data.delivery) }
-                : {}),
-          },
-        }),
-      },
-    );
-    if (!res.ok) throw await elevenFailure(res);
-    const buf = new Uint8Array(await res.arrayBuffer());
-    let bin = "";
-    for (let i = 0; i < buf.length; i += 0x8000)
-      bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
-    return { audio: btoa(bin), mime: "audio/mpeg" };
+    const parts: Uint8Array[] = [];
+    const chunks = chunkText(pronounced);
+    for (const [i, chunk] of chunks.entries()) {
+      const res = await fetch(
+        `${ELEVEN}/v1/text-to-speech/${data.voiceId}?output_format=mp3_44100_128`,
+        {
+          method: "POST",
+          headers: { "xi-api-key": elevenKey(), "Content-Type": "application/json" },
+          body: JSON.stringify({
+            text: data.delivery
+              ? elevenText(chunk, {
+                  ...data.delivery,
+                  pause: i === chunks.length - 1 ? data.delivery.pause : 0,
+                })
+              : chunk,
+            model_id: "eleven_multilingual_v2",
+            voice_settings: {
+              ...(data.delivery
+                ? elevenVoiceSettings(data.delivery)
+                : { stability: 0.5, style: 0 }),
+              similarity_boost: 0.85,
+              use_speaker_boost: true,
+              ...(data.speed !== null
+                ? { speed: data.speed }
+                : data.delivery
+                  ? { speed: deliverySpeed(data.delivery) }
+                  : {}),
+            },
+          }),
+        },
+      );
+      if (!res.ok) throw await elevenFailure(res);
+      parts.push(new Uint8Array(await res.arrayBuffer()));
+    }
+    return { audio: toBase64(stitchAudio(parts, "audio/mpeg")), mime: "audio/mpeg" };
   });

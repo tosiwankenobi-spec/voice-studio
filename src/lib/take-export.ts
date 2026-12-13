@@ -1,9 +1,10 @@
 import { encodeWav } from "./audio";
+import { encodeMp3, type ExportFormat } from "./mp3";
 import { trimSilence } from "./patch";
 import { joinTakeSamples } from "./take-delivery";
 import type { ScriptTake } from "./takes";
 
-export async function exportTakes(takes: ScriptTake[]) {
+export async function exportTakes(takes: ScriptTake[], format: ExportFormat = "wav") {
   if (!takes.length) throw new Error("Choose a take for every line.");
   const context = new AudioContext({ sampleRate: 44100 });
   try {
@@ -28,7 +29,7 @@ export async function exportTakes(takes: ScriptTake[]) {
       context.sampleRate,
     );
     samples.forEach((c, i) => buffer.getChannelData(i).set(c));
-    return encodeWav(buffer);
+    return format === "mp3" ? encodeMp3(buffer) : encodeWav(buffer);
   } finally {
     await context.close();
   }

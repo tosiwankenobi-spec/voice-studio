@@ -16,12 +16,14 @@ import { listVoices } from "@/lib/voices";
 import { loadTakes, storeTake, chooseTake, deleteTake, type ScriptTake } from "@/lib/takes";
 import {
   DEFAULT_DELIVERY,
+  EMOTIONS,
   PAUSES,
   assertTakeCapacity,
   sentences,
   type Delivery,
 } from "@/lib/take-delivery";
 import { exportTakes } from "@/lib/take-export";
+import type { ExportFormat } from "@/lib/mp3";
 import { saveClip } from "@/lib/library";
 
 export function LineTakes({
@@ -52,6 +54,7 @@ export function LineTakes({
   const [busy, setBusy] = useState<number | "export" | "load" | null>(null);
   const [status, setStatus] = useState("");
   const [finalUrl, setFinalUrl] = useState<string | null>(null);
+  const [format, setFormat] = useState<ExportFormat>("mp3");
   const active = useRef(false);
   const lines = sentences(text);
   const lineKey = (i: number, line: string) => `${i}:${line}`;
@@ -185,7 +188,7 @@ export function LineTakes({
     setStatus("Joining chosen takes…");
     try {
       const ordered = chosen.filter((t): t is ScriptTake => !!t);
-      const blob = await exportTakes(ordered);
+      const blob = await exportTakes(ordered, format);
       const url = URL.createObjectURL(blob);
       setFinalUrl(url);
       if (save) {
@@ -195,7 +198,7 @@ export function LineTakes({
       } else {
         const a = document.createElement("a");
         a.href = url;
-        a.download = "vocalis-chosen-takes.wav";
+        a.download = `vocalis-chosen-takes.${format}`;
         a.click();
       }
     } catch (e) {
@@ -234,9 +237,15 @@ export function LineTakes({
           const list = forLine(i, line);
           const locked = disabled || busy !== null || !signedIn;
           return (
-            <article key={lineKey(i, line)} className="rounded-2xl border bg-card p-5" aria-label={`Line ${i + 1}`}>
+            <article
+              key={lineKey(i, line)}
+              className="rounded-2xl border bg-card p-5"
+              aria-label={`Line ${i + 1}`}
+            >
               <div className="flex items-start gap-3">
-                <span className="mt-1 w-6 shrink-0 font-mono text-sm text-muted-foreground">{String(i + 1).padStart(2, "0")}</span>
+                <span className="mt-1 w-6 shrink-0 font-mono text-sm text-muted-foreground">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
                 <p className="min-w-0 flex-1 break-words leading-relaxed">{line}</p>
                 <span className="shrink-0 text-xs text-muted-foreground">{list.length}/3</span>
               </div>
@@ -256,6 +265,28 @@ export function LineTakes({
                         <SelectItem key={p} value={p}>
                           {p[0]?.toUpperCase()}
                           {p.slice(1)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </label>
+                <label className="text-xs text-muted-foreground">
+                  Emotion
+                  <Select
+                    value={delivery.emotion}
+                    onValueChange={(v) => change(i, line, { emotion: v as Delivery["emotion"] })}
+                    disabled={locked}
+                  >
+                    <SelectTrigger
+                      className="mt-1 w-28 capitalize"
+                      aria-label={`Emotion line ${i + 1}`}
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {EMOTIONS.map((e) => (
+                        <SelectItem key={e} value={e} className="capitalize">
+                          {e}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -351,7 +382,16 @@ export function LineTakes({
           );
         })}
       </div>
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <Select value={format} onValueChange={(v) => setFormat(v as ExportFormat)}>
+          <SelectTrigger className="w-28" aria-label="Export format">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="mp3">MP3</SelectItem>
+            <SelectItem value="wav">WAV</SelectItem>
+          </SelectContent>
+        </Select>
         <Button
           variant="outline"
           disabled={!signedIn || busy !== null || !lines.length || chosen.some((t) => !t)}

@@ -8,6 +8,7 @@ import {
   deliverySpeed,
   elevenText,
   deliveryPrompt,
+  elevenVoiceSettings,
   joinTakeSamples,
 } from "./take-delivery";
 describe("line takes", () => {
@@ -36,6 +37,14 @@ describe("line takes", () => {
     expect(
       deliveryPrompt(deliverySettings({ pace: "slower", emphasis: "hello", pause: 0.5 })),
     ).toContain('slowly, stressing the word "hello"'));
+  it("validates emotion and expresses it for stock and cloned voices", () => {
+    expect(deliverySettings({}).emotion).toBe("natural");
+    expect(() => deliverySettings({ emotion: "angry" as never })).toThrow("emotion");
+    expect(deliveryPrompt(deliverySettings({ emotion: "excited" }))).toContain("bright excitement");
+    expect(elevenVoiceSettings(deliverySettings({ emotion: "excited" })).style).toBeGreaterThan(
+      elevenVoiceSettings(deliverySettings({ emotion: "calm" })).style,
+    );
+  });
   it("adds ElevenLabs break tags and stress without allowing arbitrary SSML", () => {
     expect(elevenText("Hello friend.", deliverySettings({ emphasis: "friend", pause: 0.5 }))).toBe(
       'Hello FRIEND.<break time="0.5s"/>',

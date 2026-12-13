@@ -15,6 +15,8 @@ import { VOICES, generateSpeech, speakWithMyVoice } from "@/lib/studio.functions
 import { listVoices } from "@/lib/voices";
 import { defaultCast, gapAfter, parseDialogue, speakersOf } from "@/lib/dialogue";
 import { joinAudio } from "@/lib/join-audio";
+import { DEFAULT_DELIVERY, EMOTIONS, type Delivery } from "@/lib/take-delivery";
+import type { ExportFormat } from "@/lib/mp3";
 import { saveClip } from "@/lib/library";
 import { taggedDownloadUrl } from "@/lib/ai-tag";
 import { download } from "@/lib/media-client";
@@ -52,6 +54,8 @@ function Dialogue() {
   const [clips, setClips] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [mix, setMix] = useState<string | null>(null);
+  const [directions, setDirections] = useState<Record<number, Delivery>>({});
+  const [format, setFormat] = useState<ExportFormat>("mp3");
 
   useEffect(
     () => () => {
@@ -63,17 +67,19 @@ function Dialogue() {
   const lines = useMemo(() => parseDialogue(script), [script]);
   const speakers = useMemo(() => speakersOf(lines), [lines]);
   const castFor = (sp: string) => cast[sp] ?? defaultCast(speakers, VOICES)[sp] ?? "Kore";
+  const directionFor = (i: number) => directions[i] ?? DEFAULT_DELIVERY;
   const keyOf = (i: number) =>
-    `${i}|${lines[i]!.speaker}|${castFor(lines[i]!.speaker)}|${lines[i]!.text}`;
-  const tooLong = lines.find((l) => l.text.length > 5000);
+    `${i}|${lines[i]!.speaker}|${castFor(lines[i]!.speaker)}|${directionFor(i).emotion}|${directionFor(i).pace}|${lines[i]!.text}`;
+  const tooLong = lines.find((l) => l.text.length > 50000);
 
   async function voiceLine(i: number) {
     const l = lines[i]!;
     const v = castFor(l.speaker);
     const mine = v.startsWith("saved:") ? voices.data?.find((x) => x.id === v.slice(6)) : undefined;
+    const delivery = directionFor(i);
     const r = mine
-      ? await speakMine({ data: { text: l.text, voiceId: mine.eleven_voice_id } })
-      : await speak({ data: { text: l.text, voice: v } });
+      ? await speakMine({ data: { text: l.text, voiceId: mine.eleven_voice_id, delivery } })
+      : await speak({ data: { text: l.text, voice: v, delivery } });
     const url = `data:${r.mime};base64,${r.audio}`;
     setClips((c) => ({ ...c, [keyOf(i)]: url }));
     return url;
@@ -93,7 +99,10 @@ function Dialogue() {
         urls.push(clips[keyOf(i)] ?? (await voiceLine(i)));
       }
       setBusy("Mixing…");
-      const wav = await joinAudio(urls.map((url, i) => ({ url, pause: gapAfter(lines, i) })));
+      const wav = await joinAudio(
+        urls.map((url, i) => ({ url, pause: gapAfter(lines, i) })),
+        format,
+      );
       setMix(URL.createObjectURL(wav));
       toast.success("Your conversation is ready");
     } catch (e) {
@@ -154,7 +163,7 @@ function Dialogue() {
           <PronunciationHints text={script} />
           {tooLong && (
             <p className="mt-2 text-sm text-destructive">
-              One line is over 5,000 characters — split it up.
+              One line is over 50,000 characters — split it up.
             </p>
           )}
           <div className="mt-4 space-y-2">
@@ -164,6 +173,44 @@ function Dialogue() {
                   {l.speaker}
                 </span>
                 <span className="min-w-0 flex-1">{l.text}</span>
+                <select
+                  value={directionFor(i).emotion}
+                  disabled={!!busy}
+                  onChange={(e) => {
+                    setDirections((d) => ({
+                      ...d,
+                      [i]: { ...directionFor(i), emotion: e.target.value as Delivery["emotion"] },
+                    }));
+                    setMix(null);
+                  }}
+                  className="h-7 shrink-0 rounded-md border bg-background px-1 text-xs capitalize"
+                  aria-label={`Emotion line ${i + 1}`}
+                >
+                  {EMOTIONS.map((e) => (
+                    <option key={e} value={e}>
+                      {e}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={directionFor(i).pace}
+                  disabled={!!busy}
+                  onChange={(e) => {
+                    setDirections((d) => ({
+                      ...d,
+                      [i]: { ...directionFor(i), pace: e.target.value as Delivery["pace"] },
+                    }));
+                    setMix(null);
+                  }}
+                  className="h-7 shrink-0 rounded-md border bg-background px-1 text-xs capitalize"
+                  aria-label={`Pace line ${i + 1}`}
+                >
+                  {["slower", "normal", "faster"].map((pace) => (
+                    <option key={pace} value={pace}>
+                      {pace}
+                    </option>
+                  ))}
+                </select>
                 {clips[keyOf(i)] && (
                   <audio src={clips[keyOf(i)]} controls className="h-7 w-36 shrink-0" />
                 )}
@@ -222,6 +269,22 @@ function Dialogue() {
                 <p className="text-sm text-muted-foreground">Write a script to see the speakers.</p>
               )}
             </div>
+            <label className="mt-4 flex items-center justify-between gap-2 text-sm">
+              <span className="font-semibold">Export format</span>
+              <select
+                value={format}
+                disabled={!!busy}
+                onChange={(e) => {
+                  setFormat(e.target.value as ExportFormat);
+                  setMix(null);
+                }}
+                className="h-9 w-40 rounded-md border bg-background px-2"
+                aria-label="Export format"
+              >
+                <option value="mp3">MP3</option>
+                <option value="wav">WAV</option>
+              </select>
+            </label>
             <Button
               className="mt-5 w-full shadow-glow"
               size="lg"
@@ -253,7 +316,7 @@ function Dialogue() {
                 <Button
                   size="sm"
                   onClick={async () =>
-                    download(await taggedDownloadUrl(mix), "vocalis-conversation.wav")
+                    download(await taggedDownloadUrl(mix), `vocalis-conversation.${format}`)
                   }
                 >
                   <Download className="h-4 w-4" />

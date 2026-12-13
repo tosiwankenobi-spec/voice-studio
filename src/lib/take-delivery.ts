@@ -1,7 +1,19 @@
 export const MAX_TAKES = 3;
 export const PAUSES = [0, 0.25, 0.5, 1] as const;
-export type Delivery = { pace: "slower" | "normal" | "faster"; emphasis: string; pause: number };
-export const DEFAULT_DELIVERY: Delivery = { pace: "normal", emphasis: "", pause: 0 };
+export const EMOTIONS = ["natural", "warm", "excited", "calm", "serious", "whisper"] as const;
+export type Emotion = (typeof EMOTIONS)[number];
+export type Delivery = {
+  pace: "slower" | "normal" | "faster";
+  emotion: Emotion;
+  emphasis: string;
+  pause: number;
+};
+export const DEFAULT_DELIVERY: Delivery = {
+  pace: "normal",
+  emotion: "natural",
+  emphasis: "",
+  pause: 0,
+};
 export function sentences(text: string): string[] {
   const segmenter = new Intl.Segmenter("en", { granularity: "sentence" });
   return text
@@ -14,12 +26,36 @@ export function deliverySettings(input?: Partial<Delivery>): Delivery {
   const pause = input?.pause ?? 0;
   if (!["slower", "normal", "faster"].includes(pace)) throw new Error("Choose a valid pace.");
   if (!(PAUSES as readonly number[]).includes(pause)) throw new Error("Choose a valid pause.");
-  return { pace, pause, emphasis: String(input?.emphasis ?? "").slice(0, 80) };
+  const emotion = input?.emotion ?? "natural";
+  if (!(EMOTIONS as readonly string[]).includes(emotion))
+    throw new Error("Choose a valid emotion.");
+  return { pace, emotion, pause, emphasis: String(input?.emphasis ?? "").slice(0, 80) };
 }
 export const deliverySpeed = (settings: Delivery) =>
   settings.pace === "slower" ? 0.85 : settings.pace === "faster" ? 1.15 : 1;
+const EMOTION_PROMPT: Record<Emotion, string> = {
+  natural: "",
+  warm: "warmly and kindly",
+  excited: "with bright excitement",
+  calm: "calmly and reassuringly",
+  serious: "seriously and with gravity",
+  whisper: "in a soft whisper",
+};
 export function deliveryPrompt(settings: Delivery) {
-  return `Speak ${settings.pace === "normal" ? "at a natural pace" : settings.pace === "slower" ? "slowly" : "briskly"}${settings.emphasis ? `, stressing the word "${settings.emphasis}"` : ""}. End with ${settings.pause} seconds of pause.`;
+  const emotion = EMOTION_PROMPT[settings.emotion];
+  return `Speak ${emotion ? `${emotion}, ` : ""}${settings.pace === "normal" ? "at a natural pace" : settings.pace === "slower" ? "slowly" : "briskly"}${settings.emphasis ? `, stressing the word "${settings.emphasis}"` : ""}. End with ${settings.pause} seconds of pause.`;
+}
+/** ElevenLabs v2 has no emotion tags, so direction maps to voice settings instead. */
+export function elevenVoiceSettings(settings: Delivery) {
+  const byEmotion: Record<Emotion, { stability: number; style: number }> = {
+    natural: { stability: 0.5, style: 0 },
+    warm: { stability: 0.55, style: 0.25 },
+    excited: { stability: 0.35, style: 0.6 },
+    calm: { stability: 0.7, style: 0.1 },
+    serious: { stability: 0.65, style: 0.2 },
+    whisper: { stability: 0.6, style: 0.35 },
+  };
+  return byEmotion[settings.emotion];
 }
 export function elevenText(text: string, settings: Delivery) {
   // ElevenLabs v2 supports break tags, not generic SSML emphasis. Uppercase is its supported stress cue.
