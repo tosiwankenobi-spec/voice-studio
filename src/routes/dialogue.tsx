@@ -16,7 +16,8 @@ import { useVoiceLibrary } from "@/components/VoiceLibrary";
 import { elevenIdOf, elevenSelection, isElevenSelection } from "@/lib/voice-library";
 import { listVoices } from "@/lib/voices";
 import { defaultCast, gapAfter, parseDialogue, speakersOf } from "@/lib/dialogue";
-import { joinAudio } from "@/lib/join-audio";
+import { clipSeconds, joinAudio } from "@/lib/join-audio";
+import { captionWords, captionsFromWords, type TimedWord } from "@/lib/captions";
 import { DEFAULT_DELIVERY, EMOTIONS, type Delivery } from "@/lib/take-delivery";
 import type { ExportFormat } from "@/lib/mp3";
 import { saveClip } from "@/lib/library";
@@ -56,6 +57,8 @@ function Dialogue() {
   const [script, setScript] = useState(EXAMPLE);
   const [cast, setCast] = useState<Record<string, string>>({});
   const [clips, setClips] = useState<Record<string, string>>({});
+  const [clipWords, setClipWords] = useState<Record<string, TimedWord[]>>({});
+  const [mixWords, setMixWords] = useState<TimedWord[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [mix, setMix] = useState<string | null>(null);
   const [directions, setDirections] = useState<Record<number, Delivery>>({});
@@ -88,7 +91,8 @@ function Dialogue() {
         : await speak({ data: { text: l.text, voice: v, delivery } });
     const url = `data:${r.mime};base64,${r.audio}`;
     setClips((c) => ({ ...c, [keyOf(i)]: url }));
-    return url;
+    setClipWords((c) => ({ ...c, [keyOf(i)]: r.words }));
+    return { url, words: r.words };
   }
 
   async function generateAll() {
@@ -100,11 +104,27 @@ function Dialogue() {
     setMix(null);
     try {
       const urls: string[] = [];
+      const freshWords: Record<string, TimedWord[]> = {};
       for (let i = 0; i < lines.length; i++) {
         setBusy(`Voicing line ${i + 1} of ${lines.length}…`);
-        urls.push(clips[keyOf(i)] ?? (await voiceLine(i)));
+        if (clips[keyOf(i)]) urls.push(clips[keyOf(i)]!);
+        else {
+          const voiced = await voiceLine(i);
+          urls.push(voiced.url);
+          freshWords[keyOf(i)] = voiced.words;
+        }
       }
       setBusy("Mixing…");
+      // Word-timed captions for the mix: real ElevenLabs words where present,
+      // estimated per line for Gemini voices, offset by each clip + gap.
+      const words: TimedWord[] = [];
+      let at = 0;
+      for (let i = 0; i < lines.length; i++) {
+        const secs = await clipSeconds(urls[i]!).catch(() => 0);
+        words.push(...captionWords({ text: lines[i]!.text, seconds: secs, words: freshWords[keyOf(i)] ?? clipWords[keyOf(i)], offset: at }));
+        at += secs + gapAfter(lines, i);
+      }
+      setMixWords(words);
       const wav = await joinAudio(
         urls.map((url, i) => ({ url, pause: gapAfter(lines, i) })),
         format,
@@ -341,6 +361,15 @@ function Dialogue() {
                   <Save className="h-4 w-4" />
                   Save to library
                 </Button>
+                {(["srt", "vtt"] as const).map((f) => (
+                  <Button key={f} size="sm" variant="outline" disabled={!mixWords.length} onClick={() => {
+                    const url = URL.createObjectURL(new Blob([captionsFromWords(mixWords, f)], { type: f === "vtt" ? "text/vtt" : "application/x-subrip" }));
+                    download(url, `vocalis-conversation-captions.${f}`);
+                    setTimeout(() => URL.revokeObjectURL(url), 5000);
+                  }}>
+                    {f.toUpperCase()}
+                  </Button>
+                ))}
               </div>
             </div>
           )}

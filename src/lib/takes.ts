@@ -1,6 +1,8 @@
 import { supabase } from "@/integrations/supabase/client";
 import { audioExtension } from "./studio-validation";
 import { deliverySettings, type Delivery } from "./take-delivery";
+import { normalizeAlignment, type CharacterAlignment } from "./captions";
+import type { Json } from "@/integrations/supabase/types";
 export type ScriptTake = {
   id: string;
   scriptId: string;
@@ -11,6 +13,7 @@ export type ScriptTake = {
   storagePath: string;
   url: string;
   chosen: boolean;
+  alignment?: CharacterAlignment | null;
 };
 
 export async function loadTakes(scriptId: string): Promise<ScriptTake[]> {
@@ -37,6 +40,7 @@ export async function loadTakes(scriptId: string): Promise<ScriptTake[]> {
     storagePath: t.storage_path,
     url: urls.get(t.storage_path) ?? "",
     chosen: t.chosen,
+    alignment: normalizeAlignment(t.alignment),
   }));
 }
 export async function storeTake(opts: {
@@ -47,6 +51,7 @@ export async function storeTake(opts: {
   settings: Delivery;
   url: string;
   chosen: boolean;
+  alignment?: CharacterAlignment | null;
 }): Promise<ScriptTake> {
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) throw new Error("Sign in to save takes.");
@@ -54,19 +59,22 @@ export async function storeTake(opts: {
   const path = `${auth.user.id}/takes/${crypto.randomUUID()}.${audioExtension(blob.type)}`;
   const up = await supabase.storage.from("clips").upload(path, blob, { contentType: blob.type });
   if (up.error) throw up.error;
-  const { data, error } = await supabase
+  const row = {
+    script_id: opts.scriptId,
+    line_index: opts.lineIndex,
+    line_text: opts.lineText,
+    voice: opts.voice,
+    settings: { ...opts.settings },
+    storage_path: path,
+    chosen: opts.chosen,
+  };
+  let { data, error } = await supabase
     .from("script_takes")
-    .insert({
-      script_id: opts.scriptId,
-      line_index: opts.lineIndex,
-      line_text: opts.lineText,
-      voice: opts.voice,
-      settings: { ...opts.settings },
-      storage_path: path,
-      chosen: opts.chosen,
-    })
+    .insert({ ...row, alignment: (opts.alignment ?? null) as Json | null })
     .select("id")
     .single();
+  if ((error || !data) && error && /alignment/.test(error.message))
+    ({ data, error } = await supabase.from("script_takes").insert(row).select("id").single());
   if (error || !data) {
     await supabase.storage.from("clips").remove([path]);
     throw error ?? new Error("Could not save take.");

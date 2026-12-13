@@ -120,7 +120,16 @@ beforeEach(() => {
           JSON.stringify(
             String(url).includes("/audio/transcriptions")
               ? { text: state.heard }
-              : { voice_id: "testVoice12345" },
+              : String(url).includes("/with-timestamps")
+                ? {
+                    audio_base64: btoa("fake-mp3"),
+                    alignment: {
+                      characters: [..."Vocalis"],
+                      character_start_times_seconds: [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6],
+                      character_end_times_seconds: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7],
+                    },
+                  }
+                : { voice_id: "testVoice12345" },
           ),
           { status: 200 },
         ),
@@ -260,6 +269,17 @@ describe("Take generation", () => {
     state.pronunciations = [{ term: "Vocalis", say_as: "voh cal iss" }];
     await speakWithMyVoice({ data: { text: "Vocalis", voiceId: "testVoice12345" } });
     expect(JSON.parse(String(vi.mocked(fetch).mock.calls[0]?.[1]?.body)).text).toBe("voh cal iss");
+  });
+  it("uses the with-timestamps endpoint and returns word timings for cloned speech", async () => {
+    state.signedIn = true;
+    state.ownsVoice = true;
+    const r = await speakWithMyVoice({ data: { text: "Vocalis", voiceId: "testVoice12345" } });
+    expect(String(vi.mocked(fetch).mock.calls[0]?.[0])).toContain(
+      "/v1/text-to-speech/testVoice12345/with-timestamps",
+    );
+    expect(r.timingSource).toBe("elevenlabs");
+    expect(r.words).toEqual([{ w: "Vocalis", s: 0, e: 0.7 }]);
+    expect(r.alignment?.characters.join("")).toBe("Vocalis");
   });
   it("sends saved-voice take speed, stress and break settings and reserves its usage", async () => {
     state.signedIn = true;

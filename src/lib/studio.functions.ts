@@ -21,6 +21,7 @@ import {
   MAX_TTS_REQUEST_CHARS,
 } from "@/lib/long-form";
 import { normalizeElevenVoices, type LibraryVoice } from "@/lib/voice-library";
+import { alignmentToWords, normalizeAlignment, type CharacterAlignment } from "@/lib/captions";
 
 function toBase64(buf: Uint8Array) {
   let bin = "";
@@ -148,7 +149,7 @@ export const generateSpeech = createServerFn({ method: "POST" })
       mime = res.headers.get("content-type") || mime;
       parts.push(new Uint8Array(await res.arrayBuffer()));
     }
-    return { audio: toBase64(stitchAudio(parts, mime)), mime };
+    return { audio: toBase64(stitchAudio(parts, mime)), mime, words: [] as { w: string; s: number; e: number }[], alignment: null as CharacterAlignment | null, timingSource: "estimated" as const };
   });
 
 export const askClaude = createServerFn({ method: "POST" })
@@ -486,6 +487,19 @@ export const listVoiceLibrary = createServerFn({ method: "GET" })
     }
   });
 
+function fromBase64(b64: string) {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+/**
+ * ElevenLabs speech via the with-timestamps endpoint, so library and cloned
+ * voices return real character alignment for word-timed captions. Long-form
+ * chunks are offset by each chunk's aligned duration; if any chunk lacks
+ * alignment, timings are dropped (callers fall back to estimated captions).
+ */
 async function elevenSpeak(
   data: { text: string; voiceId: string; delivery: Delivery | null; speed: number | null; preview: boolean },
   context: Ctx,
@@ -496,8 +510,11 @@ async function elevenSpeak(
   const pronounced = await spokenPronunciation(context.supabase, context.userId, data.text);
   const parts: Uint8Array[] = [];
   const chunks = chunkText(pronounced);
+  const merged: CharacterAlignment = { characters: [], character_start_times_seconds: [], character_end_times_seconds: [] };
+  let offset = 0;
+  let aligned = true;
   for (const [i, chunk] of chunks.entries()) {
-    const res = await fetch(`${ELEVEN}/v1/text-to-speech/${data.voiceId}?output_format=mp3_44100_128`, {
+    const res = await fetch(`${ELEVEN}/v1/text-to-speech/${data.voiceId}/with-timestamps?output_format=mp3_44100_128`, {
       method: "POST",
       headers: { "xi-api-key": elevenKey(), "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -512,9 +529,32 @@ async function elevenSpeak(
       }),
     });
     if (!res.ok) throw await elevenFailure(res);
-    parts.push(new Uint8Array(await res.arrayBuffer()));
+    const j = (await res.json()) as { audio_base64?: string; alignment?: unknown; normalized_alignment?: unknown };
+    if (!j.audio_base64) throw new Error("ElevenLabs returned no audio.");
+    parts.push(fromBase64(j.audio_base64));
+    // Prefer alignment (script as written) over normalized_alignment.
+    const a = normalizeAlignment(j.alignment) ?? normalizeAlignment(j.normalized_alignment);
+    if (!a) aligned = false;
+    else {
+      if (merged.characters.length) {
+        merged.characters.push(" ");
+        merged.character_start_times_seconds.push(offset);
+        merged.character_end_times_seconds.push(offset);
+      }
+      merged.characters.push(...a.characters);
+      merged.character_start_times_seconds.push(...a.character_start_times_seconds.map((t) => t + offset));
+      merged.character_end_times_seconds.push(...a.character_end_times_seconds.map((t) => t + offset));
+      offset += a.character_end_times_seconds[a.character_end_times_seconds.length - 1] ?? 0;
+    }
   }
-  return { audio: toBase64(stitchAudio(parts, "audio/mpeg")), mime: "audio/mpeg" };
+  const alignment = aligned && merged.characters.length ? merged : null;
+  return {
+    audio: toBase64(stitchAudio(parts, "audio/mpeg")),
+    mime: "audio/mpeg",
+    words: alignmentToWords(alignment),
+    alignment,
+    timingSource: alignment ? ("elevenlabs" as const) : ("estimated" as const),
+  };
 }
 
 const elevenInput = (d: { text: string; voiceId: string; delivery?: Partial<Delivery>; speed?: number; preview?: boolean }) => {
@@ -571,43 +611,5 @@ export const speakWithMyVoice = createServerFn({ method: "POST" })
       .eq("user_id", context.userId)
       .maybeSingle();
     if (error || !owned) throw new Error("Choose one of your saved voices.");
-    if (data.preview) await reservePreview(context, data.text, "elevenlabs_preview");
-    else await recordAIUsage(context, "cloned_tts", data.text.length);
-    const { spokenPronunciation } = await import("./pronunciation.server");
-    const pronounced = await spokenPronunciation(context.supabase, context.userId, data.text);
-    const parts: Uint8Array[] = [];
-    const chunks = chunkText(pronounced);
-    for (const [i, chunk] of chunks.entries()) {
-      const res = await fetch(
-        `${ELEVEN}/v1/text-to-speech/${data.voiceId}?output_format=mp3_44100_128`,
-        {
-          method: "POST",
-          headers: { "xi-api-key": elevenKey(), "Content-Type": "application/json" },
-          body: JSON.stringify({
-            text: data.delivery
-              ? elevenText(chunk, {
-                  ...data.delivery,
-                  pause: i === chunks.length - 1 ? data.delivery.pause : 0,
-                })
-              : chunk,
-            model_id: "eleven_multilingual_v2",
-            voice_settings: {
-              ...(data.delivery
-                ? elevenVoiceSettings(data.delivery)
-                : { stability: 0.5, style: 0 }),
-              similarity_boost: 0.85,
-              use_speaker_boost: true,
-              ...(data.speed !== null
-                ? { speed: data.speed }
-                : data.delivery
-                  ? { speed: deliverySpeed(data.delivery) }
-                  : {}),
-            },
-          }),
-        },
-      );
-      if (!res.ok) throw await elevenFailure(res);
-      parts.push(new Uint8Array(await res.arrayBuffer()));
-    }
-    return { audio: toBase64(stitchAudio(parts, "audio/mpeg")), mime: "audio/mpeg" };
+    return elevenSpeak(data, context);
   });

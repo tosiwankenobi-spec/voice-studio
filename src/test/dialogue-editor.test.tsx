@@ -11,7 +11,7 @@ vi.mock("@/components/SiteHeader", () => ({ SiteHeader: () => null }));
 vi.mock("@/components/PronunciationHints", () => ({ PronunciationHints: () => null }));
 vi.mock("@/lib/studio.functions", () => ({
   VOICES: ["Kore", "Puck"],
-  generateSpeech: async () => ({ mime: "audio/wav", audio: "AA==" }),
+  generateSpeech: async () => ({ mime: "audio/wav", audio: "AA==", words: [], alignment: null, timingSource: "estimated" }),
   speakWithMyVoice: vi.fn(),
   speakWithLibraryVoice: vi.fn(),
   listVoiceLibrary: async () => ({ available: false, voices: [] }),
@@ -19,6 +19,7 @@ vi.mock("@/lib/studio.functions", () => ({
 vi.mock("@/lib/voices", () => ({ listVoices: async () => [] }));
 vi.mock("@/lib/join-audio", () => ({
   joinAudio: async () => new Blob(["wav"], { type: "audio/wav" }),
+  clipSeconds: async () => 1,
 }));
 vi.mock("@/lib/library", () => ({ saveClip: vi.fn() }));
 vi.mock("@/lib/media-client", () => ({ download: vi.fn() }));

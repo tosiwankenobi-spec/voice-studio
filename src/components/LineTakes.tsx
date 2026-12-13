@@ -144,6 +144,7 @@ export function LineTakes({
         settings: delivery,
         url: `data:${result.mime};base64,${result.audio}`,
         chosen: !current.some((t) => t.chosen),
+        alignment: result.alignment,
       });
       setTakes((t) => [...t.filter((x) => x.id !== take.id), take]);
       toast.success(`Take ${current.length + 1} saved`);

@@ -24,6 +24,7 @@ import { taggedDownloadUrl } from "@/lib/ai-tag";
 import { download } from "@/lib/media-client";
 import { PronunciationHints } from "@/components/PronunciationHints";
 import { VoicePresets } from "@/components/VoicePresets";
+import { captionFile, type CharacterAlignment, type TimedWord } from "@/lib/captions";
 
 export const Route = createFileRoute("/voice")({
   validateSearch: (s: Record<string, unknown>): { script?: string; idea?: string } => ({
@@ -64,7 +65,22 @@ const STYLES = [
   "Whisper",
 ];
 
-type Take = { id: string; url: string; voice: string; text: string };
+type Take = { id: string; url: string; voice: string; text: string; words?: TimedWord[]; alignment?: CharacterAlignment | null };
+
+async function downloadCaptions(t: Take, format: "srt" | "vtt") {
+  let seconds = 0;
+  if (!t.words?.length) {
+    seconds = await new Promise<number>((res) => {
+      const a = new Audio(t.url);
+      a.onloadedmetadata = () => res(isFinite(a.duration) ? a.duration : 0);
+      a.onerror = () => res(0);
+    });
+  }
+  const body = captionFile({ text: t.text, seconds, words: t.words, alignment: t.alignment, format });
+  const url = URL.createObjectURL(new Blob([body], { type: format === "vtt" ? "text/vtt" : "application/x-subrip" }));
+  download(url, `vocalis-captions.${format}`);
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
 
 function Studio() {
   const { script: scriptParam, idea } = Route.useSearch();
@@ -172,7 +188,7 @@ function Studio() {
       const r = isElevenSelection(voice) ? await speakLibrary({ data: { text: firstSentence, voiceId: elevenIdOf(voice)!, preview: true } }) : await speak({ data: { text: firstSentence, voice, style, preview: true } });
       const url = `data:${r.mime};base64,${r.audio}`;
       setTakes((t) => [
-        { id: crypto.randomUUID(), url, voice: `${libraryName || voice} · free preview`, text: firstSentence },
+        { id: crypto.randomUUID(), url, voice: `${libraryName || voice} · free preview`, text: firstSentence, words: r.words, alignment: r.alignment },
         ...t,
       ]);
     } catch (e) {
@@ -191,9 +207,9 @@ function Studio() {
     try {
       const r = isElevenSelection(voice) ? await speakLibrary({ data: { text, voiceId: elevenIdOf(voice)! } }) : await speak({ data: { text, voice, style } });
       const url = `data:${r.mime};base64,${r.audio}`;
-      setTakes((t) => [{ id: crypto.randomUUID(), url, voice: libraryName || voice, text }, ...t]);
+      setTakes((t) => [{ id: crypto.randomUUID(), url, voice: libraryName || voice, text, words: r.words, alignment: r.alignment }, ...t]);
       if (user) {
-        saveClip({ dataUrl: url, voice: libraryName || voice, text, scriptId })
+        saveClip({ dataUrl: url, voice: libraryName || voice, text, scriptId, alignment: r.alignment })
           .then(() => toast.success("Clip saved to your library"))
           .catch((e) => toast.error(e instanceof Error ? e.message : "Couldn't save clip"));
       }
@@ -328,6 +344,8 @@ function Studio() {
                       <span>Take {takes.length - i} · {t.voice}</span>
                       <div className="flex gap-1">
                         <Button size="icon" variant="ghost" className="h-7 w-7 rounded-md" aria-label="Download" title="Download take" onClick={async () => download(await taggedDownloadUrl(t.url), `vocalis-take-${takes.length - i}.wav`)}><Download className="h-3.5 w-3.5 hover:text-primary" /></Button>
+                        <Button size="sm" variant="ghost" className="h-7 rounded-md px-1.5 text-[10px]" title={t.words?.length ? "Word-timed captions (.srt)" : "Estimated captions (.srt)"} onClick={() => downloadCaptions(t, "srt")}>SRT</Button>
+                        <Button size="sm" variant="ghost" className="h-7 rounded-md px-1.5 text-[10px]" title={t.words?.length ? "Word-timed captions (.vtt)" : "Estimated captions (.vtt)"} onClick={() => downloadCaptions(t, "vtt")}>VTT</Button>
                         <Button size="icon" variant="ghost" className="h-7 w-7 rounded-md" aria-label="Delete" title="Delete take" onClick={() => setTakes((x) => x.filter((y) => y.id !== t.id))}><Trash2 className="h-3.5 w-3.5 hover:text-destructive" /></Button>
                       </div>
                     </div>

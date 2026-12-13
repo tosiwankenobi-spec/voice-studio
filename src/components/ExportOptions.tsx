@@ -6,7 +6,7 @@ import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { loadBrand } from "@/lib/brand";
-import { CAPTION_STYLES, toSrt, type CaptionStyle } from "@/lib/captions";
+import { CAPTION_STYLES, toSrt, toVtt, type CaptionStyle } from "@/lib/captions";
 import {
   VIDEO_FORMATS,
   videoCues,
@@ -93,7 +93,7 @@ export function useExportOptions(defaults: { format?: VideoFormat; captions?: Ca
   } };
 }
 
-/** Downloads .srt captions for the scenes (estimated timings). */
+/** Downloads .srt/.vtt captions; word-timed where scenes carry words, estimated otherwise. */
 export function SrtButton({
   scenes,
   options,
@@ -105,19 +105,25 @@ export function SrtButton({
   name?: string;
   disabled?: boolean;
 }) {
+  const save = (format: "srt" | "vtt") => {
+    const cues = videoCues(scenes, options);
+    const body = format === "vtt" ? toVtt(cues) : toSrt(cues);
+    const url = URL.createObjectURL(
+      new Blob([body], { type: format === "vtt" ? "text/vtt" : "application/x-subrip" }),
+    );
+    download(url, `${name}.${format}`);
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  };
   return (
-    <Button
-      variant="outline"
-      disabled={disabled || !scenes.length}
-      onClick={() => {
-        const srt = toSrt(videoCues(scenes, options));
-        const url = URL.createObjectURL(new Blob([srt], { type: "application/x-subrip" }));
-        download(url, `${name}.srt`);
-        setTimeout(() => URL.revokeObjectURL(url), 5000);
-      }}
-    >
-      <FileText className="h-4 w-4" />
-      Captions (.srt)
-    </Button>
+    <>
+      <Button variant="outline" disabled={disabled || !scenes.length} onClick={() => save("srt")}>
+        <FileText className="h-4 w-4" />
+        Captions (.srt)
+      </Button>
+      <Button variant="outline" disabled={disabled || !scenes.length} onClick={() => save("vtt")}>
+        <FileText className="h-4 w-4" />
+        Captions (.vtt)
+      </Button>
+    </>
   );
 }

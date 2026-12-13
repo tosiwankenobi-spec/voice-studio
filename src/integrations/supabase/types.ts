@@ -112,6 +112,7 @@ export type Database = {
       }
       clips: {
         Row: {
+          alignment: Json | null
           created_at: string
           id: string
           script_id: string | null
@@ -122,6 +123,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          alignment?: Json | null
           created_at?: string
           id?: string
           script_id?: string | null
@@ -131,6 +133,7 @@ export type Database = {
           voice: string
         }
         Update: {
+          alignment?: Json | null
           created_at?: string
           id?: string
           script_id?: string | null
@@ -282,6 +285,7 @@ export type Database = {
       }
       script_takes: {
         Row: {
+          alignment: Json | null
           chosen: boolean
           created_at: string
           id: string
@@ -295,6 +299,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          alignment?: Json | null
           chosen?: boolean
           created_at?: string
           id?: string
@@ -307,6 +312,7 @@ export type Database = {
           voice: string
         }
         Update: {
+          alignment?: Json | null
           chosen?: boolean
           created_at?: string
           id?: string

@@ -1,4 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
+import type { CharacterAlignment } from "./captions";
+import type { Json } from "@/integrations/supabase/types";
 
 export async function saveScript(content: string, id?: string | null) {
   const title = content.trim().split(/\s+/).slice(0, 8).join(" ").slice(0, 80) || "Untitled script";
@@ -21,6 +23,7 @@ export async function saveClip(opts: {
   voice: string;
   text: string;
   scriptId?: string | null;
+  alignment?: CharacterAlignment | null;
 }) {
   const { data: u } = await supabase.auth.getUser();
   if (!u.user) throw new Error("Sign in to save clips.");
@@ -29,12 +32,18 @@ export async function saveClip(opts: {
   const path = `${u.user.id}/${crypto.randomUUID()}.${ext}`;
   const up = await supabase.storage.from("clips").upload(path, blob, { contentType: blob.type });
   if (up.error) throw up.error;
-  const { error } = await supabase.from("clips").insert({
+  const row = {
     voice: opts.voice,
     text: opts.text.slice(0, 5000),
     storage_path: path,
     script_id: opts.scriptId ?? null,
-  });
+  };
+  let { error } = await supabase
+    .from("clips")
+    .insert({ ...row, alignment: (opts.alignment ?? null) as Json | null });
+  // Tolerate a database where the alignment migration hasn't landed yet.
+  if (error && /alignment/.test(error.message))
+    ({ error } = await supabase.from("clips").insert(row));
   if (error) throw error;
 }
 
