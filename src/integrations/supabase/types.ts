@@ -425,6 +425,28 @@ export type Database = {
           },
         ]
       }
+      stripe_customers: {
+        Row: {
+          created_at: string
+          stripe_customer_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          stripe_customer_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          stripe_customer_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       subscriptions: {
         Row: {
           cancel_at_period_end: boolean
@@ -436,11 +458,11 @@ export type Database = {
           paddle_customer_id: string | null
           paddle_subscription_id: string | null
           price_id: string
+          product_id: string
           provider: string
+          status: string
           stripe_customer_id: string | null
           stripe_subscription_id: string | null
-          product_id: string
-          status: string
           updated_at: string
           user_id: string
         }
