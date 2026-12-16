@@ -12,7 +12,13 @@ import { draftSearch } from "@/lib/video-draft";
 import { firstProjectSearch } from "@/lib/first-project";
 
 export const Route = createFileRoute("/auth")({
-  validateSearch: (search) => ({ ...draftSearch(search), ...firstProjectSearch(search) }),
+  validateSearch: (search) => ({
+    ...draftSearch(search),
+    ...firstProjectSearch(search),
+    ...(search["checkout"] === true || search["checkout"] === "true" || search["checkout"] === "1"
+      ? { checkout: true as const }
+      : {}),
+  }),
   head: () => ({
     meta: [
       { title: "Sign in — Vocalis" },
@@ -27,7 +33,7 @@ export const Route = createFileRoute("/auth")({
 });
 
 function AuthPage() {
-  const { draft, project } = Route.useSearch();
+  const { draft, project, checkout } = Route.useSearch();
   const nav = useNavigate();
   const { user } = useAuth();
   const [mode, setMode] = useState<"in" | "up">("in");
@@ -39,9 +45,16 @@ function AuthPage() {
     if (!user) return;
     if (draft) void nav({ to: "/video", search: { draft } });
     else if (project) void nav({ to: "/", search: { project } });
+    else if (checkout) void nav({ to: "/pricing" });
     else void nav({ to: "/library" });
-  }, [user, nav, draft, project]);
-  const returnSearch = draft ? `?draft=${encodeURIComponent(draft)}` : project ? `?project=${project}` : "";
+  }, [user, nav, draft, project, checkout]);
+  const returnSearch = draft
+    ? `?draft=${encodeURIComponent(draft)}`
+    : project
+      ? `?project=${project}`
+      : checkout
+        ? "?checkout=true"
+        : "";
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -81,7 +94,7 @@ function AuthPage() {
           {mode === "in" ? "Welcome back" : "Create your account"}
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Keep your scripts and voice clips safe.
+          {checkout ? "Sign in to choose your Vocalis plan." : "Keep your scripts and voice clips safe."}
         </p>
         <div className="mt-6 flex flex-col gap-2">
           <Button variant="outline" onClick={() => social("google")}>

@@ -90,7 +90,10 @@ function CreditChip() {
 
 export function SiteHeader() {
   const location = useLocation();
-  const authSearch = draftSearch(location.search);
+  const authSearch = {
+    ...draftSearch(location.search),
+    ...(location.pathname === "/pricing" ? { checkout: true as const } : {}),
+  };
   const { user, ready } = useAuth();
   const qc = useQueryClient();
   const nav = useNavigate();

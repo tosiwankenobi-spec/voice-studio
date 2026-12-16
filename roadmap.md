@@ -1,5 +1,5 @@
 ## Next original-feature releases (one at a time)
-- [ ] Products and checkout: shared payment setup; catalog, pricing page and purchase/cancellation/plan-change rules await owner choices.
+- [x] Products and checkout: one Stripe Creator plan at CA$39/month with 2,000 credits, billing/cancellation rules, signed-in return and purchase confirmation; unused Paddle checkout removed. Checkout entry and signed event delivery verified without making a live card purchase.
 - [x] Recording-to-social-clips: suggested moments, editable titles/ranges, preview, captions, vertical export and private library save.
 - [x] Guided first projects: three Home starting paths, focused setup, prepared studio inputs, real next-step guidance, signed-in handoff and phone verification.
 - [x] Talking-face expressions, blinking, head movement and editable gestures.

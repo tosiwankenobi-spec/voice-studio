@@ -120,7 +120,7 @@ function PricingPage() {
               <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />Stock voices, images and core editing</li>
               <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />No voice copying or motion clips</li>
             </ul>
-            {!user && <Button asChild variant="outline" className="mt-7 w-full"><Link to="/auth">Start free<ArrowRight /></Link></Button>}
+            {!user && <Button asChild variant="outline" className="mt-7 w-full"><Link to="/auth" search={{ checkout: true }}>Start free<ArrowRight /></Link></Button>}
             {user && !subscription && <Button asChild variant="outline" className="mt-7 w-full"><Link to="/">Open your studio<ArrowRight /></Link></Button>}
           </section>
 
@@ -134,7 +134,7 @@ function PricingPage() {
               {CREATOR_FEATURES.map((feature) => <li key={feature} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />{feature}</li>)}
             </ul>
             {ready && !user ? (
-              <Button asChild className="mt-7 w-full"><Link to="/auth">Sign in to choose Creator<ArrowRight /></Link></Button>
+              <Button asChild className="mt-7 w-full"><Link to="/auth" search={{ checkout: true }}>Sign in to choose Creator<ArrowRight /></Link></Button>
             ) : (
               <Button className="mt-7 w-full" onClick={() => void chooseCreator()} disabled={!ready || busy !== null || Boolean(subscription)} data-testid="choose-creator">
                 {busy === "creator" && <Loader2 className="animate-spin" />}

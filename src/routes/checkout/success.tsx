@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { CheckCircle2 } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
+import { useSubscription } from "@/hooks/useSubscription";
 
 export const Route = createFileRoute("/checkout/success")({
   head: () => ({
@@ -24,15 +25,17 @@ export const Route = createFileRoute("/checkout/success")({
 });
 
 function CheckoutSuccess() {
+  const { subscription } = useSubscription();
   return (
     <div className="min-h-screen bg-background bg-glow font-sans">
       <SiteHeader />
       <main className="mx-auto flex max-w-2xl flex-col items-center px-6 py-20 text-center">
         <CheckCircle2 className="h-12 w-12 text-primary" aria-hidden="true" />
         <h1 className="mt-6 font-display text-4xl font-bold">Thank you for your purchase</h1>
-        <p className="mt-4 max-w-lg leading-relaxed text-muted-foreground">
-          Your purchase was submitted. Your plan or credits may take a few moments to appear in
-          your account.
+        <p className="mt-4 max-w-lg leading-relaxed text-muted-foreground" data-testid="purchase-status">
+          {subscription
+            ? "Your Creator plan is active. Your 2,000 monthly credits are ready to use."
+            : "Your purchase was submitted. Creator may take a few moments to appear in your account."}
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Link
@@ -46,6 +49,12 @@ function CheckoutSuccess() {
             className="inline-flex items-center justify-center rounded-md border border-input bg-background px-5 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-accent"
           >
             View credits
+          </Link>
+          <Link
+            to="/pricing"
+            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-5 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+          >
+            Manage plan
           </Link>
         </div>
       </main>
