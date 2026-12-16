@@ -134,6 +134,13 @@
       "when": 1797202415072,
       "tag": "0018_repair_stripe_subscription_schema",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797429328852,
+      "tag": "0019_push_subscriptions",
+      "breakpoints": true
     }
   ]
 }

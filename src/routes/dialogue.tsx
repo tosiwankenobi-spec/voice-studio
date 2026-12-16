@@ -23,6 +23,7 @@ import type { ExportFormat } from "@/lib/mp3";
 import { saveClip } from "@/lib/library";
 import { taggedDownloadUrl } from "@/lib/ai-tag";
 import { download } from "@/lib/media-client";
+import { notifyVocalisCompletion } from "@/lib/push-client";
 
 export const Route = createFileRoute("/dialogue")({
   head: () => ({
@@ -131,6 +132,7 @@ function Dialogue() {
       );
       setMix(URL.createObjectURL(wav));
       toast.success("Your conversation is ready");
+      notifyVocalisCompletion("generation", "/dialogue");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Generation failed");
     } finally {

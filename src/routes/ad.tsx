@@ -38,6 +38,7 @@ import {
 } from "@/lib/ad.functions";
 import { EMPTY_PRODUCT, MAX_PRODUCT_IMAGES, priceLabel, type Product } from "@/lib/product";
 import { VOICES, generateSpeech, speakWithMyVoice } from "@/lib/studio.functions";
+import { notifyVocalisCompletion } from "@/lib/push-client";
 import { listVoices } from "@/lib/voices";
 import { streamImage } from "@/lib/stream-image";
 import { audioSeconds, exportVideo } from "@/lib/video-export";
@@ -345,6 +346,7 @@ function ProductAd() {
       });
       setResult({ url: URL.createObjectURL(blob), blob });
       toast.success("Your ad is ready");
+      notifyVocalisCompletion("export", "/ad");
     } catch (e) {
       if ((e as Error).name !== "AbortError") toast.error((e as Error).message);
     } finally {

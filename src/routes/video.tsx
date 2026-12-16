@@ -38,6 +38,7 @@ import { DUB_LANGUAGES } from "@/lib/dub";
 import { listVoices } from "@/lib/voices";
 import { useQuery } from "@tanstack/react-query";
 import { CostHint } from "@/components/CostHint";
+import { notifyVocalisCompletion } from "@/lib/push-client";
 import { SrtButton, useExportOptions } from "@/components/ExportOptions";
 import { planScenes } from "@/lib/media.functions";
 import { streamImage } from "@/lib/stream-image";
@@ -283,6 +284,7 @@ function VideoStudio() {
       download(url, `vocalis-video.${blob.type.includes("mp4") ? "mp4" : "webm"}`);
       setTimeout(() => URL.revokeObjectURL(url), 5000);
       toast.success("Your video downloaded.");
+      notifyVocalisCompletion("export", "/video");
       let savedToLibrary = false;
       if (saveToLibrary) {
         setAutoStep("Saving your finished video to My Library…");

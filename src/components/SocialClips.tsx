@@ -9,6 +9,7 @@ import { encodeWav, renderSegments, type Word } from "@/lib/audio";
 import { exportVideo, type RenderScene } from "@/lib/video-export";
 import { saveVideo } from "@/lib/library";
 import { download } from "@/lib/media-client";
+import { notifyVocalisCompletion } from "@/lib/push-client";
 
 export function SocialClips({ file, sourceUrl, words }: { file: File; sourceUrl: string; words: Word[] }) {
   const [clips, setClips] = useState<SocialClip[]>([]);
@@ -78,6 +79,7 @@ export function SocialClips({ file, sourceUrl, words }: { file: File; sourceUrl:
       const blob = await exportVideo([{ ...selected, audio: audioUrl, ...(image ? { image } : { video: sourceUrl, videoStart: clip.start }) }], () => {}, { ...exp.options, badge: clip.title, signal: abort.signal });
       setFinished({ id: clip.id, url: URL.createObjectURL(blob), blob });
       toast.success("Clip ready to review");
+      notifyVocalisCompletion("export", "/editor");
     } catch (e) { if (!(e instanceof DOMException && e.name === "AbortError")) toast.error(e instanceof Error ? e.message : "Couldn't export this clip."); }
     finally { if (audioUrl) URL.revokeObjectURL(audioUrl); setBusy(null); setStatus(""); }
   }

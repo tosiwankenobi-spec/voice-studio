@@ -25,6 +25,7 @@ import { download } from "@/lib/media-client";
 import { PronunciationHints } from "@/components/PronunciationHints";
 import { VoicePresets } from "@/components/VoicePresets";
 import { captionFile, type CharacterAlignment, type TimedWord } from "@/lib/captions";
+import { notifyVocalisCompletion } from "@/lib/push-client";
 
 export const Route = createFileRoute("/voice")({
   validateSearch: (s: Record<string, unknown>): { script?: string; idea?: string } => ({
@@ -208,6 +209,7 @@ function Studio() {
       const r = isElevenSelection(voice) ? await speakLibrary({ data: { text, voiceId: elevenIdOf(voice)! } }) : await speak({ data: { text, voice, style } });
       const url = `data:${r.mime};base64,${r.audio}`;
       setTakes((t) => [{ id: crypto.randomUUID(), url, voice: libraryName || voice, text, words: r.words, alignment: r.alignment }, ...t]);
+      notifyVocalisCompletion("generation", "/voice");
       if (user) {
         saveClip({ dataUrl: url, voice: libraryName || voice, text, scriptId, alignment: r.alignment })
           .then(() => toast.success("Clip saved to your library"))

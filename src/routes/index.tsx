@@ -11,6 +11,7 @@ import { StudioArtwork, type StudioArt } from "@/components/StudioArtwork";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { FirstProjects } from "@/components/FirstProjects";
+import { PushNotifications } from "@/components/PushNotifications";
 import { firstProjectSearch } from "@/lib/first-project";
 
 export const Route = createFileRoute("/")({
@@ -189,6 +190,7 @@ function HomePage() {
               <Link to="/brand" className="flex items-center gap-3 rounded-xl bg-surface p-3 transition-colors hover:bg-secondary"><Palette className="h-4 w-4 text-creative" /><span className="flex-1 text-xs font-semibold">Your brand kit</span><ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground" /></Link>
               <Link to="/voices" className="flex items-center gap-3 rounded-xl bg-surface p-3 transition-colors hover:bg-secondary"><Mic2 className="h-4 w-4 text-primary" /><span className="flex-1 text-xs font-semibold">Your saved voices</span><ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground" /></Link>
             </div>
+            <PushNotifications />
           </aside>
         </div>
       </main>
