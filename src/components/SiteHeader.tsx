@@ -145,16 +145,23 @@ export function SiteHeader() {
           ))}
         </div>
       </aside>
-      <header className="sticky top-0 z-40 border-b border-sidebar-border bg-sidebar/95 px-5 py-3 backdrop-blur-xl lg:hidden">
+      <header className="sticky top-0 z-40 border-b border-sidebar-border bg-sidebar/95 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-xl sm:px-5 lg:hidden">
         <div className="flex items-center justify-between gap-3"><Brand /><div className="flex shrink-0 items-center gap-1">{user && <CreditChip />}<InstallVocalis compact />{ready && (user ? <button onClick={signOut} aria-label="Sign out" className="rounded-lg p-2 text-muted-foreground"><LogOut className="h-4 w-4" /></button> : <Link to="/auth" search={authSearch} className="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground">Sign in</Link>)}</div></div>
         <nav className="no-scrollbar -mx-2 mt-3 flex max-w-full gap-1 overflow-x-auto whitespace-nowrap px-2" aria-label="Main navigation">
           {[...CREATE, ...LIBRARY].map(({ to, label, ...rest }) => (
-            <Link key={to} to={to} search={"search" in rest ? rest.search : true} className="rounded-lg px-3 py-2 text-[11px] font-semibold text-muted-foreground" activeProps={{ className: "rounded-lg bg-primary/10 px-3 py-2 text-[11px] font-semibold text-primary" }}>
+            <Link key={to} to={to} search={"search" in rest ? rest.search : true} className="flex min-h-11 items-center rounded-lg px-3 py-2 text-xs font-semibold text-muted-foreground" activeProps={{ className: "flex min-h-11 items-center rounded-lg bg-primary/10 px-3 py-2 text-xs font-semibold text-primary" }}>
               {label}
             </Link>
           ))}
         </nav>
       </header>
+      <nav className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 grid grid-cols-5 rounded-2xl border border-sidebar-border bg-sidebar/95 p-1 shadow-panel backdrop-blur-xl lg:hidden" aria-label="Mobile app navigation">
+        {[{ to: "/", label: "Projects", icon: Home }, { to: "/voice", label: "Voice", icon: AudioLines }, { to: "/dialogue", label: "Dialogue", icon: Users }, { to: "/library", label: "Library", icon: Library }, { to: "/pricing", label: "Pricing", icon: Coins }].map(({ to, label, icon: Icon }) => (
+          <Link key={to} to={to} className="flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[10px] font-semibold text-muted-foreground" activeProps={{ className: "flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl bg-primary/10 px-1 text-[10px] font-semibold text-primary" }} activeOptions={{ exact: to === "/" }}>
+            <Icon className="h-5 w-5" strokeWidth={1.9} /><span className="max-w-full truncate">{label}</span>
+          </Link>
+        ))}
+      </nav>
       <div className="lg:hidden"><UsageWarning /></div>
     </>
   );

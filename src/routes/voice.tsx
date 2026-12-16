@@ -234,7 +234,7 @@ function Studio() {
   return (
     <div className="min-h-screen bg-background font-sans">
       <SiteHeader />
-      <main className="mx-auto max-w-[1500px] px-5 pb-20 pt-7 sm:px-7 lg:px-9">
+      <main className="mx-auto max-w-[1500px] px-4 pb-20 pt-7 sm:px-5 sm:px-7 lg:px-9">
         <header className="flex flex-wrap items-center justify-between gap-5">
           <div className="min-w-0">
             <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground"><span>Vocalis Voice</span><span className="h-1 w-1 rounded-full bg-border" /><span className="normal-case tracking-normal">{savedLabel}</span></div>

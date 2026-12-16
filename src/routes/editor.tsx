@@ -312,7 +312,7 @@ function Editor() {
   return (
     <div className="min-h-screen bg-background font-sans">
       <SiteHeader />
-      <main className="mx-auto max-w-[1500px] px-6 pb-16 pt-6 lg:px-8">
+      <main className="mx-auto max-w-[1500px] px-4 pb-16 pt-6 sm:px-6 lg:px-8">
         <header className="border-b pb-6">
           <p className="text-sm text-muted-foreground">Recording Editor · transcript-driven editing</p>
           <h1 className="mt-1 font-display text-3xl font-bold md:text-4xl">

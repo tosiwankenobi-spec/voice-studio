@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#07090F" />
+    <title>Vocalis is offline</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        background: #07090f;
+        color: #f4f7ff;
+        font-family: system-ui, sans-serif;
+        padding: 24px;
+        box-sizing: border-box;
+      }
+      main {
+        max-width: 420px;
+        text-align: center;
+      }
+      img {
+        width: 88px;
+        height: 88px;
+        border-radius: 24px;
+      }
+      h1 {
+        font-size: 32px;
+        margin: 24px 0 10px;
+      }
+      p {
+        color: #a9b4c8;
+        line-height: 1.6;
+      }
+      button {
+        margin-top: 20px;
+        border: 0;
+        border-radius: 14px;
+        background: #38d6f5;
+        color: #06202a;
+        padding: 14px 22px;
+        font-weight: 800;
+        font-size: 16px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/icon-192.png" alt="" />
+      <h1>You’re offline</h1>
+      <p>
+        Vocalis needs a connection for saved projects, AI creation and exports. Downloaded audio on
+        this device still plays from your files app.
+      </p>
+      <button onclick="location.reload()">Try again</button>
+    </main>
+  </body>
+</html>

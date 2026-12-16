@@ -75,7 +75,7 @@ export function InstallVocalis({ compact = false }: { compact?: boolean }) {
         <ol className="space-y-4">
           {steps.map((step, index) => <li key={step} className="flex items-start gap-3 text-sm leading-6"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 font-mono text-xs text-primary">{index + 1}</span><span>{step}</span></li>)}
         </ol>
-        <p className="border-t pt-4 text-xs leading-5 text-muted-foreground">Use the published website, not the editor preview. An internet connection is required for AI creation and saved work. This is a website app, not an App Store or Google Play release.</p>
+        <p className="border-t pt-4 text-xs leading-5 text-muted-foreground">Use the published website, not the editor preview. Saved projects, AI creation and exports need a connection; downloaded audio still plays offline. This is a website app, not an App Store or Google Play release.</p>
       </DialogContent>
     </Dialog>
   );

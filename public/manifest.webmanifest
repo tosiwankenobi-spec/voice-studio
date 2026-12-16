@@ -1,1 +1,85 @@
-{"name":"Vocalis","short_name":"Vocalis","description":"Your creative voice, audio and video studio","id":"/","scope":"/","start_url":"/","display":"standalone","background_color":"#07090F","theme_color":"#07090F","icons":[{"src":"/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},{"src":"/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"}],"shortcuts":[{"name":"Vocalis Voice","url":"/voice"},{"name":"Recording Editor","url":"/editor"},{"name":"Video Studio","url":"/video"}]}
+{
+  "name": "Vocalis Studio",
+  "short_name": "Vocalis",
+  "description": "Create voices, dialogue, audio and video in your Vocalis studio",
+  "id": "/",
+  "scope": "/",
+  "start_url": "/?source=pwa",
+  "display": "standalone",
+  "background_color": "#07090F",
+  "theme_color": "#07090F",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Projects",
+      "short_name": "Projects",
+      "description": "Open recent Vocalis work",
+      "url": "/",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Voice",
+      "short_name": "Voice",
+      "description": "Create a voice performance",
+      "url": "/voice",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Multi-voice",
+      "short_name": "Dialogue",
+      "description": "Create a multi-voice conversation",
+      "url": "/dialogue",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "My Library",
+      "short_name": "Library",
+      "description": "Open saved scripts, audio and media",
+      "url": "/library",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ],
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "any",
+  "categories": [
+    "productivity",
+    "music",
+    "entertainment"
+  ]
+}

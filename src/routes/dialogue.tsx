@@ -166,7 +166,7 @@ function Dialogue() {
   return (
     <div className="min-h-screen bg-background bg-glow font-sans">
       <SiteHeader />
-      <main className="mx-auto grid max-w-6xl gap-6 px-6 pb-16 lg:grid-cols-[1fr_340px]">
+      <main className="mx-auto grid max-w-6xl gap-6 px-4 pb-16 sm:px-6 lg:grid-cols-[1fr_340px]">
         <section className="rounded-2xl border bg-card p-6">
           <h1 className="font-display text-4xl font-bold">
             Many voices, <span className="text-primary">one script.</span>
@@ -238,7 +238,7 @@ function Dialogue() {
                   ))}
                 </select>
                 {clips[keyOf(i)] && (
-                  <audio src={clips[keyOf(i)]} controls className="h-7 w-36 shrink-0" />
+                  <audio src={clips[keyOf(i)]} controls className="h-10 w-full min-w-0 sm:h-7 sm:w-36 sm:shrink-0" />
                 )}
                 <Button
                   size="icon"
@@ -347,7 +347,7 @@ function Dialogue() {
             <div className="rounded-2xl border bg-card p-6">
               <h2 className="font-display text-lg font-bold">Conversation</h2>
               <audio src={mix} controls className="mt-3 w-full" />
-              <div className="mt-3 flex gap-2">
+              <div className="mt-3 flex flex-wrap gap-2">
                 <Button
                   size="sm"
                   onClick={async () =>

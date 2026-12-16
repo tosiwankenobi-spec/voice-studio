@@ -31,7 +31,7 @@
 - Copying a voice requires spoken consent (`consent_audio` + `consent_name`, checked by `consentMatches`); don't add a clone path that skips it.
 - Video exports go through `exportVideo` in `src/lib/video-export.ts` (formats, captions, brand kit, AI label); reuse `useExportOptions` for the UI.
 - Shared studio navigation lives in SiteHeader and studio artwork in StudioArtwork; global semantic tokens and fonts keep the creative workspace consistent across tools.
-- Phone home-screen support is manifest-only with InstallVocalis handling browser prompts and platform guidance; do not cache authenticated pages or add service workers without an explicit offline requirement.
+- Phone home-screen support uses InstallVocalis plus the privacy-scoped `public/sw.js`: cache only the offline shell and same-origin static assets, never navigations/auth/API/checkout/private projects/signed media/cross-origin responses. Push needs new infrastructure/secrets and is not enabled.
 - File delivery refreshes signed URLs and shares file bytes, never private links; fall back to download.
 - Voice presets: private browser-written rows; applying changes only performance settings.
 - Video drafts store private paths, refresh signed URLs on open, and autosave with revision checks.

@@ -86,7 +86,7 @@ function PricingPage() {
   return (
     <div className="min-h-screen bg-background bg-glow font-sans">
       <SiteHeader />
-      <main className="mx-auto max-w-5xl px-5 pb-20 pt-10 sm:px-7 lg:px-10">
+      <main className="mx-auto max-w-5xl px-4 pb-20 pt-10 sm:px-5 sm:px-7 lg:px-10">
         <header className="mx-auto max-w-3xl text-center">
           <p className="flex items-center justify-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-primary"><Sparkles className="h-3.5 w-3.5" />Simple plans, clear limits</p>
           <h1 className="mt-5 font-display text-4xl font-semibold tracking-[-0.05em] sm:text-6xl">Create at your own pace.</h1>

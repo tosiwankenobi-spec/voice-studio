@@ -106,7 +106,7 @@ function HomePage() {
   return (
     <div className="min-h-screen bg-background font-sans">
       <SiteHeader />
-      <main className="mx-auto max-w-[1480px] px-5 pb-20 pt-7 sm:px-7 lg:px-10 lg:pt-9">
+      <main className="mx-auto max-w-[1480px] px-4 pb-20 pt-7 sm:px-5 sm:px-7 lg:px-10 lg:pt-9">
         <header className="flex flex-wrap items-center justify-between gap-5">
           <div>
             <p className="flex items-center gap-2 text-[11px] font-medium text-muted-foreground"><span className="h-1.5 w-1.5 rounded-full bg-primary" />{today.date || "Your creative workspace"}</p>
