@@ -44,3 +44,5 @@
 - Client review: public functions verify an active secret link before a scoped admin read/insert; reviewers get no table access.
 - Trial: server-only account_plans; recordAIUsage applies pure trialBlock; no row = trial.
 - Payments: Stripe Creator CA$39/month; inline checkout and `/api/public/stripe-webhook` update plans. Secrets stay server-only; Paddle removed. Read plans with `loadSubscriptions`; migration 0018 repairs schema drift.
+
+- Search identity is **Vocalis by Verolane — AI Voice Studio** at canonical `https://vocalis.verolane.ca/`; SEO constants/helpers live in `src/lib/seo.ts`, public routes use canonical/OG/Twitter metadata, and auth/library/account/review/checkout routes stay noindex plus robots-disallowed. Keep the PWA short name `Vocalis`.

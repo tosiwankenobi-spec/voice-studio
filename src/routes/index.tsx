@@ -13,19 +13,11 @@ import { useAuth } from "@/hooks/useAuth";
 import { FirstProjects } from "@/components/FirstProjects";
 import { PushNotifications } from "@/components/PushNotifications";
 import { firstProjectSearch } from "@/lib/first-project";
+import { publicSeoHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/")({
   validateSearch: firstProjectSearch,
-  head: () => ({
-    meta: [
-      { title: "Creative Workspace — Vocalis" },
-      { name: "description", content: "Create polished voiceovers, recordings and narrated videos from one professional creative workspace." },
-      { property: "og:title", content: "Creative Workspace — Vocalis" },
-      { property: "og:description", content: "Turn one idea into polished voice, audio and video." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: () => publicSeoHead({ structuredData: true }),
   component: HomePage,
 });
 

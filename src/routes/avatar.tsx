@@ -1,4 +1,5 @@
 import { CostHint } from "@/components/CostHint";
+import { publicSeoHead } from "@/lib/seo";
 import { estimateSpeechSeconds } from "@/lib/costs";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -45,23 +46,7 @@ import {
 import { mouthShapeAt, visemeFrameAt, visemeTimeline, VISEME_SHAPES } from "@/lib/viseme";
 import { supabase } from "@/integrations/supabase/client";
 export const Route = createFileRoute("/avatar")({
-  head: () => ({
-    meta: [
-      { title: "Talking Face Studio — Vocalis" },
-      {
-        name: "description",
-        content:
-          "Design a talking face with custom expressions, natural blinking, timed gestures and phoneme-matched lip-sync.",
-      },
-      { property: "og:title", content: "Talking Face Studio — Vocalis" },
-      {
-        property: "og:description",
-        content: "Create speech-timed videos with an editable animated face, expressions and timed head gestures.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: () => publicSeoHead({ title: "Talking Avatar Studio — Vocalis by Verolane", description: "Design a talking face and sync narration in Vocalis by Verolane.", path: "/avatar" }),
   component: Avatar,
 });
 function Avatar() {

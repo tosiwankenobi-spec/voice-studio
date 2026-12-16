@@ -45,14 +45,14 @@ const LIBRARY = [
 
 function Brand() {
   return (
-    <Link to="/" className="group flex items-center gap-3" aria-label="Vocalis home">
+    <Link to="/" className="group flex items-center gap-3" aria-label="Vocalis by Verolane home">
       <span className="relative flex h-10 w-10 items-center justify-center rounded-[14px] bg-primary text-primary-foreground shadow-glow transition-transform group-hover:-rotate-3">
         <AudioLines className="h-5 w-5" strokeWidth={2.4} />
         <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-sidebar bg-accent" />
       </span>
       <span>
         <span className="block font-display text-[23px] font-bold leading-none tracking-[-0.04em]">Vocalis</span>
-        <span className="mt-1 block text-[9px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">Creative studio</span>
+        <span className="mt-1 block text-[9px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">by Verolane · AI voice studio</span>
       </span>
     </Link>
   );

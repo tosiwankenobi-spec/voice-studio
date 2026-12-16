@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { privateSeoHead } from "@/lib/seo";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import "@lovable.dev/cloud-auth-js/styles.css";
@@ -19,16 +20,7 @@ export const Route = createFileRoute("/auth")({
       ? { checkout: true as const }
       : {}),
   }),
-  head: () => ({
-    meta: [
-      { title: "Sign in — Vocalis" },
-      { name: "description", content: "Sign in to save your scripts and voice clips." },
-      { property: "og:title", content: "Sign in — Vocalis" },
-      { property: "og:description", content: "Sign in to save your scripts and voice clips." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
-  }),
+  head: () => privateSeoHead("Sign in — Vocalis by Verolane", "Sign in to Vocalis by Verolane to save scripts and voice clips."),
   component: AuthPage,
 });
 

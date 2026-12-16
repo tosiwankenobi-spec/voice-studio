@@ -1,23 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { publicSeoHead } from "@/lib/seo";
 import { SiteHeader } from "@/components/SiteHeader";
 
 export const Route = createFileRoute("/responsible-use")({
-  head: () => ({
-    meta: [
-      { title: "Responsible Use — Vocalis" },
-      {
-        name: "description",
-        content: "How Vocalis handles voice copying, consent and AI disclosure.",
-      },
-      { property: "og:title", content: "Responsible Use — Vocalis" },
-      {
-        property: "og:description",
-        content: "How Vocalis handles voice copying, consent and AI disclosure.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
-  }),
+  head: () => publicSeoHead({ title: "Responsible Use — Vocalis by Verolane", description: "How Vocalis by Verolane handles voice copying, consent and AI disclosure.", path: "/responsible-use" }),
   component: ResponsibleUse,
 });
 

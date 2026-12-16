@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { privateSeoHead } from "@/lib/seo";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -14,22 +15,7 @@ import { createVoice, listVoices, renameVoice } from "@/lib/voices";
 import { deleteMyVoice } from "@/lib/media.functions";
 
 export const Route = createFileRoute("/_authenticated/voices")({
-  head: () => ({
-    meta: [
-      { title: "My Voices — Vocalis" },
-      {
-        name: "description",
-        content: "Name, preview and manage the voices you've copied from your recordings.",
-      },
-      { property: "og:title", content: "My Voices — Vocalis" },
-      {
-        property: "og:description",
-        content: "Name, preview and manage the voices you've copied from your recordings.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
-  }),
+  head: () => privateSeoHead("My Voices — Vocalis by Verolane", "Your private Vocalis by Verolane voices."),
   component: Voices,
 });
 

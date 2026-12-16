@@ -6,12 +6,12 @@ import { useSubscription } from "@/hooks/useSubscription";
 export const Route = createFileRoute("/checkout/success")({
   head: () => ({
     meta: [
-      { title: "Purchase Confirmed — Vocalis" },
+      { title: "Purchase Confirmed — Vocalis by Verolane" },
       {
         name: "description",
         content: "Your Vocalis purchase was submitted and your account is being updated.",
       },
-      { property: "og:title", content: "Purchase Confirmed — Vocalis" },
+      { property: "og:title", content: "Purchase Confirmed — Vocalis by Verolane" },
       {
         property: "og:description",
         content: "Your Vocalis purchase was submitted and your account is being updated.",

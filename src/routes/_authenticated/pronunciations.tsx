@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { privateSeoHead } from "@/lib/seo";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -22,22 +23,7 @@ export const Route = createFileRoute("/_authenticated/pronunciations")({
   validateSearch: (s: Record<string, unknown>) => ({
     term: typeof s["term"] === "string" ? s["term"] : "",
   }),
-  head: () => ({
-    meta: [
-      { title: "Pronunciations — Vocalis" },
-      {
-        name: "description",
-        content: "Save personal pronunciation spellings and hear them in your chosen voice.",
-      },
-      { property: "og:title", content: "Pronunciations — Vocalis" },
-      {
-        property: "og:description",
-        content: "Your personal pronunciation dictionary for every Vocalis voiceover.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
-  }),
+  head: () => privateSeoHead("Pronunciations — Vocalis by Verolane", "Your private Vocalis by Verolane pronunciations."),
   component: Pronunciations,
 });
 function Pronunciations() {

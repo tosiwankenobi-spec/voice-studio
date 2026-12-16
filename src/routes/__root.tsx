@@ -15,6 +15,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { PwaRuntime } from "@/components/PwaRuntime";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { VOCALIS_BRAND, VOCALIS_DESCRIPTION, VOCALIS_OG_IMAGE, VOCALIS_TITLE } from "@/lib/seo";
 
 function NotFoundComponent() {
   return (
@@ -85,6 +86,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-title", content: "Vocalis" },
+      { title: VOCALIS_TITLE },
+      { name: "description", content: VOCALIS_DESCRIPTION },
+      { name: "application-name", content: VOCALIS_BRAND },
+      { name: "author", content: "Verolane Digital Solutions" },
+      { property: "og:title", content: VOCALIS_TITLE },
+      { property: "og:description", content: VOCALIS_DESCRIPTION },
+      { property: "og:type", content: "website" },
+      { property: "og:site_name", content: VOCALIS_BRAND },
+      { property: "og:locale", content: "en_CA" },
+      { property: "og:image", content: VOCALIS_OG_IMAGE },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: VOCALIS_TITLE },
+      { name: "twitter:description", content: VOCALIS_DESCRIPTION },
+      { name: "twitter:image", content: VOCALIS_OG_IMAGE },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
     ],
     links: [

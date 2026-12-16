@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { privateSeoHead } from "@/lib/seo";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -18,24 +19,7 @@ import {
 } from "@/lib/brand";
 
 export const Route = createFileRoute("/_authenticated/brand")({
-  head: () => ({
-    meta: [
-      { title: "Brand Kit — Vocalis" },
-      {
-        name: "description",
-        content:
-          "Your logo, colours, font and intro/outro cards, applied to every video you export.",
-      },
-      { property: "og:title", content: "Brand Kit — Vocalis" },
-      {
-        property: "og:description",
-        content:
-          "Your logo, colours, font and intro/outro cards, applied to every video you export.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
-  }),
+  head: () => privateSeoHead("Brand Kit — Vocalis by Verolane", "Your private Vocalis by Verolane brand kit."),
   component: Brand,
 });
 

@@ -1,4 +1,5 @@
 import { speechUnits } from "@/lib/costs";
+import { publicSeoHead } from "@/lib/seo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
@@ -32,22 +33,7 @@ export const Route = createFileRoute("/voice")({
     ...(typeof s["script"] === "string" ? { script: s["script"] as string } : {}),
     ...(typeof s["idea"] === "string" ? { idea: s["idea"] as string } : {}),
   }),
-  head: () => ({
-    meta: [
-      { title: "Voice — Vocalis" },
-      {
-        name: "description",
-        content: "Write with Claude, then turn scripts into natural AI voiceovers in seconds.",
-      },
-      { property: "og:title", content: "Voice — Vocalis" },
-      {
-        property: "og:description",
-        content: "Write with Claude, then turn scripts into natural AI voiceovers.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: () => publicSeoHead({ title: "AI Voiceovers — Vocalis by Verolane", description: "Create and direct natural AI voiceovers in Vocalis by Verolane, one line at a time.", path: "/voice" }),
   component: Studio,
 });
 

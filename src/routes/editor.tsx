@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { publicSeoHead } from "@/lib/seo";
 import { useServerFn } from "@tanstack/react-start";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
@@ -43,23 +44,7 @@ import {
 } from "@/lib/studio.functions";
 
 export const Route = createFileRoute("/editor")({
-  head: () => ({
-    meta: [
-      { title: "Recording Editor — Vocalis" },
-      {
-        name: "description",
-        content:
-          "Upload a recording, edit the transcript like a document, and re-speak it with AI.",
-      },
-      { property: "og:title", content: "Recording Editor — Vocalis" },
-      {
-        property: "og:description",
-        content: "Edit audio by editing text, then re-speak it with AI voices.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: () => publicSeoHead({ title: "Recording Editor — Vocalis by Verolane", description: "Edit recordings like text, clean the sound and patch words in Vocalis by Verolane.", path: "/editor" }),
   component: Editor,
 });
 

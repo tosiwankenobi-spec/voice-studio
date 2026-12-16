@@ -1,7 +1,7 @@
 {
-  "name": "Vocalis Studio",
+  "name": "Vocalis by Verolane",
   "short_name": "Vocalis",
-  "description": "Create voices, dialogue, audio and video in your Vocalis studio",
+  "description": "Vocalis by Verolane is an AI voice studio for voiceovers, dialogue, captions and narrated video.",
   "id": "/",
   "scope": "/",
   "start_url": "/?source=pwa",
@@ -81,5 +81,7 @@
     "productivity",
     "music",
     "entertainment"
-  ]
+  ],
+  "lang": "en-CA",
+  "dir": "ltr"
 }

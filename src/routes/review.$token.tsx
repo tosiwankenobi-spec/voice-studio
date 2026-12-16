@@ -13,10 +13,10 @@ import { clampMoment, formatTimestamp, reviewTokenSchema } from "@/lib/review";
 export const Route = createFileRoute("/review/$token")({
   head: () => ({
     meta: [
-      { title: "Client review — Vocalis" },
+      { title: "Client review — Vocalis by Verolane" },
       { name: "description", content: "Watch a private video and leave comments at exact moments." },
       { name: "robots", content: "noindex, nofollow" },
-      { property: "og:title", content: "Client review — Vocalis" },
+      { property: "og:title", content: "Client review — Vocalis by Verolane" },
       { property: "og:description", content: "Watch a private video and leave comments at exact moments." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

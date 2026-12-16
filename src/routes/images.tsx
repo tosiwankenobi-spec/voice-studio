@@ -1,4 +1,5 @@
 import { CostHint } from "@/components/CostHint";
+import { publicSeoHead } from "@/lib/seo";
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -13,22 +14,7 @@ import { VideoJobFailedError } from "@/lib/video-job";
 import { animate, download, saveImage } from "@/lib/media-client";
 
 export const Route = createFileRoute("/images")({
-  head: () => ({
-    meta: [
-      { title: "Image Studio — Vocalis" },
-      {
-        name: "description",
-        content: "Create AI images from a description and bring them to life as video.",
-      },
-      { property: "og:title", content: "Image Studio — Vocalis" },
-      {
-        property: "og:description",
-        content: "Create AI images from a description and bring them to life as video.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
-  }),
+  head: () => publicSeoHead({ title: "Image Studio — Vocalis by Verolane", description: "Create AI images and bring them to life as video in Vocalis by Verolane.", path: "/images" }),
   component: ImageStudio,
 });
 

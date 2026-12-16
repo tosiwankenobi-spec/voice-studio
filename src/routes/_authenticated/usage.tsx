@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { privateSeoHead } from "@/lib/seo";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Loader2 } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -15,16 +16,7 @@ import type { UsageKind } from "@/lib/usage";
 import { PLAN_CATALOG } from "@/lib/plans";
 
 export const Route = createFileRoute("/_authenticated/usage")({
-  head: () => ({
-    meta: [
-      { title: "Usage — Vocalis" },
-      { name: "description", content: "See this month's credits by tool and by day." },
-      { property: "og:title", content: "Usage — Vocalis" },
-      { property: "og:description", content: "See this month's credits by tool and by day." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
-  }),
+  head: () => privateSeoHead("Usage — Vocalis by Verolane", "Your private Vocalis by Verolane usage."),
   component: Usage,
 });
 

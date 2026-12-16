@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { publicSeoHead } from "@/lib/seo";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -50,23 +51,7 @@ import { useFirstProject } from "@/hooks/useFirstProject";
 import { FirstProjectGuide } from "@/components/FirstProjectGuide";
 
 export const Route = createFileRoute("/ad")({
-  head: () => ({
-    meta: [
-      { title: "Product Ad — Vocalis" },
-      {
-        name: "description",
-        content:
-          "Paste a Shopify or Etsy product link and get a narrated, captioned vertical video ad.",
-      },
-      { property: "og:title", content: "Product Ad — Vocalis" },
-      {
-        property: "og:description",
-        content: "Turn a product link into a short narrated video ad.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: () => publicSeoHead({ title: "Product Ad Studio — Vocalis by Verolane", description: "Transform a product page into a captioned vertical video ad with Vocalis by Verolane.", path: "/ad" }),
   component: ProductAd,
 });
 

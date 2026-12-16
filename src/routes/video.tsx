@@ -1,4 +1,5 @@
 import { speechUnits } from "@/lib/costs";
+import { publicSeoHead } from "@/lib/seo";
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -56,24 +57,7 @@ import { FirstProjectGuide } from "@/components/FirstProjectGuide";
 
 export const Route = createFileRoute("/video")({
   validateSearch: draftSearch,
-  head: () => ({
-    meta: [
-      { title: "Video Studio — Vocalis" },
-      {
-        name: "description",
-        content:
-          "Turn any script into a narrated video with AI images and animated scenes — any length.",
-      },
-      { property: "og:title", content: "Video Studio — Vocalis" },
-      {
-        property: "og:description",
-        content:
-          "Turn any script into a narrated video with AI images and animated scenes — any length.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
-  }),
+  head: () => publicSeoHead({ title: "Narrated Video Studio — Vocalis by Verolane", description: "Turn a script into a polished narrated video with Vocalis by Verolane.", path: "/video" }),
   component: VideoStudio,
 });
 

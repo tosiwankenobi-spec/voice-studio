@@ -11,18 +11,16 @@ import { useSubscription } from "@/hooks/useSubscription";
 import { cancelSubscription, createCustomerPortal, createStripeCheckout } from "@/lib/payments.functions";
 import { formatPlanPrice, PLAN_CATALOG } from "@/lib/plans";
 import { ELEVENLABS_MONTHLY_CHAR_CAPS, TRIAL_CREDITS } from "@/lib/costs";
+import { publicSeoHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/pricing")({
-  head: () => ({
-    meta: [
-      { title: "Plans & Pricing — Vocalis" },
-      { name: "description", content: "Start with a free trial, then Vocalis Creator at CA$39 per month. Cancel anytime." },
-      { property: "og:title", content: "Plans & Pricing — Vocalis" },
-      { property: "og:description", content: "AI voice, dialogue, captions and narrated video in one studio." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
-  }),
+  head: () =>
+    publicSeoHead({
+      title: "Pricing — Vocalis by Verolane AI Voice Studio",
+      description:
+        "Start Vocalis by Verolane with a free trial, then Creator at CA$39 per month for AI voice, dialogue, captions and narrated video. Cancel anytime.",
+      path: "/pricing",
+    }),
   component: PricingPage,
 });
 

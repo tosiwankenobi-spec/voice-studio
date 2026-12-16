@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { privateSeoHead } from "@/lib/seo";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -13,16 +14,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/library")({
-  head: () => ({
-    meta: [
-      { title: "My Library — Vocalis" },
-      { name: "description", content: "Find your saved scripts, voice clips, images and videos. Share finished files from your Vocalis workspace." },
-      { property: "og:title", content: "My Library — Vocalis" },
-      { property: "og:description", content: "Find, preview, download and share your finished Vocalis work on web and phone." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
-  }),
+  head: () => privateSeoHead("My Library — Vocalis by Verolane", "Your private Vocalis by Verolane library."),
   component: Library,
 });
 

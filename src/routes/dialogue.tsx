@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { publicSeoHead } from "@/lib/seo";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
@@ -26,20 +27,7 @@ import { download } from "@/lib/media-client";
 import { notifyVocalisCompletion } from "@/lib/push-client";
 
 export const Route = createFileRoute("/dialogue")({
-  head: () => ({
-    meta: [
-      { title: "Multi-voice — Vocalis" },
-      {
-        name: "description",
-        content:
-          "Write a dialogue or podcast script with several speakers and give each one a voice.",
-      },
-      { property: "og:title", content: "Multi-voice — Vocalis" },
-      { property: "og:description", content: "Give every speaker in your script their own voice." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
-  }),
+  head: () => publicSeoHead({ title: "Multi-Voice Dialogue — Vocalis by Verolane", description: "Give every speaker a distinct AI voice for podcasts and dialogue in Vocalis by Verolane.", path: "/dialogue" }),
   component: Dialogue,
 });
 
