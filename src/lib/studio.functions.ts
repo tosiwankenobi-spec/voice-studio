@@ -20,7 +20,7 @@ import {
   MAX_LONG_FORM_CHARS,
   MAX_TTS_REQUEST_CHARS,
 } from "@/lib/long-form";
-import { normalizeElevenVoices, type LibraryVoice } from "@/lib/voice-library";
+import { normalizeElevenVoices, remapElevenVoiceId, type LibraryVoice } from "@/lib/voice-library";
 import { alignmentToWords, normalizeAlignment, type CharacterAlignment } from "@/lib/captions";
 
 function toBase64(buf: Uint8Array) {
@@ -562,7 +562,8 @@ const elevenInput = (d: { text: string; voiceId: string; delivery?: Partial<Deli
   if (!text) throw new Error("Write something first.");
   if (text.length > MAX_LONG_FORM_CHARS) throw new Error(`Keep scripts under ${MAX_LONG_FORM_CHARS.toLocaleString()} characters.`);
   if (!/^[A-Za-z0-9]{10,40}$/.test(String(d.voiceId))) throw new Error("Invalid voice.");
-  return { text, voiceId: d.voiceId, delivery: d.delivery ? deliverySettings(d.delivery) : null,
+  // Saved presets may still carry an expiring Default voice ID; remap server-side too.
+  return { text, voiceId: remapElevenVoiceId(d.voiceId), delivery: d.delivery ? deliverySettings(d.delivery) : null,
     speed: d.speed === undefined ? null : Math.min(1.2, Math.max(0.7, Number(d.speed) || 1)), preview: d.preview === true };
 };
 

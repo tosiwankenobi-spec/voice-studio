@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  EXPIRING_ELEVEN_VOICE_REPLACEMENTS,
   elevenIdOf,
   elevenSelection,
   filterVoices,
   normalizeElevenVoices,
+  remapElevenVoiceId,
   voiceFacets,
 } from "./voice-library";
 
@@ -31,5 +33,44 @@ describe("voice library", () => {
   it("selection encoding", () => {
     expect(elevenIdOf(elevenSelection("abc1234567"))).toBe("abc1234567");
     expect(elevenIdOf("Kore")).toBeNull();
+  });
+  it("remaps all 19 expiring Default voices to replacements", () => {
+    const entries = Object.entries(EXPIRING_ELEVEN_VOICE_REPLACEMENTS);
+    expect(entries).toHaveLength(19);
+    for (const [oldId, newId] of entries) {
+      expect(remapElevenVoiceId(oldId)).toBe(newId);
+      expect(elevenIdOf(`eleven:${oldId}`)).toBe(newId);
+      expect(elevenSelection(oldId)).toBe(`eleven:${newId}`);
+      expect(newId).not.toBe(oldId);
+    }
+    // Daniel's expiring ID ends F9, not F3.
+    expect(remapElevenVoiceId("onwK4e9ZLuTAKqWW03F9")).toBe("fnYMz3F5gMEDGMWcH1ex");
+    expect(remapElevenVoiceId("abc1234567")).toBe("abc1234567");
+  });
+  it("normalize remaps expiring voices and dedupes against replacements", () => {
+    const onlyOld = normalizeElevenVoices({
+      voices: [{ voice_id: "nPczCjzI2devNBz1zQrb", name: "Brian", category: "premade", labels: {} }],
+    });
+    expect(onlyOld).toHaveLength(1);
+    expect(onlyOld[0]!.id).toBe("8dEUmyPMdDdK91vboYih");
+
+    const both = normalizeElevenVoices({
+      voices: [
+        { voice_id: "nPczCjzI2devNBz1zQrb", name: "Brian", category: "premade", preview_url: "https://x.test/brian.mp3", labels: {} },
+        { voice_id: "8dEUmyPMdDdK91vboYih", name: "Sawyer", category: "premade", preview_url: "https://x.test/sawyer.mp3", labels: {} },
+      ],
+    });
+    expect(both).toHaveLength(1);
+    expect(both[0]!.name).toBe("Sawyer");
+    expect(both[0]!.previewUrl).toContain("sawyer");
+
+    const reversed = normalizeElevenVoices({
+      voices: [
+        { voice_id: "8dEUmyPMdDdK91vboYih", name: "Sawyer", category: "premade", labels: {} },
+        { voice_id: "nPczCjzI2devNBz1zQrb", name: "Brian", category: "premade", labels: {} },
+      ],
+    });
+    expect(reversed).toHaveLength(1);
+    expect(reversed[0]!.name).toBe("Sawyer");
   });
 });
