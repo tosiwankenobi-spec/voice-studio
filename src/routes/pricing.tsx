@@ -18,7 +18,7 @@ export const Route = createFileRoute("/pricing")({
     publicSeoHead({
       title: "Pricing — Vocalis by Verolane AI Voice Studio",
       description:
-        "Start Vocalis by Verolane with a free trial, then Creator at CA$39 per month for AI voice, dialogue, captions and narrated video. Cancel anytime.",
+        "Start Vocalis by Verolane with a free trial, then Creator at CA$39/month + tax for AI voice, dialogue, captions and narrated video. Cancel anytime.",
       path: "/pricing",
     }),
   component: PricingPage,
@@ -126,7 +126,7 @@ function PricingPage() {
             <span className="absolute right-5 top-5 rounded-full bg-primary/10 px-3 py-1 font-mono text-[9px] uppercase tracking-wider text-primary">Full studio</span>
             <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Creator</p>
             <h2 className="mt-3 max-w-[75%] font-display text-3xl font-semibold">{creator.description}</h2>
-            <p className="mt-5 font-display text-4xl font-semibold">{formatPlanPrice("creator")}<span className="ml-1 text-sm font-normal text-muted-foreground">/ month</span></p>
+            <p className="mt-5 font-display text-4xl font-semibold">{formatPlanPrice("creator")}<span className="ml-1 text-sm font-normal text-muted-foreground">/month + tax</span></p>
             <p className="mt-2 text-sm font-semibold text-primary">{creator.monthlyCredits.toLocaleString()} credits every month · {ELEVENLABS_MONTHLY_CHAR_CAPS.full.toLocaleString()} premium-voice characters</p>
             <ul className="mt-6 flex-1 space-y-3 text-sm text-muted-foreground">
               {CREATOR_FEATURES.map((feature) => <li key={feature} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />{feature}</li>)}
