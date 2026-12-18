@@ -16,6 +16,10 @@ export function stripeCheckoutParams(input: {
     "line_items[0][price_data][currency]": plan.currency.toLowerCase(),
     "line_items[0][price_data][unit_amount]": String(plan.amount),
     "line_items[0][price_data][recurring][interval]": "month",
+    // Prices are tax-exclusive; Stripe Tax adds GST/HST + SK PST at checkout.
+    "line_items[0][price_data][tax_behavior]": "exclusive",
+    "automatic_tax[enabled]": "true",
+    billing_address_collection: "required",
     "line_items[0][price_data][product_data][name]": `Vocalis ${plan.name}`,
     "line_items[0][price_data][product_data][description]": plan.description,
     "line_items[0][price_data][product_data][metadata][product_id]": plan.productId,
@@ -28,8 +32,12 @@ export function stripeCheckoutParams(input: {
     cancel_url: `${input.origin}/pricing`,
     allow_promotion_codes: "true",
   };
-  if (input.customerId) params["customer"] = input.customerId;
-  else if (input.email) params["customer_email"] = input.email;
+  if (input.customerId) {
+    params["customer"] = input.customerId;
+    // Let Checkout save the collected billing address back to the customer
+    // so automatic tax (and renewals) use the right location.
+    params["customer_update[address]"] = "auto";
+  } else if (input.email) params["customer_email"] = input.email;
   return params;
 }
 

@@ -13,11 +13,17 @@ describe("Stripe Creator checkout", () => {
     expect(params["subscription_data[metadata][user_id]"]).toBe("user-1");
     expect(params["customer_email"]).toBe("a@example.com");
     expect(params["success_url"]).toContain("/checkout/success");
+    // Stripe Tax: tax-exclusive price, automatic calculation, address required.
+    expect(params["automatic_tax[enabled]"]).toBe("true");
+    expect(params["billing_address_collection"]).toBe("required");
+    expect(params["line_items[0][price_data][tax_behavior]"]).toBe("exclusive");
+    expect(params["customer_update[address]"]).toBeUndefined();
   });
   it("reuses an existing Stripe customer instead of email", () => {
     const params = stripeCheckoutParams({ userId: "u", email: "a@example.com", customerId: "cus_1", origin: "https://x.example" });
     expect(params["customer"]).toBe("cus_1");
     expect(params["customer_email"]).toBeUndefined();
+    expect(params["customer_update[address]"]).toBe("auto");
   });
 });
 
