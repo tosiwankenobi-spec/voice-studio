@@ -1,0 +1,641 @@
+import { useEffect, useRef, useState } from "react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import {
+  Download,
+  Languages,
+  Layers,
+  Library,
+  Loader2,
+  Mic,
+  Repeat2,
+  Save,
+  Sparkles,
+  Upload,
+  Wand2,
+} from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { RecordStudio } from "@/components/RecordStudio";
+import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/integrations/supabase/client";
+import { encodeWav } from "@/lib/audio";
+import { batchTimelineKey } from "@/lib/batch";
+import {
+  ENHANCE_PRESETS,
+  enhanceBlock,
+  enhanceChannels,
+  enhancedFileName,
+  enhancedLabel,
+  formatDb,
+  presetSettings,
+  waveformPeaks,
+  type AudioStats,
+  type EnhancePresetId,
+  type EnhanceResult,
+  type EnhanceSettings,
+} from "@/lib/enhance";
+import { saveClip } from "@/lib/library";
+import { download } from "@/lib/media-client";
+import { encodeMp3Samples } from "@/lib/mp3";
+import { errorMessage } from "@/lib/timeline";
+
+/**
+ * Studio Sound — browser-local audio enhance. The whole chain (noise
+ * gate, rumble cut, presence EQ, de-ess, compression, loudness
+ * normalize, limiter) runs on this device in pure DSP (src/lib/enhance):
+ * free, no credits, and nothing leaves the device until Save.
+ */
+
+type Source = {
+  name: string;
+  channels: Float32Array[];
+  sampleRate: number;
+  seconds: number;
+  url: string;
+};
+type LibraryClip = { id: string; voice: string; text: string; storage_path: string };
+
+function channelsToWavBlob(channels: Float32Array[], sampleRate: number): Blob {
+  const ctx = new OfflineAudioContext(channels.length, channels[0]?.length ?? 1, sampleRate);
+  const buffer = ctx.createBuffer(channels.length, channels[0]?.length ?? 1, sampleRate);
+  channels.forEach((ch, i) => buffer.copyToChannel(ch as Float32Array<ArrayBuffer>, i));
+  return encodeWav(buffer);
+}
+
+function Waveform({ channels, label }: { channels: Float32Array[]; label: string }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const canvas = ref.current;
+    if (!canvas) return;
+    const peaks = waveformPeaks(channels, 140);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const { width, height } = canvas;
+    ctx.clearRect(0, 0, width, height);
+    ctx.fillStyle = getComputedStyle(canvas).color;
+    const barW = width / peaks.length;
+    peaks.forEach((peak, i) => {
+      const h = Math.max(2, peak * height);
+      ctx.fillRect(i * barW, (height - h) / 2, Math.max(1, barW - 1), h);
+    });
+  }, [channels]);
+  return (
+    <canvas
+      ref={ref}
+      width={560}
+      height={72}
+      role="img"
+      aria-label={label}
+      className="h-[72px] w-full text-primary"
+    />
+  );
+}
+
+function StatsRow({ label, before, after }: { label: string; before: string; after: string }) {
+  return (
+    <tr className="border-t">
+      <td className="py-1.5 pr-3 text-muted-foreground">{label}</td>
+      <td className="py-1.5 pr-3 tabular-nums">{before}</td>
+      <td className="py-1.5 font-medium tabular-nums">{after}</td>
+    </tr>
+  );
+}
+
+const statsCells = (s: AudioStats) => ({
+  loudness: Number.isFinite(s.loudnessApprox) ? `${s.loudnessApprox.toFixed(1)} LUFS approx` : "—",
+  peak: formatDb(s.peakDb),
+  noise: formatDb(s.noiseFloorDb),
+});
+
+export function StudioSound() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [tab, setTab] = useState<"record" | "upload" | "library">("upload");
+  const [source, setSource] = useState<Source | null>(null);
+  const [settings, setSettings] = useState<EnhanceSettings>(() => presetSettings("podcast"));
+  const [result, setResult] = useState<(EnhanceResult & { url: string; blob: Blob }) | null>(null);
+  const [processing, setProcessing] = useState(false);
+  const [ab, setAb] = useState<"original" | "enhanced">("enhanced");
+  const [savedPath, setSavedPath] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [libraryClips, setLibraryClips] = useState<LibraryClip[]>([]);
+  const [loadingClip, setLoadingClip] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const originalRef = useRef<HTMLAudioElement>(null);
+  const enhancedRef = useRef<HTMLAudioElement>(null);
+
+  const presetLabel =
+    settings.preset === "custom" ? "Custom" : ENHANCE_PRESETS[settings.preset].label;
+
+  useEffect(() => {
+    if (!user) return;
+    let live = true;
+    void supabase
+      .from("clips")
+      .select("id, voice, text, storage_path")
+      .order("created_at", { ascending: false })
+      .limit(30)
+      .then(({ data }) => {
+        if (live && data) setLibraryClips(data);
+      });
+    return () => {
+      live = false;
+    };
+  }, [user]);
+
+  // Re-render the enhancement whenever source or settings change.
+  useEffect(() => {
+    if (!source) {
+      setResult(null);
+      return;
+    }
+    setProcessing(true);
+    const timer = setTimeout(() => {
+      try {
+        const enhanced = enhanceChannels(source.channels, source.sampleRate, settings);
+        const blob = channelsToWavBlob(enhanced.channels, source.sampleRate);
+        setResult((prev) => {
+          if (prev) URL.revokeObjectURL(prev.url);
+          return { ...enhanced, blob, url: URL.createObjectURL(blob) };
+        });
+        setSavedPath(null);
+      } catch (e) {
+        toast.error(errorMessage(e, "Enhancement failed on this device."));
+      } finally {
+        setProcessing(false);
+      }
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [source, settings]);
+
+  async function acceptBlob(blob: Blob, name: string) {
+    const problem = enhanceBlock({ seconds: 1, bytes: blob.size, type: blob.type });
+    if (problem && !/length/.test(problem)) {
+      toast.error(problem);
+      return;
+    }
+    try {
+      const ctx = new AudioContext();
+      const buffer = await ctx.decodeAudioData(await blob.arrayBuffer());
+      await ctx.close();
+      const seconds = buffer.duration;
+      const block = enhanceBlock({ seconds, bytes: blob.size, type: blob.type });
+      if (block) {
+        toast.error(block);
+        return;
+      }
+      const channels = Array.from({ length: Math.min(2, buffer.numberOfChannels) }, (_, i) =>
+        buffer.getChannelData(i).slice(),
+      );
+      setSource((prev) => {
+        if (prev) URL.revokeObjectURL(prev.url);
+        return {
+          name,
+          channels,
+          sampleRate: buffer.sampleRate,
+          seconds,
+          url: URL.createObjectURL(blob),
+        };
+      });
+      setAb("enhanced");
+    } catch {
+      toast.error("Couldn't decode that file's audio — try MP3, WAV, M4A or WebM.");
+    }
+  }
+
+  async function pickLibraryClip(clip: LibraryClip) {
+    setLoadingClip(clip.id);
+    try {
+      const { data, error } = await supabase.storage
+        .from("clips")
+        .createSignedUrl(clip.storage_path, 600);
+      if (error || !data) throw new Error("Couldn't load that clip.");
+      const blob = await (await fetch(data.signedUrl)).blob();
+      await acceptBlob(blob, (clip.text || clip.voice || "Library clip").slice(0, 60));
+    } catch (e) {
+      toast.error(errorMessage(e, "Couldn't load that clip."));
+    } finally {
+      setLoadingClip(null);
+    }
+  }
+
+  function switchAb(next: "original" | "enhanced") {
+    const from = ab === "original" ? originalRef.current : enhancedRef.current;
+    const to = next === "original" ? originalRef.current : enhancedRef.current;
+    if (from && to && from !== to) {
+      to.currentTime = from.currentTime;
+      if (!from.paused) void to.play().catch(() => undefined);
+      from.pause();
+    }
+    setAb(next);
+  }
+
+  async function saveToLibrary(): Promise<string | null> {
+    if (!result || !source) return null;
+    if (savedPath) return savedPath;
+    setSaving(true);
+    try {
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(new Error("Couldn't read the enhanced audio."));
+        reader.readAsDataURL(result.blob);
+      });
+      const saved = await saveClip({
+        dataUrl,
+        voice: enhancedLabel(presetLabel),
+        text: `${source.name} — Studio Sound ${presetLabel}, loudness approx ${result.before.loudnessApprox.toFixed(1)} → ${result.after.loudnessApprox.toFixed(1)} LUFS, peak ${formatDb(result.after.peakDb)}`,
+      });
+      setSavedPath(saved.path);
+      toast.success(`Saved to My Library as ${enhancedLabel(presetLabel)}.`);
+      return saved.path;
+    } catch (e) {
+      toast.error(errorMessage(e, "Couldn't save to My Library."));
+      return null;
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function sendToTimeline() {
+    if (!user || !source) return;
+    const path = await saveToLibrary();
+    if (!path) return;
+    sessionStorage.setItem(
+      batchTimelineKey(user.id),
+      JSON.stringify([
+        {
+          title: enhancedLabel(presetLabel),
+          path,
+          seconds: Math.max(0.5, source.seconds),
+          text: source.name,
+        },
+      ]),
+    );
+    void navigate({ to: "/timeline" });
+  }
+
+  async function sendOnward(to: "/dubbing" | "/voice-changer", label: string) {
+    const path = await saveToLibrary();
+    if (!path) return;
+    toast.success(`Saved — pick it from My Library in ${label}.`);
+    void navigate({ to });
+  }
+
+  const tweak = (patch: Partial<EnhanceSettings>) =>
+    setSettings((s) => ({ ...s, ...patch, preset: "custom" }));
+
+  return (
+    <div className="grid gap-5 lg:grid-cols-2">
+      <section className="rounded-2xl border bg-card p-5">
+        <h2 className="font-display text-lg font-bold">1 · Your recording</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Upload audio or video (its sound is extracted), record, or pick a Library clip.{" "}
+          <strong className="text-foreground">Nothing leaves this device until you tap Save</strong>{" "}
+          — enhancement is free and costs no credits.
+        </p>
+        <div className="mt-4 flex gap-2" role="tablist" aria-label="Source">
+          {(
+            [
+              ["upload", Upload, "Upload"],
+              ["record", Mic, "Record"],
+              ["library", Library, "My Library"],
+            ] as const
+          ).map(([id, Icon, label]) => (
+            <Button
+              key={id}
+              variant={tab === id ? "default" : "outline"}
+              size="sm"
+              onClick={() => setTab(id)}
+              role="tab"
+              aria-selected={tab === id}
+            >
+              <Icon className="mr-1 h-4 w-4" /> {label}
+            </Button>
+          ))}
+        </div>
+
+        <div className="mt-4">
+          {tab === "upload" && (
+            <div>
+              <input
+                ref={fileRef}
+                type="file"
+                accept="audio/*,video/*"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) void acceptBlob(f, f.name);
+                  e.target.value = "";
+                }}
+              />
+              <Button variant="outline" onClick={() => fileRef.current?.click()}>
+                <Upload className="mr-1 h-4 w-4" /> Choose audio or video
+              </Button>
+              <p className="mt-2 text-xs text-muted-foreground">
+                Up to 15 minutes and 50 MB. Processed entirely in your browser.
+              </p>
+            </div>
+          )}
+          {tab === "record" && (
+            <RecordStudio
+              signedIn={!!user}
+              useLabel="Use this recording"
+              onUse={(file) => void acceptBlob(file, "My recording")}
+            />
+          )}
+          {tab === "library" &&
+            (user ? (
+              <ul className="max-h-64 space-y-1 overflow-auto">
+                {libraryClips.map((clip) => (
+                  <li key={clip.id}>
+                    <button
+                      className="w-full rounded-lg border px-3 py-2 text-left text-sm hover:bg-muted"
+                      disabled={loadingClip === clip.id}
+                      onClick={() => void pickLibraryClip(clip)}
+                    >
+                      <span className="font-medium">{clip.voice}</span>{" "}
+                      <span className="text-muted-foreground">
+                        {(clip.text || "").slice(0, 70)}
+                      </span>
+                      {loadingClip === clip.id && (
+                        <Loader2 className="ml-2 inline h-4 w-4 animate-spin" />
+                      )}
+                    </button>
+                  </li>
+                ))}
+                {!libraryClips.length && (
+                  <li className="text-sm text-muted-foreground">No clips yet.</li>
+                )}
+              </ul>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                Sign in to pick from My Library — upload and record work signed out.
+              </p>
+            ))}
+        </div>
+
+        {source && result && (
+          <div className="mt-4 space-y-3">
+            <div className="rounded-xl bg-muted/60 p-3">
+              <p className="text-sm font-medium">
+                Original · {source.name} · {source.seconds.toFixed(1)}s
+              </p>
+              <Waveform channels={source.channels} label="Original waveform" />
+              <audio
+                ref={originalRef}
+                controls
+                src={source.url}
+                className="mt-1 w-full"
+                onPlay={() => setAb("original")}
+              />
+            </div>
+            <div className="rounded-xl border p-3">
+              <p className="flex items-center gap-2 text-sm font-medium">
+                <Sparkles className="h-4 w-4 text-primary" /> Enhanced · {presetLabel}
+                {processing && <Loader2 className="h-4 w-4 animate-spin" />}
+              </p>
+              <Waveform channels={result.channels} label="Enhanced waveform" />
+              <audio
+                ref={enhancedRef}
+                controls
+                src={result.url}
+                className="mt-1 w-full"
+                onPlay={() => setAb("enhanced")}
+              />
+              <div className="mt-2 flex gap-2" role="group" aria-label="A/B compare">
+                <Button
+                  size="sm"
+                  variant={ab === "original" ? "default" : "outline"}
+                  onClick={() => switchAb("original")}
+                >
+                  A · Original
+                </Button>
+                <Button
+                  size="sm"
+                  variant={ab === "enhanced" ? "default" : "outline"}
+                  onClick={() => switchAb("enhanced")}
+                >
+                  B · Enhanced
+                </Button>
+                <span className="self-center text-xs text-muted-foreground">
+                  Switching keeps your place.
+                </span>
+              </div>
+            </div>
+            <table className="w-full text-sm" aria-label="Before and after measurements">
+              <thead>
+                <tr className="text-left text-muted-foreground">
+                  <th className="py-1 pr-3 font-medium">Measured</th>
+                  <th className="py-1 pr-3 font-medium">Before</th>
+                  <th className="py-1 font-medium">After</th>
+                </tr>
+              </thead>
+              <tbody>
+                <StatsRow
+                  label="Loudness (approx)"
+                  before={statsCells(result.before).loudness}
+                  after={statsCells(result.after).loudness}
+                />
+                <StatsRow
+                  label="Peak"
+                  before={statsCells(result.before).peak}
+                  after={statsCells(result.after).peak}
+                />
+                <StatsRow
+                  label="Noise floor (est.)"
+                  before={statsCells(result.before).noise}
+                  after={statsCells(result.after).noise}
+                />
+              </tbody>
+            </table>
+            <p className="text-xs text-muted-foreground">
+              Loudness is an RMS-based approximation of LUFS, measured on this device — podcast
+              target -16, streaming -14. Peak ceiling -1 dB, guaranteed by the limiter.
+            </p>
+          </div>
+        )}
+      </section>
+
+      <section className="rounded-2xl border bg-card p-5">
+        <h2 className="font-display text-lg font-bold">2 · Studio Sound</h2>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          {(Object.keys(ENHANCE_PRESETS) as EnhancePresetId[]).map((id) => (
+            <button
+              key={id}
+              onClick={() => setSettings(presetSettings(id))}
+              aria-pressed={settings.preset === id}
+              className={`rounded-xl border p-3 text-left ${
+                settings.preset === id ? "border-primary bg-primary/10" : "hover:bg-muted"
+              }`}
+            >
+              <span className="flex items-center gap-1 text-sm font-semibold">
+                <Wand2 className="h-4 w-4" /> {ENHANCE_PRESETS[id].label}
+              </span>
+              <span className="mt-1 block text-xs text-muted-foreground">
+                {ENHANCE_PRESETS[id].blurb}
+              </span>
+            </button>
+          ))}
+        </div>
+
+        <div className="mt-5 space-y-4">
+          <label className="block text-sm">
+            <span className="flex justify-between font-medium">
+              Noise reduction <span>{Math.round(settings.noiseReduction * 100)}%</span>
+            </span>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              value={Math.round(settings.noiseReduction * 100)}
+              onChange={(e) => tweak({ noiseReduction: Number(e.target.value) / 100 })}
+              className="w-full accent-primary"
+              aria-label="Noise reduction strength"
+            />
+            <span className="text-xs text-muted-foreground">
+              Downward-expander gate set from your measured noise floor — quiets gaps, leaves speech
+              alone. It can't remove noise underneath speech.
+            </span>
+          </label>
+          <label className="block text-sm">
+            <span className="flex justify-between font-medium">
+              Clarity <span>{Math.round(settings.clarity * 100)}%</span>
+            </span>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              value={Math.round(settings.clarity * 100)}
+              onChange={(e) => tweak({ clarity: Number(e.target.value) / 100 })}
+              className="w-full accent-primary"
+              aria-label="Clarity (presence EQ)"
+            />
+            <span className="text-xs text-muted-foreground">
+              Presence EQ around 4–8 kHz, with de-ess lite taming harsh sibilance.
+            </span>
+          </label>
+          <label className="block text-sm">
+            <span className="flex justify-between font-medium">
+              Loudness target <span>{settings.loudnessTarget} LUFS approx</span>
+            </span>
+            <input
+              type="range"
+              min={-20}
+              max={-12}
+              step={1}
+              value={settings.loudnessTarget}
+              onChange={(e) => tweak({ loudnessTarget: Number(e.target.value) })}
+              className="w-full accent-primary"
+              aria-label="Loudness target in LUFS approx"
+            />
+            <span className="text-xs text-muted-foreground">
+              -16 podcast · -14 streaming. Compression {settings.compression}:1 evens levels first;
+              the -1 dB limiter ceiling always applies.
+            </span>
+          </label>
+        </div>
+
+        <fieldset className="mt-5">
+          <legend className="text-sm font-medium">Stages</legend>
+          <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
+            {(
+              [
+                ["highPass", "Rumble cut (80 Hz)"],
+                ["gate", "Noise gate"],
+                ["eq", "Presence EQ"],
+                ["deEss", "De-ess lite"],
+                ["compressor", "Compressor"],
+                ["normalize", "Loudness normalize"],
+                ["limiter", "Limiter (-1 dB)"],
+              ] as const
+            ).map(([key, label]) => (
+              <label key={key} className="flex items-center gap-2">
+                <Checkbox
+                  checked={!settings.bypass[key]}
+                  onCheckedChange={(v) =>
+                    setSettings((s) => ({
+                      ...s,
+                      preset: "custom",
+                      bypass: { ...s.bypass, [key]: v !== true },
+                    }))
+                  }
+                />
+                {label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        {result && source ? (
+          <div className="mt-5 flex flex-wrap gap-2">
+            {user ? (
+              <Button size="sm" disabled={saving} onClick={() => void saveToLibrary()}>
+                <Save className="mr-1 h-4 w-4" /> {savedPath ? "In My Library" : "Save to Library"}
+              </Button>
+            ) : (
+              <Button size="sm" asChild>
+                <Link to="/auth">Sign in to save</Link>
+              </Button>
+            )}
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() =>
+                download(result.url, enhancedFileName(source.name, presetLabel, "wav"))
+              }
+            >
+              <Download className="mr-1 h-4 w-4" /> WAV
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                const blob = encodeMp3Samples(result.channels, source.sampleRate);
+                const url = URL.createObjectURL(blob);
+                download(url, enhancedFileName(source.name, presetLabel, "mp3"));
+                setTimeout(() => URL.revokeObjectURL(url), 5000);
+              }}
+            >
+              <Download className="mr-1 h-4 w-4" /> MP3
+            </Button>
+            {user && (
+              <>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={saving}
+                  onClick={() => void sendToTimeline()}
+                >
+                  <Layers className="mr-1 h-4 w-4" /> Send to Timeline
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={saving}
+                  onClick={() => void sendOnward("/dubbing", "Dubbing studio")}
+                >
+                  <Languages className="mr-1 h-4 w-4" /> Dub it
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={saving}
+                  onClick={() => void sendOnward("/voice-changer", "Voice changer")}
+                >
+                  <Repeat2 className="mr-1 h-4 w-4" /> Change voice
+                </Button>
+              </>
+            )}
+          </div>
+        ) : (
+          <p className="mt-5 text-sm text-muted-foreground">
+            Add a recording and the enhanced version appears here instantly — A/B it, check the
+            measured before/after, then save or download. Free either way, signed in or not.
+          </p>
+        )}
+      </section>
+    </div>
+  );
+}

@@ -36,6 +36,7 @@ export const VERA_ROUTES = {
   "/batch": "Open Batch Studio",
   "/voice-changer": "Open Voice changer",
   "/dubbing": "Open Dubbing studio",
+  "/enhance": "Open Studio Sound",
   "/templates": "Open Templates",
   "/ad": "Open Product Ad",
   "/avatar": "Open Talking Avatar",
@@ -219,6 +220,18 @@ export const VERA_PAGES: Record<VeraRoute, VeraPage> = {
       "Which languages can I dub into?",
     ],
   },
+  "/enhance": {
+    route: "/enhance",
+    label: "Studio Sound",
+    greeting:
+      "You're in Studio Sound. Enhancement runs free on your device — ask me about presets, loudness targets, or what the measurements mean.",
+    suggestions: [
+      "How does Studio Sound enhance my recording?",
+      "What loudness should a podcast be?",
+      "Can it remove background noise?",
+      "Is enhancing free?",
+    ],
+  },
   "/templates": {
     route: "/templates",
     label: "Templates",
@@ -383,6 +396,8 @@ export const VERA_NUDGES: Record<VeraRoute, string> = {
     "Tip: perform expressively — the conversion keeps your timing and emotion, so give it a performance worth keeping.",
   "/dubbing":
     "Tip: paste a transcript to skip transcription — translation is 1 credit per 2,000 characters, then normal speech cost.",
+  "/enhance":
+    "Tip: A/B with the buttons to keep your place — Podcast preset targets -16 LUFS approx, streaming -14.",
   "/templates":
     "Tip: template setup is free — generation still shows its exact estimate and waits for your approval.",
   "/ad": "Tip: reading your product page is free; the ad script is 2 credits.",
@@ -1241,6 +1256,28 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/voice-changer", "/library", "/timeline"],
   },
   {
+    id: "studio-sound",
+    title: "Studio Sound (audio enhance)",
+    keywords: [
+      "studio sound",
+      "enhance",
+      "enhance audio",
+      "audio enhance",
+      "noise reduction",
+      "background noise",
+      "loudness",
+      "normalize",
+      "normalise",
+      "lufs",
+      "de-ess",
+      "sound better",
+      "rough recording",
+    ],
+    answer:
+      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits. Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS approx), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after loudness (RMS-based LUFS approximation), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
     id: "project-templates",
     title: "Project templates (one-click setups)",
     keywords: [
@@ -1723,6 +1760,14 @@ export function instantAnswer(
     !/\b(make|create|narrate|record|produce)\b/.test(norm)
   ) {
     return topicInstant(topicById("batch-audiobook"));
+  }
+  // Studio Sound cues: "enhance my recording", "remove background noise", "normalize loudness".
+  if (
+    /\b(studio sound|enhance (my|the|this|audio)|audio enhance|noise reduction|remove (the )?background noise|normalize|normalise|loudness|lufs|de-?ess)\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("studio-sound"));
   }
   // Voice-changer cues: "change my voice", "make my recording sound like…".
   if (

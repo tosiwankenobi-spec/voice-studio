@@ -20,6 +20,7 @@ import {
   Layers,
   LayoutTemplate,
   Repeat2,
+  Wand2,
   BookOpen as BookOpenIcon,
 } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -56,7 +57,8 @@ const STUDIOS: ReadonlyArray<{
     | "/batch"
     | "/voice-changer"
     | "/templates"
-    | "/dubbing";
+    | "/dubbing"
+    | "/enhance";
   title: string;
   description: string;
   icon: typeof AudioLines;
@@ -146,6 +148,15 @@ const STUDIOS: ReadonlyArray<{
     icon: Languages,
     art: "voice",
     eyebrow: "Another language",
+  },
+  {
+    to: "/enhance",
+    title: "Studio Sound",
+    description:
+      "Enhance a rough recording free on your device — noise cleanup, clarity, podcast loudness.",
+    icon: Wand2,
+    art: "voice",
+    eyebrow: "Audio enhance",
   },
   {
     to: "/templates",

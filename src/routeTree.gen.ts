@@ -18,6 +18,7 @@ import { Route as BatchRouteImport } from './routes/batch'
 import { Route as DialogueRouteImport } from './routes/dialogue'
 import { Route as DubbingRouteImport } from './routes/dubbing'
 import { Route as EditorRouteImport } from './routes/editor'
+import { Route as EnhanceRouteImport } from './routes/enhance'
 import { Route as ImagesRouteImport } from './routes/images'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as ResponsibleUseRouteImport } from './routes/responsible-use'
@@ -78,6 +79,11 @@ const DubbingRoute = DubbingRouteImport.update({
 const EditorRoute = EditorRouteImport.update({
   id: '/editor',
   path: '/editor',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EnhanceRoute = EnhanceRouteImport.update({
+  id: '/enhance',
+  path: '/enhance',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ImagesRoute = ImagesRouteImport.update({
@@ -176,6 +182,7 @@ export interface FileRoutesByFullPath {
   '/dialogue': typeof DialogueRoute
   '/dubbing': typeof DubbingRoute
   '/editor': typeof EditorRoute
+  '/enhance': typeof EnhanceRoute
   '/images': typeof ImagesRoute
   '/pricing': typeof PricingRoute
   '/responsible-use': typeof ResponsibleUseRoute
@@ -203,6 +210,7 @@ export interface FileRoutesByTo {
   '/dialogue': typeof DialogueRoute
   '/dubbing': typeof DubbingRoute
   '/editor': typeof EditorRoute
+  '/enhance': typeof EnhanceRoute
   '/images': typeof ImagesRoute
   '/pricing': typeof PricingRoute
   '/responsible-use': typeof ResponsibleUseRoute
@@ -232,6 +240,7 @@ export interface FileRoutesById {
   '/dialogue': typeof DialogueRoute
   '/dubbing': typeof DubbingRoute
   '/editor': typeof EditorRoute
+  '/enhance': typeof EnhanceRoute
   '/images': typeof ImagesRoute
   '/pricing': typeof PricingRoute
   '/responsible-use': typeof ResponsibleUseRoute
@@ -261,6 +270,7 @@ export interface FileRouteTypes {
     | '/dialogue'
     | '/dubbing'
     | '/editor'
+    | '/enhance'
     | '/images'
     | '/pricing'
     | '/responsible-use'
@@ -288,6 +298,7 @@ export interface FileRouteTypes {
     | '/dialogue'
     | '/dubbing'
     | '/editor'
+    | '/enhance'
     | '/images'
     | '/pricing'
     | '/responsible-use'
@@ -316,6 +327,7 @@ export interface FileRouteTypes {
     | '/dialogue'
     | '/dubbing'
     | '/editor'
+    | '/enhance'
     | '/images'
     | '/pricing'
     | '/responsible-use'
@@ -345,6 +357,7 @@ export interface RootRouteChildren {
   DialogueRoute: typeof DialogueRoute
   DubbingRoute: typeof DubbingRoute
   EditorRoute: typeof EditorRoute
+  EnhanceRoute: typeof EnhanceRoute
   ImagesRoute: typeof ImagesRoute
   PricingRoute: typeof PricingRoute
   ResponsibleUseRoute: typeof ResponsibleUseRoute
@@ -422,6 +435,13 @@ declare module '@tanstack/react-router' {
       path: '/editor'
       fullPath: '/editor'
       preLoaderRoute: typeof EditorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/enhance': {
+      id: '/enhance'
+      path: '/enhance'
+      fullPath: '/enhance'
+      preLoaderRoute: typeof EnhanceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/images': {
@@ -575,6 +595,7 @@ const rootRouteChildren: RootRouteChildren = {
   DialogueRoute: DialogueRoute,
   DubbingRoute: DubbingRoute,
   EditorRoute: EditorRoute,
+  EnhanceRoute: EnhanceRoute,
   ImagesRoute: ImagesRoute,
   PricingRoute: PricingRoute,
   ResponsibleUseRoute: ResponsibleUseRoute,
