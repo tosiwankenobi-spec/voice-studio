@@ -24,8 +24,8 @@ function EnhancePage() {
         </h1>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
           Make a rough recording sound finished — noise cleanup, clarity, even levels, proper
-          loudness, a silence trimmer for long pauses and a clip trimmer with fades, all on this
-          device, free, no credits.
+          loudness, a silence trimmer for long pauses, a clip trimmer with fades and a chapter
+          splitter for long recordings, all on this device, free, no credits.
         </p>
         <div className="mt-5">
           <StudioSound />

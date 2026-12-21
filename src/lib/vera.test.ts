@@ -187,6 +187,20 @@ describe("Vera instant answers", () => {
     expect(instantAnswer("How do I trim the long pauses?", "/")?.topicId).toBe("silence-trim");
   });
 
+  it("routes chapter-splitting questions to the chapter splitter", () => {
+    expect(instantAnswer("How do I split my recording into chapters?", "/")?.topicId).toBe(
+      "chapter-splitter",
+    );
+    expect(instantAnswer("How do I make YouTube chapters?", "/enhance")?.topicId).toBe(
+      "chapter-splitter",
+    );
+    // Audiobook generation still goes to Batch, pauses to silence trim.
+    expect(instantAnswer("Turn my book into an audiobook", "/")?.topicId).not.toBe(
+      "chapter-splitter",
+    );
+    expect(instantAnswer("How do I trim the long pauses?", "/")?.topicId).toBe("silence-trim");
+  });
+
   it("search ranks the right topic first", () => {
     expect(searchKnowledge("pronunciation dictionary say it as", "/")[0]?.topic.id).toBe(
       "pronunciations",

@@ -1525,6 +1525,22 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
+    id: "chapter-splitter",
+    title: "Chapter splitter (long recordings)",
+    keywords: [
+      "chapter splitter",
+      "split into chapters",
+      "chapter breaks",
+      "youtube chapters",
+      "chapters.txt",
+      "split long recording",
+      "chapter markers",
+    ],
+    answer:
+      "The Chapter splitter on the Studio Sound page (/enhance) finds chapter breaks at a long recording's long pauses, free and entirely in your browser — nothing leaves your device until you tap Save, and the original is never overwritten. Load the recording the same way as Studio Sound (upload, record, or My Library clip), tune the minimum pause (default 2 seconds), silence threshold and minimum chapter length (default 20 seconds — shorter segments merge into a neighbour), then check the chapter list: start time, duration, the pause that created each break, editable titles, and Play to hear each chapter start. Download a zip of numbered MP3/WAV chapter files plus chapters.txt, copy the YouTube-format chapter lines (00:00 first) for your description, send them straight to the Publish Kit, or save every chapter to My Library under its title (you confirm first, cap 50). Signed out you can split and download; saving needs sign-in. Honest limits: detection is pause-based, not speech-aware — a long thoughtful pause looks like a chapter break and a break with music under it won't be found — and no embedded chapter markers are written; chapters.txt is the portable version YouTube reads (it needs at least 3 chapters, each 10 seconds or more, and Vocalis warns when yours don't qualify).",
+    actions: ["/enhance", "/publish", "/library"],
+  },
+  {
     id: "vera-help",
     title: "About Vera",
     keywords: ["vera", "who are you", "help agent", "assistant", "chatbot", "ask vera"],
@@ -2020,6 +2036,15 @@ export function instantAnswer(
     )
   ) {
     return topicInstant(topicById("projects-hub"));
+  }
+  // Chapter-splitter cues: "split my recording into chapters",
+  // "YouTube chapters" — before clip/silence/batch chapter wording.
+  if (
+    /\b(chapter splitter|split (my|the|this|a)? ?(recording|audio|video|podcast|episode)? ?into chapters|chapter breaks|youtube chapters|chapters\.txt|chapter markers|split (a |my |the )?long (recording|audio))\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("chapter-splitter"));
   }
   // Clip-trim cues: "trim my clip", "cut off the start", "fade out".
   // Before silence-trim/transitions so fades on a recording land here.

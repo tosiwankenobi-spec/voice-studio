@@ -8,6 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { loadBrand, contrastText, type BrandKit } from "@/lib/brand";
+import { publishChaptersKey, readPublishChaptersHandoff } from "@/lib/chapters";
 import { download } from "@/lib/media-client";
 import {
   PLATFORM_RULES,
@@ -87,6 +88,17 @@ export function PublishKit() {
   const [thumbImage, setThumbImage] = useState<HTMLImageElement | null>(null);
   const [showSafe, setShowSafe] = useState(true);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  // Chapter splitter handoff: chapters.txt lines sent from Studio Sound,
+  // consumed once (validated plain text, never script content in a URL).
+  useEffect(() => {
+    const handed = readPublishChaptersHandoff(sessionStorage.getItem(publishChaptersKey));
+    if (handed) {
+      sessionStorage.removeItem(publishChaptersKey);
+      setChaptersText(handed.trim());
+      toast.success("Chapters loaded from the Chapter splitter.");
+    }
+  }, []);
 
   // Pick from your work (signed-in): timeline projects, scripts, clips.
   useEffect(() => {
