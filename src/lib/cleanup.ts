@@ -6,42 +6,204 @@ export const CLEANUP_DEFAULTS = {
   loudness: -16,
 };
 export const LOUDNESS_TARGETS = { YouTube: -14, Podcast: -16, "Phone/voice note": -19 };
-export type Filler = { id: string; indices: number[]; label: string; reason: string };
+export type FillerCategory = "sounds" | "phrases" | "like" | "hedges" | "repeats" | "retakes";
+export type Filler = {
+  id: string;
+  indices: number[];
+  label: string;
+  reason: string;
+  category: FillerCategory;
+  start: number;
+  end: number;
+};
+export type FillerOptions = Partial<Record<FillerCategory, boolean>>;
+export const FILLER_CATEGORIES: { id: FillerCategory; label: string }[] = [
+  { id: "sounds", label: "Um / uh sounds" },
+  { id: "phrases", label: "You know / I mean" },
+  { id: "like", label: "Filler “like” (careful)" },
+  { id: "hedges", label: "Basically / sort of" },
+  { id: "repeats", label: "Repeats & false starts" },
+  { id: "retakes", label: "Retaken phrases" },
+];
 const normalized = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
-export function detectFillers(words: Word[]): Filler[] {
+const DETERMINER = new Set([
+  "a",
+  "an",
+  "the",
+  "this",
+  "that",
+  "some",
+  "any",
+  "one",
+  "what",
+  "which",
+]);
+
+/**
+ * Filler detection over word timings. "like" is only flagged in clear discourse
+ * positions (set off by commas, sentence-initial "Like,", after and/so/but, or
+ * before another filler) — never in "I like cats", "looks like rain",
+ * "would like", "feel like going" or "like this". "basically"/"sort of" only
+ * when they hedge, not when they carry meaning ("basically finished",
+ * "a sort of bird"). Retakes: a 3+ word phrase immediately restarted — the
+ * first attempt is flagged, the kept take stays.
+ */
+export function detectFillers(words: Word[], options: FillerOptions = {}): Filler[] {
+  const on = (c: FillerCategory) => options[c] !== false;
   const out: Filler[] = [],
     used = new Set<number>();
-  const add = (i: number, count: number, reason: string) => {
+  const toks = words.map((w) => normalized(w.w));
+  const add = (i: number, count: number, reason: string, category: FillerCategory) => {
     const indices = Array.from({ length: count }, (_, k) => i + k);
-    if (indices.some((k) => used.has(k))) return;
+    if (indices.some((k) => used.has(k) || k >= words.length)) return false;
     indices.forEach((k) => used.add(k));
     out.push({
-      id: `${i}-${count}`,
+      id: `${i}-${count}-${category}`,
       indices,
       label: words
         .slice(i, i + count)
         .map((w) => w.w)
         .join(" "),
       reason,
+      category,
+      start: words[i]?.s ?? 0,
+      end: words[i + count - 1]?.e ?? 0,
     });
+    return true;
   };
+  // Retakes first so their words aren't double-flagged as repeats.
+  if (on("retakes")) {
+    for (let i = 0; i < words.length; i++) {
+      if (used.has(i)) continue;
+      for (let len = Math.min(8, Math.floor((words.length - i) / 2)); len >= 3; len--) {
+        const phrase = toks.slice(i, i + len);
+        if (phrase.some((t) => !t)) continue;
+        const again = toks.slice(i + len, i + len * 2);
+        const gap = (words[i + len]?.s ?? 0) - (words[i + len - 1]?.e ?? 0);
+        if (phrase.join(" ") === again.join(" ") && gap < 2.5) {
+          add(i, len, "Retake — phrase restarted", "retakes");
+          i += len * 2 - 1;
+          break;
+        }
+      }
+    }
+  }
   words.forEach((w, i) => {
-    const t = normalized(w.w),
-      next = words[i + 1];
-    if (["um", "uh", "er", "ah", "hmm"].includes(t)) add(i, 1, "Filler");
+    if (used.has(i)) return;
+    const t = toks[i] ?? "",
+      prev = toks[i - 1] ?? "",
+      next = words[i + 1],
+      nt = toks[i + 1] ?? "",
+      rawPrev = words[i - 1]?.w ?? "";
+    const near = next ? next.s - w.e < 0.6 : false;
+    if (on("sounds") && ["um", "uh", "er", "ah", "hmm", "umm", "uhh", "erm"].includes(t))
+      add(i, 1, "Filler sound", "sounds");
     else if (
+      on("phrases") &&
       next &&
-      ((t === "you" && normalized(next.w) === "know") ||
-        (t === "i" && normalized(next.w) === "mean")) &&
-      next.s - w.e < 0.5
+      near &&
+      ((t === "you" && nt === "know") || (t === "i" && nt === "mean"))
     )
-      add(i, 2, "Filler phrase");
-    else if (next && t && t === normalized(next.w) && next.s - w.e < 0.7)
-      add(i, 1, "Repeated word");
-    else if (/[-–]$/.test(w.w) && next && normalized(next.w).startsWith(t) && next.s - w.e < 0.7)
-      add(i, 1, "False start");
+      add(i, 2, "Filler phrase", "phrases");
+    else if (
+      on("hedges") &&
+      next &&
+      near &&
+      (t === "sort" || t === "kind") &&
+      nt === "of" &&
+      !DETERMINER.has(prev)
+    )
+      add(i, 2, "Hedge", "hedges");
+    else if (
+      on("hedges") &&
+      t === "basically" &&
+      (i === 0 || /[,;:]$/.test(rawPrev) || /,$/.test(w.w))
+    )
+      add(i, 1, "Hedge", "hedges");
+    else if (on("like") && t === "like") {
+      const commaBefore = /,$/.test(rawPrev);
+      const commaAfter = /,$/.test(w.w);
+      const sentenceStart = i === 0 || /[.!?]$/.test(rawPrev);
+      const discourse =
+        commaBefore ||
+        commaAfter ||
+        (sentenceStart && !!next) ||
+        (["and", "so", "but", "well"].includes(prev) &&
+          !["this", "that", "a", "an", "the"].includes(nt)) ||
+        ["um", "uh", "er"].includes(nt);
+      // Meaningful uses win: verb/preposition "like" after a subject or modal.
+      const meaningful =
+        [
+          "would",
+          "feel",
+          "feels",
+          "felt",
+          "look",
+          "looks",
+          "looked",
+          "sound",
+          "sounds",
+          "seem",
+          "seems",
+          "i",
+          "you",
+          "we",
+          "they",
+          "he",
+          "she",
+          "it",
+          "really",
+          "just",
+        ].includes(prev) &&
+        !commaBefore &&
+        !commaAfter;
+      if (discourse && !meaningful) add(i, 1, "Filler “like”", "like");
+    } else if (on("repeats") && next && t && t === nt && next.s - w.e < 0.7)
+      add(i, 1, "Repeated word", "repeats");
+    else if (
+      on("repeats") &&
+      /[-–]$/.test(w.w) &&
+      next &&
+      t &&
+      nt.startsWith(t) &&
+      next.s - w.e < 0.7
+    )
+      add(i, 1, "False start", "repeats");
   });
+  return out.sort((a, b) => a.start - b.start);
+}
+
+export type CutRange = { start: number; end: number };
+/** Merge overlapping/adjacent cut ranges so a cut plan never double-cuts. */
+export function mergeCutRanges(ranges: CutRange[], pad = 0.02): CutRange[] {
+  const sorted = ranges.filter((r) => r.end > r.start).sort((a, b) => a.start - b.start);
+  const out: CutRange[] = [];
+  for (const r of sorted) {
+    const last = out[out.length - 1];
+    if (last && r.start <= last.end + pad) last.end = Math.max(last.end, r.end);
+    else out.push({ ...r });
+  }
   return out;
+}
+
+/**
+ * Cut ranges (placed-timeline seconds) for removing the selected word indices:
+ * each cut runs from the midpoint of the gap before to the midpoint after, so
+ * neighbouring words keep their edges. Adjacent removals merge into one cut.
+ */
+export function fillerCutPlan(words: Word[], selected: Iterable<number>): CutRange[] {
+  const ranges: CutRange[] = [];
+  for (const k of selected) {
+    const w = words[k];
+    if (!w) continue;
+    const prev = words[k - 1],
+      following = words[k + 1];
+    ranges.push({
+      start: prev ? (prev.e + w.s) / 2 : w.s,
+      end: following ? (w.e + following.s) / 2 : w.e,
+    });
+  }
+  return mergeCutRanges(ranges);
 }
 export type PauseCut = { start: number; end: number; saved: number };
 /** Gaps are found in placed timeline order, never across a removed/rearranged source range. */

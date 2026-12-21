@@ -47,6 +47,30 @@ export async function saveClip(opts: {
   if (error) throw error;
 }
 
+/** Saves a browser recording (audio → clips, video → media) to private storage. */
+export async function saveRecording(blob: Blob, name: string) {
+  const { data: u } = await supabase.auth.getUser();
+  if (!u.user) throw new Error("Sign in to save recordings.");
+  const ext = (name.split(".").pop() || "webm").toLowerCase().replace(/[^a-z0-9]/g, "") || "webm";
+  const isVideo = blob.type.startsWith("video/");
+  const path = `${u.user.id}/${isVideo ? "videos/" : ""}${crypto.randomUUID()}.${ext}`;
+  const up = await supabase.storage
+    .from("clips")
+    .upload(path, blob, { contentType: blob.type || "application/octet-stream" });
+  if (up.error) throw up.error;
+  const { error } = isVideo
+    ? await supabase
+        .from("media")
+        .insert({ kind: "video", prompt: name.slice(0, 2000), storage_path: path })
+    : await supabase
+        .from("clips")
+        .insert({ voice: "Recording", text: name.slice(0, 5000), storage_path: path });
+  if (error) {
+    await supabase.storage.from("clips").remove([path]);
+    throw error;
+  }
+}
+
 /** Saves an exported video without blocking its download if storage is unavailable. */
 export async function saveVideo(blob: Blob, prompt: string) {
   const { data: u } = await supabase.auth.getUser();

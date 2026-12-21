@@ -496,8 +496,27 @@ export const VERA_TOPICS: VeraTopic[] = [
       "sound cleaner",
     ],
     answer:
-      'Clean up audio in the Editor is free and undoable — it runs in your browser, no AI credits. It can shorten long pauses (you set the gap threshold and target length), find and remove filler words, reduce background noise, and set a loudness target so episodes sit at a consistent volume. "Clean up everything" applies the lot; listen back, then save to My Library or export a WAV copy.',
+      'AI filler cleanup in the Editor is free and undoable — it runs in your browser, no AI credits beyond the transcription that made the word timings (about 1 credit per 60 seconds, word timing 1–2 per 60). It lists every filler with a timestamp — um/uh sounds, "you know", careful filler "like" (meaningful "I like…" is kept), "basically / sort of" hedges, repeated words, false starts and retaken phrases — each category switchable, each item toggleable, with A/B preview before you apply. It also shortens long pauses, reduces noise and sets a loudness target. "Clean up everything" applies the lot; then save to My Library or export a WAV copy.',
     actions: ["/editor"],
+  },
+  {
+    id: "record-studio",
+    title: "Record screen, camera or mic",
+    keywords: [
+      "record screen",
+      "screen recording",
+      "record camera",
+      "webcam",
+      "record myself",
+      "record mic",
+      "record microphone",
+      "record a video",
+      "record podcast",
+      "screencast",
+    ],
+    answer:
+      "The Record studio lives in the Recording Editor and Timeline Studio: record your screen (tab/window/whole screen, with optional microphone mixed in), your camera, or mic-only, with a countdown, pause/resume, live preview and retake. Nothing leaves your device until you save it to My Library or send it on — to the Editor for transcription and filler cleanup, or straight onto the Timeline (video on the Video track, its sound on the Voice track). Screen capture needs a computer browser like Chrome/Edge; mobile browsers can't capture the screen, so use Camera or Mic there. Recording itself is free; sending audio to the Editor costs the usual transcription rate.",
+    actions: ["/editor", "/timeline"],
   },
   {
     id: "patch-word",
@@ -1080,11 +1099,11 @@ export const VERA_PLANS: VeraPlan[] = [
     title: "Make a podcast episode",
     keywords: ["make a podcast", "podcast episode", "podcast", "episode", "interview show"],
     steps: [
-      "Recording Editor: upload your recording (up to 25 MB) — it transcribes with speakers labelled.",
-      "Clean up audio: shorten pauses, remove fillers, reduce noise, set loudness. Free and undoable.",
+      "Record in the Editor (screen/camera/mic) or upload your recording (up to 25 MB) — it transcribes with speakers labelled.",
+      "AI filler cleanup: review timestamped fillers/retakes, toggle categories, A/B preview, apply. Free and undoable.",
       "Edit like text: cut mistakes on the transcript; patch any wrong word by re-speaking it in your saved or a stock voice.",
       "Optional: Social clips → Suggest moments → export captioned clips to promote the episode.",
-      "Optional final assembly in Timeline Studio: layer intro music (ducked under voice), clips and captions on tracks.",
+      "Final assembly in Timeline Studio: record or add clips, layer intro music (ducked under voice) and captions on tracks.",
       "Export/save the finished episode to My Library; download MP3/WAV and .srt/.vtt captions where offered.",
     ],
     actions: ["/editor", "/timeline", "/library"],

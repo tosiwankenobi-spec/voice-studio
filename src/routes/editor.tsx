@@ -6,8 +6,6 @@ import { toast } from "sonner";
 import {
   Upload,
   Loader2,
-  Circle,
-  Square,
   AudioLines,
   Download,
   RotateCcw,
@@ -33,6 +31,7 @@ import { changedSpan, alignTranscriptWords } from "@/lib/patch";
 import { SiteHeader } from "@/components/SiteHeader";
 import { PronunciationHints } from "@/components/PronunciationHints";
 import { SocialClips } from "@/components/SocialClips";
+import { RecordStudio } from "@/components/RecordStudio";
 import { useFirstProject } from "@/hooks/useFirstProject";
 import { FirstProjectGuide } from "@/components/FirstProjectGuide";
 import {
@@ -93,71 +92,6 @@ function Editor() {
   const savedVoice = voice.startsWith("saved:")
     ? saved.data?.find((v) => v.id === voice.slice(6))
     : undefined;
-  const [recording, setRecording] = useState(false);
-  const [recSecs, setRecSecs] = useState(0);
-  const recRef = useRef<{ rec: MediaRecorder; stream: MediaStream; timer: number } | null>(null);
-
-  async function startRecording() {
-    if (!user) {
-      toast.error("Sign in to record and transcribe.");
-      return;
-    }
-    let stream: MediaStream;
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true },
-      });
-    } catch {
-      toast.error(
-        "Microphone access was blocked. Allow it in your browser's address bar and try again.",
-      );
-      return;
-    }
-    const type =
-      ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"].find((t) =>
-        MediaRecorder.isTypeSupported(t),
-      ) ?? "";
-    const rec = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
-    const chunks: Blob[] = [];
-    rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
-    rec.onstop = () => {
-      stream.getTracks().forEach((t) => t.stop());
-      const mime = rec.mimeType || "audio/webm";
-      const ext = mime.includes("mp4") ? "m4a" : "webm";
-      const blob = new Blob(chunks, { type: mime.split(";")[0] ?? "audio/webm" });
-      if (blob.size < 1000) {
-        toast.error("That recording was empty.");
-        return;
-      }
-      void onFile(new File([blob], `Microphone recording.${ext}`, { type: blob.type }));
-    };
-    rec.start(500);
-    setRecSecs(0);
-    const timer = window.setInterval(() => setRecSecs((s) => s + 1), 1000);
-    recRef.current = { rec, stream, timer };
-    setRecording(true);
-  }
-
-  function stopRecording() {
-    const r = recRef.current;
-    if (!r) return;
-    clearInterval(r.timer);
-    r.rec.stop();
-    recRef.current = null;
-    setRecording(false);
-  }
-
-  const recButton = recording ? (
-    <Button variant="destructive" onClick={stopRecording}>
-      <Square className="h-4 w-4" /> Stop recording · {Math.floor(recSecs / 60)}:
-      {String(recSecs % 60).padStart(2, "0")}
-    </Button>
-  ) : (
-    <Button variant="outline" onClick={startRecording} disabled={!!busy}>
-      <Circle className="h-4 w-4 fill-destructive text-destructive" /> Record with microphone
-    </Button>
-  );
-
   async function onFile(file: File) {
     if (!user) {
       toast.error("Sign in to transcribe recordings.");
@@ -333,8 +267,12 @@ function Editor() {
               </span>
               <span className="text-sm">Audio or video, up to 25 MB · transcript about 2–3 credits per minute</span>
             </Button>
-            <div className="mt-4 flex items-center justify-center gap-3 text-sm text-muted-foreground">
-              or {recButton}
+            <div className="mt-6">
+              <RecordStudio
+                signedIn={!!user}
+                useLabel="Send to Editor (transcribe)"
+                onUse={(file) => void onFile(file)}
+              />
             </div>
           </>
         ) : (
@@ -369,6 +307,13 @@ function Editor() {
                 />
               </div>
             )}
+            <div className="mt-6">
+              <RecordStudio
+                signedIn={!!user}
+                useLabel="Replace with this recording"
+                onUse={(file) => void onFile(file)}
+              />
+            </div>
             <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
               <section className="min-w-0 rounded-2xl border bg-card p-6">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -423,14 +368,14 @@ function Editor() {
                       size="sm"
                       variant="ghost"
                       onClick={() => input.current?.click()}
-                      disabled={!!busy || recording}
+                      disabled={!!busy}
                     >
                       Replace
                     </Button>
                   </div>
                   <p className="mt-1 truncate text-xs text-muted-foreground">{original.name}</p>
                   <audio controls src={original.url} className="mt-3 w-full" />
-                  <div className="mt-3 [&>button]:w-full">{recButton}</div>
+
                 </div>
 
                 <div className="rounded-2xl border bg-card p-6">

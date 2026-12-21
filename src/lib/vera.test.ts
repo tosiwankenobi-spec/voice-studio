@@ -169,8 +169,8 @@ describe("Vera goal-to-workflow plans", () => {
     const r = instantAnswer("I want to make a podcast — where do I start?", "/");
     expect(r?.planId).toBe("podcast");
     expect(r?.confident).toBe(true);
-    expect(r?.text).toContain("1. Recording Editor");
-    expect(r?.text).toContain("Clean up audio");
+    expect(r?.text).toContain("1. Record in the Editor");
+    expect(r?.text).toContain("AI filler cleanup");
     expect(r?.actions.map((a) => a.route)).toContain("/editor");
   });
 

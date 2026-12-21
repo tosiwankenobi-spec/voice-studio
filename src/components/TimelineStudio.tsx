@@ -25,6 +25,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { useExportOptions } from "@/components/ExportOptions";
 import { download } from "@/lib/media-client";
 import { saveVideo } from "@/lib/library";
+import { RecordStudio } from "@/components/RecordStudio";
+import type { RecordMode } from "@/lib/recording";
 import { toSrt, toVtt } from "@/lib/captions";
 import { exportVideo } from "@/lib/video-export";
 import { readVeraSetup, veraSetupKey } from "@/lib/vera-actions";
@@ -84,6 +86,7 @@ export function TimelineStudio() {
   const [zoom, setZoom] = useState(28); // px per second
   const [library, setLibrary] = useState<LibraryItem[] | null>(null);
   const [showLibrary, setShowLibrary] = useState(false);
+  const [showRecord, setShowRecord] = useState(false);
   const [drafts, setDrafts] = useState<{ id: string; title: string }[]>([]);
   const [current, setCurrent] = useState<TimelineDraftRow | null>(null);
   const [saveStatus, setSaveStatus] = useState("");
@@ -349,6 +352,72 @@ export function TimelineStudio() {
       if (!user) toast("Uploaded for this session — sign in to save projects.");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Upload failed.");
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function addRecording(file: File, mode: RecordMode) {
+    setBusy("upload");
+    try {
+      let src = URL.createObjectURL(file);
+      let path: string | undefined;
+      if (user) {
+        const up = await uploadTimelineFile(user.id, file);
+        src = up.url;
+        path = up.path;
+      }
+      const isVideo = mode !== "mic";
+      const seconds = Math.max(0.5, await probeDuration(src, isVideo ? "video" : "audio"));
+      const base = {
+        name: file.name.slice(0, 60),
+        src,
+        path,
+        duration: seconds,
+        offset: 0,
+        sourceDuration: seconds,
+        fadeIn: 0,
+        fadeOut: 0,
+      };
+      let next = project;
+      if (isVideo) {
+        const start = trackEnd(next, "video");
+        next = addClip(next, {
+          ...base,
+          id: crypto.randomUUID(),
+          track: "video",
+          kind: "video",
+          start,
+          volume: 0.8,
+        });
+        // Video-track clips are muted by design, so the recording's sound
+        // rides the Voice track at the same position.
+        next = addClip(next, {
+          ...base,
+          id: crypto.randomUUID(),
+          track: "voice",
+          kind: "audio",
+          name: `${base.name} (sound)`,
+          start,
+          volume: 1,
+        });
+      } else {
+        next = addClip(next, {
+          ...base,
+          id: crypto.randomUUID(),
+          track: "voice",
+          kind: "audio",
+          start: trackEnd(next, "voice"),
+          volume: 1,
+        });
+      }
+      setProject(next);
+      setShowRecord(false);
+      toast.success(
+        isVideo ? "Recording added to Video + Voice tracks." : "Recording added to Voice track.",
+      );
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Couldn't add recording");
     } finally {
       setBusy("");
     }
@@ -841,6 +910,9 @@ export function TimelineStudio() {
         >
           <Library className="h-4 w-4" /> Add from My Library
         </Button>
+        <Button size="sm" variant="outline" onClick={() => setShowRecord((v) => !v)}>
+          Record screen / camera / mic
+        </Button>
         <Button size="sm" variant="outline" onClick={addCaption}>
           <Captions className="h-4 w-4" /> Add caption
         </Button>
@@ -867,6 +939,14 @@ export function TimelineStudio() {
           />
         </label>
       </div>
+
+      {showRecord && (
+        <RecordStudio
+          signedIn={!!user}
+          useLabel="Add to Timeline"
+          onUse={(file, mode) => void addRecording(file, mode)}
+        />
+      )}
 
       {showLibrary && (
         <section

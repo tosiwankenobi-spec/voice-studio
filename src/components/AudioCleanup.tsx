@@ -11,7 +11,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { detectFillers, LOUDNESS_TARGETS, type PauseCut } from "@/lib/cleanup";
+import {
+  detectFillers,
+  FILLER_CATEGORIES,
+  LOUDNESS_TARGETS,
+  type FillerOptions,
+  type PauseCut,
+} from "@/lib/cleanup";
+import { formatRecordTime } from "@/lib/recording";
 import type { Word } from "@/lib/audio";
 export type CleanupOptions = {
   fillers: number[];
@@ -42,8 +49,9 @@ export function AudioCleanup({
     [loudness, setLoudness] = useState("Podcast");
   const [unchecked, setUnchecked] = useState<Set<string>>(new Set()),
     [busy, setBusy] = useState(false),
-    [ab, setAb] = useState(false);
-  const fillers = detectFillers(words),
+    [ab, setAb] = useState(false),
+    [categories, setCategories] = useState<FillerOptions>({});
+  const fillers = detectFillers(words, categories),
     selected = fillers.filter((f) => !unchecked.has(f.id)).flatMap((f) => f.indices);
   const cuts = pauses(threshold, target),
     saved = cuts.reduce((sum, c) => sum + c.saved, 0);
@@ -80,12 +88,19 @@ export function AudioCleanup({
   return (
     <section className="mt-6 border-t pt-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-display text-xl font-bold">Clean up audio</h2>
+        <h2 className="font-display text-xl font-bold">AI filler cleanup</h2>
         <Button variant="ghost" size="sm" disabled={!canUndo || busy} onClick={undo}>
           <Undo2 className="h-4 w-4" />
           Undo cleanup
         </Button>
       </div>
+      {!words.length && (
+        <p className="mt-3 rounded-xl bg-muted p-3 text-sm text-muted-foreground">
+          Filler cleanup needs word timings from transcription. Upload or record in the Editor first
+          — transcription is about 1 credit per 60 seconds (word timing 1–2 credits per 60 seconds).
+          Cleanup itself is free and undoable.
+        </p>
+      )}
       <div className="mt-5 grid gap-6 md:grid-cols-2">
         <div>
           <h3 className="text-sm font-semibold">Shorten long pauses</h3>
@@ -118,8 +133,13 @@ export function AudioCleanup({
             />
           </div>
           <p className="mt-3 text-sm text-primary">
-            {cuts.length} pauses · {saved.toFixed(2)} s saved
+            {cuts.length} long pauses · {saved.toFixed(2)} s saved
           </p>
+          {cuts.length > 0 && (
+            <p className="mt-1 max-h-20 overflow-y-auto text-xs text-muted-foreground">
+              At {cuts.map((c) => formatRecordTime(c.start)).join(", ")}
+            </p>
+          )}
           <Button
             className="mt-3"
             variant="outline"
@@ -132,7 +152,36 @@ export function AudioCleanup({
           </Button>
         </div>
         <div>
-          <h3 className="text-sm font-semibold">Filler words · {fillers.length}</h3>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold">Fillers & retakes · {fillers.length}</h3>
+            {fillers.length > 0 && (
+              <span className="flex gap-1">
+                <Button size="sm" variant="ghost" onClick={() => setUnchecked(new Set())}>
+                  Select all
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setUnchecked(new Set(fillers.map((f) => f.id)))}
+                >
+                  None
+                </Button>
+              </span>
+            )}
+          </div>
+          <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
+            {FILLER_CATEGORIES.map((c) => (
+              <label key={c.id} className="flex items-center gap-1 text-xs text-muted-foreground">
+                <Checkbox
+                  checked={categories[c.id] !== false}
+                  onCheckedChange={(v) =>
+                    setCategories((prev) => ({ ...prev, [c.id]: v === true }))
+                  }
+                />
+                {c.label}
+              </label>
+            ))}
+          </div>
           <div className="mt-3 max-h-40 space-y-2 overflow-y-auto">
             {fillers.map((f) => (
               <label key={f.id} className="flex items-center gap-2 text-sm">
@@ -147,12 +196,17 @@ export function AudioCleanup({
                     })
                   }
                 />
+                <span className="font-mono text-xs text-muted-foreground">
+                  {formatRecordTime(f.start)}
+                </span>
                 <span>{f.label}</span>
                 <span className="text-xs text-muted-foreground">{f.reason}</span>
               </label>
             ))}
             {!fillers.length && (
-              <p className="text-sm text-muted-foreground">No filler words found.</p>
+              <p className="text-sm text-muted-foreground">
+                No fillers or retakes found with these settings.
+              </p>
             )}
           </div>
           <Button
@@ -163,7 +217,7 @@ export function AudioCleanup({
             onClick={() => run({ ...options, pauses: false, noise: "off", loudness: null })}
           >
             <Scissors className="h-4 w-4" />
-            Remove checked fillers
+            Remove checked fillers & retakes
           </Button>
         </div>
         <div>
@@ -222,7 +276,7 @@ export function AudioCleanup({
           disabled={busy}
           onClick={() =>
             run({
-              fillers: detectFillers(words).flatMap((f) => f.indices),
+              fillers: detectFillers(words, categories).flatMap((f) => f.indices),
               pauses: true,
               threshold: 0.7,
               target: 0.35,
@@ -236,7 +290,7 @@ export function AudioCleanup({
         </Button>
         <Button variant="outline" disabled={busy} onClick={() => listen(!ab)}>
           <Play className="h-4 w-4" />
-          {ab ? "B: Preview cleanup" : "A: Preview original"}
+          {ab ? "B: Hear cleaned" : "A: Hear original"}
         </Button>
         {busy && (
           <span role="status" className="self-center text-sm text-muted-foreground">

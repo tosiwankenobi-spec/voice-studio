@@ -32,6 +32,7 @@ import {
 import { changedSpan, patchRange, sliceTimeline, matchPatch } from "@/lib/patch";
 import { AudioCleanup, type CleanupOptions } from "./AudioCleanup";
 import {
+  fillerCutPlan,
   pauseCuts,
   placedCleanupWords,
   reduceNoise,
@@ -420,19 +421,8 @@ export function Timeline({
     let next = segs;
     // Cut only within each placed segment, avoiding removal of repeated source occurrences.
     const positions = placedCleanupWords(segs, words);
-    const removed = new Set(options.fillers);
-    const ranges: { start: number; end: number }[] = [];
-    for (const k of removed) {
-      const w = positions[k];
-      if (!w) continue;
-      const prev = positions[k - 1],
-        following = positions[k + 1];
-      ranges.push({
-        start: prev ? (prev.e + w.s) / 2 : w.s,
-        end: following ? (w.e + following.s) / 2 : w.e,
-      });
-    }
-    ranges.sort((a, b) => b.start - a.start);
+    // Merged cut plan: adjacent fillers/retakes become one clean cut.
+    const ranges = fillerCutPlan(positions, options.fillers).sort((a, b) => b.start - a.start);
     for (const range of ranges)
       next = [
         ...sliceTimeline(next, 0, range.start),
