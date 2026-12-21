@@ -7,6 +7,12 @@ import {
   type Cue,
 } from "./captions";
 import { contrastText, type BrandKit } from "./brand";
+import {
+  activeWordIndex,
+  captionLayout,
+  chunkStyleForLook,
+  type CaptionLookSettings,
+} from "./caption-style";
 import { transitionFrame, transitionProgress, type ClipTransition } from "./transitions";
 import type { Word } from "./audio";
 
@@ -45,6 +51,8 @@ export type ExtraAudioTrack = {
 export type ExportOptions = {
   format?: VideoFormat;
   captions?: CaptionStyle;
+  /** Styled-caption look (Timeline Studio); overrides legacy caption drawing. */
+  captionLook?: CaptionLookSettings;
   extraAudio?: ExtraAudioTrack[];
   /** Brand kit to apply (logo, colours, intro/outro cards). */
   brand?: (BrandKit & { logoUrl: string | null }) | null;
@@ -217,6 +225,98 @@ function drawCaption(
   ctx.restore();
 }
 
+/**
+ * Styled caption (Karaoke / Bold Pop / Minimal / Boxed) using the same
+ * layout maths as the Timeline preview — safe zones per aspect, karaoke
+ * active-word highlight tracking scene-local time.
+ */
+function drawStyledCaption(
+  ctx: CanvasRenderingContext2D,
+  cue: Cue,
+  t: number,
+  settings: CaptionLookSettings,
+  W: number,
+  H: number,
+  font: string,
+) {
+  const layout = captionLayout(settings, W, H);
+  const base = Math.min(W, H);
+  const maxW = W * layout.maxWidthFraction;
+  const y = H * layout.y;
+  ctx.save();
+  ctx.textBaseline = "middle";
+  ctx.lineJoin = "round";
+  if (settings.look === "karaoke" || settings.look === "bold-pop") {
+    const words = cue.words.map((w) => (layout.uppercase ? w.w.toUpperCase() : w.w));
+    const text = words.join(" ");
+    // Bold Pop pops in: quick scale-up over the first 120ms of the cue.
+    const pop =
+      settings.look === "bold-pop" ? 0.85 + 0.15 * Math.min(1, Math.max(0, (t - cue.s) / 0.12)) : 1;
+    const size = fitFont(
+      ctx,
+      text + " ",
+      layout.weight,
+      Math.round(base * layout.fontFraction * pop),
+      font,
+      maxW,
+    );
+    const widths = words.map((w) => ctx.measureText(w + " ").width);
+    const total = widths.reduce((a, b) => a + b, 0);
+    if (settings.background) {
+      ctx.fillStyle = "rgba(0,0,0,0.72)";
+      roundRect(
+        ctx,
+        W / 2 - total / 2 - size * 0.4,
+        y - size * 0.75,
+        total + size * 0.8,
+        size * 1.5,
+        size * 0.35,
+      );
+    }
+    ctx.lineWidth = size * 0.16;
+    ctx.strokeStyle = "rgba(0,0,0,0.85)";
+    ctx.textAlign = "left";
+    const active = settings.look === "karaoke" ? activeWordIndex(cue.words, t) : -1;
+    let x = W / 2 - total / 2;
+    words.forEach((w, i) => {
+      if (!settings.background) ctx.strokeText(w, x, y);
+      ctx.fillStyle = i === active ? settings.highlight : settings.color;
+      ctx.fillText(w, x, y);
+      x += widths[i]!;
+    });
+  } else {
+    // Minimal / Boxed: wrapped lines, optional pill per line.
+    const size = Math.round(base * layout.fontFraction);
+    ctx.font = `${layout.weight} ${size}px "${font}", sans-serif`;
+    const lines = wrapLines(cue.text, W > H ? 48 : 28, layout.maxLines);
+    const lh = size * 1.35;
+    const y0 = y - ((lines.length - 1) * lh) / 2;
+    ctx.textAlign = "center";
+    lines.forEach((line, i) => {
+      const ly = y0 + i * lh;
+      if (settings.background) {
+        const w = Math.min(maxW, ctx.measureText(line).width + size * 1.1);
+        ctx.fillStyle = settings.look === "boxed" ? "rgba(0,0,0,0.88)" : "rgba(0,0,0,0.65)";
+        roundRect(
+          ctx,
+          W / 2 - w / 2,
+          ly - lh / 2,
+          w,
+          lh,
+          settings.look === "boxed" ? lh / 2 : size * 0.25,
+        );
+      } else {
+        ctx.lineWidth = size * 0.14;
+        ctx.strokeStyle = "rgba(0,0,0,0.85)";
+        ctx.strokeText(line, W / 2, ly);
+      }
+      ctx.fillStyle = settings.color;
+      ctx.fillText(line, W / 2, ly);
+    });
+  }
+  ctx.restore();
+}
+
 function drawCard(
   ctx: CanvasRenderingContext2D,
   W: number,
@@ -342,7 +442,9 @@ export async function exportVideo(
   const brand = opts.brand ?? null;
   const font = brand?.font ?? "Plus Jakarta Sans";
   const highlight = brand?.primary ?? "#2dd4ff";
-  const style = opts.captions ?? "none";
+  const style = opts.captionLook
+    ? chunkStyleForLook(opts.captionLook.look)
+    : (opts.captions ?? "none");
   const ac = new AudioContext();
   const videos: HTMLVideoElement[] = [];
   const sources: AudioBufferSourceNode[] = [];
@@ -586,8 +688,6 @@ export async function exportVideo(
             if (transition && i > 0) prepared[i - 1]?.video?.pause();
             drawVisual(p, local, 1, 0, 1);
           }
-          const cue = cueAt(p.cues, local);
-          if (cue) drawCaption(ctx, cue, local, style, W, H, font, highlight);
           drawOverlays(ctx, W, H, opts, logo, font);
           // The 0.4s edge fade yields to a real transition at either edge.
           const fadeIn = transition ? 1 : local / 0.4;
@@ -596,6 +696,12 @@ export async function exportVideo(
           if (fade < 1) {
             ctx.fillStyle = "rgba(0,0,0," + (1 - fade) + ")";
             ctx.fillRect(0, 0, W, H);
+          }
+          // Captions draw last: always above transitions, dips and fades.
+          const cue = cueAt(p.cues, local);
+          if (cue) {
+            if (opts.captionLook) drawStyledCaption(ctx, cue, local, opts.captionLook, W, H, font);
+            else drawCaption(ctx, cue, local, style, W, H, font, highlight);
           }
           return;
         }

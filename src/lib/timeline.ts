@@ -1,4 +1,16 @@
-import { buildCues, estimateWordTimes, type CaptionStyle, type Cue } from "./captions";
+import {
+  buildCues,
+  estimateWordTimes,
+  type CaptionStyle,
+  type Cue,
+  type TimedWord,
+} from "./captions";
+import {
+  NEW_PROJECT_CAPTION_LOOK,
+  parseCaptionLook,
+  parseClipWords,
+  type CaptionLookSettings,
+} from "./caption-style";
 import { clampTransition, parseTransition, type ClipTransition } from "./transitions";
 import type { RenderScene } from "./video-export";
 
@@ -117,6 +129,9 @@ export type TimelineClip = {
   transitionIn?: ClipTransition | undefined;
   /** Caption text, or the spoken text of a voice clip (for auto-captions). */
   text?: string | undefined;
+  /** Caption clips only: real word timings relative to clip start, when a
+   * transcription/alignment supplied them. Absent = estimated timing. */
+  words?: TimedWord[] | undefined;
 };
 
 export type TrackSettings = { muted: boolean; solo: boolean };
@@ -126,6 +141,8 @@ export type TimelineProject = {
   tracks: Record<TrackKind, TrackSettings>;
   /** Music automatically dips under voice clips. */
   duckMusic: boolean;
+  /** Styled-caption look (preview + burned export), stored in draft JSON. */
+  captionLook: CaptionLookSettings;
 };
 
 export const MIN_CLIP_SECONDS = 0.2;
@@ -143,6 +160,7 @@ export function emptyProject(title = "Untitled timeline"): TimelineProject {
       captions: { muted: false, solo: false },
     },
     duckMusic: true,
+    captionLook: { ...NEW_PROJECT_CAPTION_LOOK },
   };
 }
 
@@ -258,7 +276,11 @@ export function splitClip(
   if (!clip) return project;
   const local = at - clip.start;
   if (local < MIN_CLIP_SECONDS || clip.duration - local < MIN_CLIP_SECONDS) return project;
-  const left = { ...clip, duration: round3(local) };
+  const left: TimelineClip = {
+    ...clip,
+    duration: round3(local),
+    words: clip.words?.filter((w) => w.s < local),
+  };
   const right: TimelineClip = {
     ...clip,
     transitionIn: undefined,
@@ -268,6 +290,9 @@ export function splitClip(
     offset: round3(clip.offset + local),
     duration: round3(clip.duration - local),
     fadeIn: 0,
+    words: clip.words
+      ?.filter((w) => w.s >= local)
+      .map((w) => ({ ...w, s: round3(w.s - local), e: round3(w.e - local) })),
   };
   return {
     ...project,
@@ -379,7 +404,9 @@ export function timelineCues(project: TimelineProject, style: CaptionStyle): Cue
   const cues: Cue[] = [];
   for (const clip of trackClips(project, "captions")) {
     if (clip.muted || !clip.text?.trim()) continue;
-    const words = estimateWordTimes(clip.text, clip.duration, clip.start);
+    const words = clip.words?.length
+      ? clip.words.map((w) => ({ ...w, s: w.s + clip.start, e: w.e + clip.start }))
+      : estimateWordTimes(clip.text, clip.duration, clip.start);
     cues.push(...buildCues(words, style === "none" ? "subtitle" : style));
   }
   return cues.sort((a, b) => a.s - b.s);
@@ -454,9 +481,15 @@ export function timelineExportPlan(
     if (caption && !caption.muted && caption.text?.trim()) {
       scene.text = caption.text;
       // Word times relative to this scene, estimated over the caption clip.
-      scene.words = estimateWordTimes(caption.text, caption.duration, caption.start - at).map(
-        (w) => ({ ...w, s: Math.max(0, w.s), e: Math.max(0.01, w.e) }),
-      );
+      scene.words = (
+        caption.words?.length
+          ? caption.words.map((w) => ({
+              ...w,
+              s: w.s + caption.start - at,
+              e: w.e + caption.start - at,
+            }))
+          : estimateWordTimes(caption.text, caption.duration, caption.start - at)
+      ).map((w) => ({ ...w, s: Math.max(0, w.s), e: Math.max(0.01, w.e) }));
     }
     scenes.push(scene);
   }
@@ -531,6 +564,43 @@ export function captionClipsFromText(
   return clips;
 }
 
+/**
+ * Merge a caption clip with the next caption clip: text joins, the merged
+ * clip spans to the next clip's end. Real word timings survive only when
+ * both clips carry them (offset by the gap); otherwise timing is estimated.
+ */
+export function mergeCaptionWithNext(project: TimelineProject, id: string): TimelineProject {
+  const clip = project.clips.find((c) => c.id === id);
+  if (!clip || clip.track !== "captions") return project;
+  const next = trackClips(project, "captions").find(
+    (c) => c.start >= clipEnd(clip) - 0.001 && c.id !== id,
+  );
+  if (!next) return project;
+  const text = [clip.text?.trim(), next.text?.trim()].filter(Boolean).join(" ");
+  const words =
+    clip.words?.length && next.words?.length
+      ? [
+          ...clip.words,
+          ...next.words.map((w) => ({
+            ...w,
+            s: round3(w.s + next.start - clip.start),
+            e: round3(w.e + next.start - clip.start),
+          })),
+        ]
+      : undefined;
+  const merged: TimelineClip = {
+    ...clip,
+    name: text.slice(0, 40) || clip.name,
+    duration: round3(clipEnd(next) - clip.start),
+    text,
+    words,
+  };
+  return {
+    ...project,
+    clips: project.clips.flatMap((c) => (c.id === id ? [merged] : c.id === next.id ? [] : [c])),
+  };
+}
+
 /** Validate/normalise a stored project (draft JSON). Returns null when unusable. */
 export function parseTimelineProject(raw: unknown): TimelineProject | null {
   if (!raw || typeof raw !== "object") return null;
@@ -571,6 +641,7 @@ export function parseTimelineProject(raw: unknown): TimelineProject | null {
           ? clampTransition(parseTransition(c.transitionIn), c.duration)
           : undefined,
       text: typeof c.text === "string" ? c.text.slice(0, 5000) : undefined,
+      words: c.track === "captions" ? parseClipWords(c.words, c.duration) : undefined,
     });
   }
   const tracks = { ...base.tracks };
@@ -580,5 +651,11 @@ export function parseTimelineProject(raw: unknown): TimelineProject | null {
       if (t) tracks[kind] = { muted: t.muted === true, solo: t.solo === true };
     }
   }
-  return { title: base.title, clips, tracks, duckMusic: p.duckMusic !== false };
+  return {
+    title: base.title,
+    clips,
+    tracks,
+    duckMusic: p.duckMusic !== false,
+    captionLook: parseCaptionLook(p.captionLook),
+  };
 }

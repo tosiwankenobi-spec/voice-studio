@@ -9,6 +9,7 @@ import {
   errorMessage,
   gainAt,
   isShortcutBlockedTarget,
+  mergeCaptionWithNext,
   moveClip,
   musicGainEnvelope,
   parseTimelineProject,
@@ -438,5 +439,69 @@ describe("keyboard shortcuts and error messages", () => {
     });
     expect(plan.scenes[2]).toMatchObject({ image: "two.png" });
     expect(plan.scenes[2]!.transition).toBeUndefined();
+  });
+});
+
+describe("styled captions in the project model", () => {
+  it("new projects start on Karaoke; old drafts parse to Minimal", () => {
+    expect(emptyProject().captionLook.look).toBe("karaoke");
+    const old = parseTimelineProject({ title: "old", clips: [] });
+    expect(old?.captionLook.look).toBe("minimal");
+  });
+
+  it("caption look round-trips through draft JSON", () => {
+    const p = {
+      ...emptyProject(),
+      captionLook: {
+        look: "boxed" as const,
+        scale: 1.25,
+        position: "top" as const,
+        color: "#ffee00",
+        highlight: "#00ffcc",
+        background: true,
+      },
+    };
+    expect(parseTimelineProject(JSON.parse(JSON.stringify(p)))?.captionLook).toEqual(p.captionLook);
+  });
+
+  it("mergeCaptionWithNext joins text and span; split partitions real words", () => {
+    let p = emptyProject();
+    p = addClip(
+      p,
+      clip({
+        id: "c1",
+        track: "captions",
+        kind: "caption",
+        start: 0,
+        duration: 2,
+        text: "hello there",
+        words: [
+          { w: "hello", s: 0, e: 0.5 },
+          { w: "there", s: 1, e: 1.5 },
+        ],
+      }),
+    );
+    p = addClip(
+      p,
+      clip({
+        id: "c2",
+        track: "captions",
+        kind: "caption",
+        start: 2,
+        duration: 2,
+        text: "general kenobi",
+        words: [{ w: "general", s: 0, e: 0.5 }],
+      }),
+    );
+    const merged = mergeCaptionWithNext(p, "c1");
+    const caps = merged.clips.filter((c) => c.track === "captions");
+    expect(caps).toHaveLength(1);
+    expect(caps[0]!.text).toBe("hello there general kenobi");
+    expect(caps[0]!.duration).toBe(4);
+    expect(caps[0]!.words?.at(-1)).toMatchObject({ w: "general", s: 2 });
+    const split = splitClip(p, "c1", 0.75, "c1b");
+    const halves = split.clips.filter((c) => c.track === "captions" && c.start < 2);
+    expect(halves[0]!.words?.map((w) => w.w)).toEqual(["hello"]);
+    expect(halves[1]!.words?.[0]).toMatchObject({ w: "there", s: 0.25 });
   });
 });

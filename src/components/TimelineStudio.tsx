@@ -39,6 +39,15 @@ import {
 } from "@/lib/transitions";
 import type { RecordMode } from "@/lib/recording";
 import { toSrt, toVtt } from "@/lib/captions";
+import {
+  CAPTION_LOOKS,
+  captionFrameAt,
+  captionLayout,
+  captionLookPreset,
+  chunkStyleForLook,
+  type CaptionLookId,
+  type CaptionPosition,
+} from "@/lib/caption-style";
 import { exportVideo } from "@/lib/video-export";
 import { readVeraSetup, veraSetupKey } from "@/lib/vera-actions";
 import { batchTimelineKey, readBatchTimelineHandoff } from "@/lib/batch";
@@ -54,6 +63,7 @@ import {
   errorMessage,
   gainAt,
   isShortcutBlockedTarget,
+  mergeCaptionWithNext,
   moveClip,
   musicGainEnvelope,
   patchClip,
@@ -678,7 +688,7 @@ export function TimelineStudio() {
 
   /* ---------- export ---------- */
   async function exportMp4() {
-    const plan = timelineExportPlan(project, exportOpts.settings.captions);
+    const plan = timelineExportPlan(project, chunkStyleForLook(project.captionLook.look));
     if (!plan.scenes.length || plan.duration <= 0) {
       toast.error("Add at least one clip first.");
       return;
@@ -687,6 +697,8 @@ export function TimelineStudio() {
     try {
       const blob = await exportVideo(plan.scenes, () => undefined, {
         ...exportOpts.options,
+        captions: chunkStyleForLook(project.captionLook.look),
+        captionLook: project.captionLook,
         extraAudio: plan.audio,
       });
       const ext = blob.type.includes("mp4") ? "mp4" : "webm";
@@ -720,7 +732,7 @@ export function TimelineStudio() {
   }
 
   function exportCaptions(format: "srt" | "vtt") {
-    const plan = timelineExportPlan(project, exportOpts.settings.captions);
+    const plan = timelineExportPlan(project, chunkStyleForLook(project.captionLook.look));
     if (!plan.cues.length) {
       toast.error("No caption clips yet.");
       return;
@@ -738,6 +750,17 @@ export function TimelineStudio() {
     return ticks;
   }, [duration, zoom]);
 
+  const frameW = exportOpts.settings.format === "9:16" ? 1080 : 1920;
+  const frameH =
+    exportOpts.settings.format === "9:16"
+      ? 1920
+      : exportOpts.settings.format === "1:1"
+        ? 1080
+        : 1080;
+  const captionFrame =
+    activeCaption?.text && !activeCaption.muted
+      ? captionFrameAt(activeCaption, playhead, project.captionLook)
+      : null;
   const aspect =
     exportOpts.settings.format === "9:16"
       ? "aspect-[9/16] max-h-[420px]"
@@ -882,10 +905,44 @@ export function TimelineStudio() {
                 style={{ background: frameNow.dipColor, opacity: frameNow.dipAlpha }}
               />
             )}
-            {activeCaption?.text && !activeCaption.muted && (
-              <p className="absolute inset-x-4 bottom-4 z-10 rounded-lg bg-black/70 px-3 py-1.5 text-center text-sm font-semibold text-white">
-                {activeCaption.text}
-              </p>
+            {captionFrame && (
+              <div
+                className="pointer-events-none absolute inset-x-0 z-10 flex justify-center px-4"
+                style={{
+                  top: `${captionLayout(project.captionLook, frameW, frameH).y * 100}%`,
+                  transform: "translateY(-50%)",
+                }}
+              >
+                <p
+                  className={`text-center leading-tight ${
+                    project.captionLook.background
+                      ? project.captionLook.look === "boxed"
+                        ? "rounded-full bg-black/90 px-4 py-1.5"
+                        : "rounded-lg bg-black/65 px-3 py-1.5"
+                      : "[text-shadow:0_2px_10px_rgba(0,0,0,0.9),0_0_3px_rgba(0,0,0,0.9)]"
+                  }`}
+                  style={{
+                    color: project.captionLook.color,
+                    fontWeight: captionLayout(project.captionLook, frameW, frameH).weight,
+                    fontSize: `clamp(13px, ${captionLayout(project.captionLook, frameW, frameH).fontFraction * 62}vw, 44px)`,
+                    maxWidth: `${captionLayout(project.captionLook, frameW, frameH).maxWidthFraction * 100}%`,
+                  }}
+                >
+                  {captionFrame.cue.words.map((w, i) => (
+                    <span
+                      key={i}
+                      style={
+                        project.captionLook.look === "karaoke" && i === captionFrame.activeIndex
+                          ? { color: project.captionLook.highlight }
+                          : undefined
+                      }
+                    >
+                      {project.captionLook.look === "bold-pop" ? w.w.toUpperCase() : w.w}
+                      {i < captionFrame.cue.words.length - 1 ? " " : ""}
+                    </span>
+                  ))}
+                </p>
+              </div>
             )}
           </div>
           <div className="mt-3 flex items-center gap-3">
@@ -917,9 +974,10 @@ export function TimelineStudio() {
             />
           </div>
           <p className="mt-2 text-[11px] text-muted-foreground">
-            Preview approximates the export — brand cards and the chosen caption style are applied
-            when you export. Video clips play muted; add sound on the Voice, Music or Effects
-            tracks.
+            Preview shows your caption style live — Karaoke highlight tracks the playhead
+            {captionFrame?.estimated ? " (word timing estimated from the caption length)" : ""}.
+            Brand cards apply at export. Video clips play muted; add sound on the Voice, Music or
+            Effects tracks.
           </p>
         </section>
 
@@ -992,6 +1050,52 @@ export function TimelineStudio() {
                       if it's first. Shows in preview and export, free.
                     </p>
                   </div>
+                )}
+                {selected.kind === "caption" && (
+                  <>
+                    <div className="grid grid-cols-2 gap-2">
+                      <label className="text-xs">
+                        Starts (s)
+                        <Input
+                          type="number"
+                          min={0}
+                          step={0.1}
+                          value={selected.start}
+                          onChange={(e) =>
+                            setProjectState(
+                              moveClip(project, selected.id, Number(e.target.value) || 0),
+                            )
+                          }
+                        />
+                      </label>
+                      <label className="text-xs">
+                        Length (s)
+                        <Input
+                          type="number"
+                          min={0.2}
+                          step={0.1}
+                          value={selected.duration}
+                          onChange={(e) =>
+                            setProjectState(
+                              trimClip(
+                                project,
+                                selected.id,
+                                "end",
+                                (Number(e.target.value) || selected.duration) - selected.duration,
+                              ),
+                            )
+                          }
+                        />
+                      </label>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setProject(mergeCaptionWithNext(project, selected.id))}
+                    >
+                      Merge with next caption
+                    </Button>
+                  </>
                 )}
                 {selected.kind === "caption" && (
                   <textarea
@@ -1117,6 +1221,122 @@ export function TimelineStudio() {
                 move them, drag their edges to trim. Keys: Space play, S split, Delete, Ctrl+Z undo.
               </p>
             )}
+          </section>
+
+          <section aria-label="Caption style" className="rounded-2xl border bg-card p-3">
+            <h2 className="font-display text-sm font-semibold">Caption style — free</h2>
+            <div className="mt-2 grid grid-cols-2 gap-1.5" role="group" aria-label="Caption look">
+              {CAPTION_LOOKS.map(({ id, label, hint }) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={project.captionLook.look === id}
+                  title={hint}
+                  className={`rounded-lg border px-2 py-1.5 text-left text-xs font-semibold ${
+                    project.captionLook.look === id
+                      ? "border-primary bg-primary/10"
+                      : "hover:bg-muted"
+                  }`}
+                  onClick={() =>
+                    setProjectState({ ...project, captionLook: captionLookPreset(id) })
+                  }
+                >
+                  {label}
+                  <span className="block text-[10px] font-normal text-muted-foreground">
+                    {hint}
+                  </span>
+                </button>
+              ))}
+            </div>
+            <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
+              <label>
+                Position
+                <select
+                  aria-label="Caption position"
+                  className="mt-1 h-8 w-full rounded-md border bg-background px-2 text-sm"
+                  value={project.captionLook.position}
+                  onChange={(e) =>
+                    setProjectState({
+                      ...project,
+                      captionLook: {
+                        ...project.captionLook,
+                        position: e.target.value as CaptionPosition,
+                      },
+                    })
+                  }
+                >
+                  <option value="top">Top (safe zone)</option>
+                  <option value="centre">Centre</option>
+                  <option value="bottom">Bottom (safe zone)</option>
+                </select>
+              </label>
+              <label>
+                Size {Math.round(project.captionLook.scale * 100)}%
+                <input
+                  aria-label="Caption size"
+                  type="range"
+                  min={0.7}
+                  max={1.6}
+                  step={0.05}
+                  value={project.captionLook.scale}
+                  className="mt-2 w-full"
+                  onChange={(e) =>
+                    setProjectState({
+                      ...project,
+                      captionLook: { ...project.captionLook, scale: Number(e.target.value) },
+                    })
+                  }
+                />
+              </label>
+              <label className="flex items-center gap-2">
+                <input
+                  aria-label="Caption text colour"
+                  type="color"
+                  value={project.captionLook.color}
+                  className="h-8 w-10 rounded border bg-background"
+                  onChange={(e) =>
+                    setProjectState({
+                      ...project,
+                      captionLook: { ...project.captionLook, color: e.target.value },
+                    })
+                  }
+                />
+                Text colour
+              </label>
+              <label className="flex items-center gap-2">
+                <input
+                  aria-label="Karaoke highlight colour"
+                  type="color"
+                  value={project.captionLook.highlight}
+                  className="h-8 w-10 rounded border bg-background"
+                  onChange={(e) =>
+                    setProjectState({
+                      ...project,
+                      captionLook: { ...project.captionLook, highlight: e.target.value },
+                    })
+                  }
+                />
+                Highlight
+              </label>
+            </div>
+            <label className="mt-2 flex items-center gap-2 text-xs">
+              <input
+                type="checkbox"
+                checked={project.captionLook.background}
+                onChange={(e) =>
+                  setProjectState({
+                    ...project,
+                    captionLook: { ...project.captionLook, background: e.target.checked },
+                  })
+                }
+              />
+              Background pill behind captions
+            </label>
+            <p className="mt-2 text-[11px] text-muted-foreground">
+              Applies to preview and burned-in export in every size — 9:16 captions sit in the safe
+              zone above TikTok/Reels UI. Word timing is estimated from caption length unless real
+              timings were supplied. Saved with the project.
+            </p>
           </section>
 
           <section aria-label="Export" className="rounded-2xl border bg-card p-3">

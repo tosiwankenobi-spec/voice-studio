@@ -857,9 +857,15 @@ export const VERA_TOPICS: VeraTopic[] = [
       "webm",
       "mp3",
       "wav",
+      "karaoke captions",
+      "styled captions",
+      "caption style",
+      "word by word captions",
+      "tiktok captions",
+      "shorts captions",
     ],
     answer:
-      "Video exports offer 16:9 (YouTube), 9:16 (Shorts/Reels/TikTok) and 1:1 (square feed), caption styles — none, word-by-word karaoke highlight, two-line subtitles, or big bold centre — plus brand kit and AI-label options. Captions also download as .srt/.vtt files (word-timed where scenes carry timings). Dialogue and line takes export MP3 or WAV with .srt/.vtt captions. Exporting and saving to My Library are free; keep the tab open while a video records its scenes.",
+      "Video exports offer 16:9 (YouTube), 9:16 (Shorts/Reels/TikTok) and 1:1 (square feed), caption styles — none, word-by-word karaoke highlight, two-line subtitles, or big bold centre (Timeline Studio adds Karaoke, Bold Pop, Minimal and Boxed looks with colours, size and safe-zone position) — plus brand kit and AI-label options. Captions also download as .srt/.vtt files (word-timed where scenes carry timings). Dialogue and line takes export MP3 or WAV with .srt/.vtt captions. Exporting and saving to My Library are free; keep the tab open while a video records its scenes.",
     actions: ["/video", "/dialogue"],
   },
   {
@@ -1087,7 +1093,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "edit like descript",
     ],
     answer:
-      "Timeline Studio (/timeline) is the multitrack editor: Video/B-roll, Voice, Music, Effects and Captions tracks. Add clips from My Library or upload files, drag to move, drag edges to trim, split at the playhead (S key), duplicate, mute/solo tracks, set per-clip volume and fades. Music can duck automatically under voice clips, the free built-in Sounds & music beds panel adds royalty-free beds and effects at the playhead, and video clips can transition into each other (crossfade, dip to black/white, slide, zoom). Captions can be typed, added from a saved script, or auto-built from your voice clips' text. Projects save to your account and autosave. Export is free: MP4/WebM video (16:9, 9:16, 1:1) with burned captions, brand kit and AI label, plus MP3/WAV audio and .srt/.vtt caption files — rendering happens in your browser, so keep the tab open. Video clips on the timeline play muted; put sound on the Voice, Music or Effects tracks. Timeline editing itself costs no credits.",
+      "Timeline Studio (/timeline) is the multitrack editor: Video/B-roll, Voice, Music, Effects and Captions tracks. Add clips from My Library or upload files, drag to move, drag edges to trim, split at the playhead (S key), duplicate, mute/solo tracks, set per-clip volume and fades. Music can duck automatically under voice clips, the free built-in Sounds & music beds panel adds royalty-free beds and effects at the playhead, and video clips can transition into each other (crossfade, dip to black/white, slide, zoom). Captions can be typed, added from a saved script, or auto-built from your voice clips' text, and styled in the Caption style panel — Karaoke word-by-word highlight, Bold Pop, Minimal, or Boxed, with position, size, colours and background pill, previewed live and burned into the export in the 9:16 safe zone. Projects save to your account and autosave. Export is free: MP4/WebM video (16:9, 9:16, 1:1) with burned captions, brand kit and AI label, plus MP3/WAV audio and .srt/.vtt caption files — rendering happens in your browser, so keep the tab open. Video clips on the timeline play muted; put sound on the Voice, Music or Effects tracks. Timeline editing itself costs no credits.",
     actions: ["/timeline", "/library"],
   },
   {
