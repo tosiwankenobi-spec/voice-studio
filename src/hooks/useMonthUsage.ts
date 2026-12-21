@@ -1,8 +1,27 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { ELEVENLABS_MONTHLY_CHAR_CAPS, MONTHLY_ALLOWANCE, TRIAL_CREDITS, type Plan, creditsLeft, elevenLabsChars, elevenLabsRemaining, estimateElevenLabsCostUsd, monthStart, summarizeUsage, type UsageRow } from "@/lib/costs";
+import {
+  ELEVENLABS_MONTHLY_CHAR_CAPS,
+  MONTHLY_ALLOWANCE,
+  TRIAL_CREDITS,
+  type Plan,
+  creditsLeft,
+  elevenLabsChars,
+  elevenLabsRemaining,
+  estimateElevenLabsCostUsd,
+  monthStart,
+  summarizeUsage,
+  type UsageRow,
+} from "@/lib/costs";
 import { useAuth } from "@/hooks/useAuth";
-import { currentSubscription, loadSubscriptions, paidPlanForProduct, PLAN_CATALOG, type PaidPlanId, type SubscriptionSummary } from "@/lib/plans";
+import {
+  currentSubscription,
+  loadSubscriptions,
+  paidPlanForProduct,
+  PLAN_CATALOG,
+  type PaidPlanId,
+  type SubscriptionSummary,
+} from "@/lib/plans";
 
 async function loadMonth(): Promise<UsageRow[]> {
   const rows: UsageRow[] = [];
@@ -83,6 +102,8 @@ export function useMonthUsage() {
     subscription: q.data?.subscription ?? null,
     allowance,
     left: summary ? creditsLeft(summary.total, allowance) : null,
+    rows: q.data?.rows ?? [],
+    monthRows: q.data?.monthRows ?? [],
     share: summary ? summary.total / allowance : 0,
   };
 }

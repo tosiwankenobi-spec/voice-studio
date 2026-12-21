@@ -4,7 +4,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { AudioLines, Download, Loader2, RefreshCw, Save, Users } from "lucide-react";
+import { AudioLines, Download, Loader2, RefreshCw, Save, Star, Users } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { AISignIn } from "@/components/AISignIn";
 import { CostHint } from "@/components/CostHint";
@@ -36,6 +36,8 @@ import { download } from "@/lib/media-client";
 import { notifyVocalisCompletion } from "@/lib/push-client";
 import { readVeraSetup, veraSetupKey } from "@/lib/vera-actions";
 import { readTemplateSetup, templateSetupKey } from "@/lib/templates";
+import { useVoiceFavs } from "@/hooks/useVoiceFavs";
+import { isFavourite, voiceKindOf, type VoiceRef } from "@/lib/voice-favs";
 
 export const Route = createFileRoute("/dialogue")({
   head: () =>
@@ -60,6 +62,16 @@ function Dialogue() {
   const speakLibrary = useServerFn(speakWithLibraryVoice);
   const library = useVoiceLibrary(!!user);
   const voices = useQuery({ queryKey: ["voices"], queryFn: listVoices, enabled: !!user });
+  const voiceFavs = useVoiceFavs(user?.id);
+  const favState = { favourites: voiceFavs.favourites, recents: voiceFavs.recents };
+  const refFor = (sel: string): VoiceRef => ({
+    sel,
+    name:
+      voices.data?.find((x) => `saved:${x.id}` === sel)?.name ??
+      library.data?.voices?.find((x) => elevenSelection(x.id) === sel)?.name ??
+      sel,
+    kind: voiceKindOf(sel),
+  });
   const [script, setScript] = useState(EXAMPLE);
   const [cast, setCast] = useState<Record<string, string>>({});
   const [clips, setClips] = useState<Record<string, string>>({});
@@ -139,6 +151,7 @@ function Dialogue() {
         ? await speakLibrary({ data: { text: l.text, voiceId: elevenIdOf(v)!, delivery } })
         : await speak({ data: { text: l.text, voice: v, delivery } });
     const url = `data:${r.mime};base64,${r.audio}`;
+    voiceFavs.noteUsed(refFor(v));
     setClips((c) => ({ ...c, [keyOf(i)]: url }));
     setClipWords((c) => ({ ...c, [keyOf(i)]: r.words }));
     return { url, words: r.words };
@@ -349,6 +362,24 @@ function Dialogue() {
                     className="h-9 w-40 rounded-md border bg-background px-2"
                     aria-label={`Voice for ${sp}`}
                   >
+                    {voiceFavs.favourites.length > 0 && (
+                      <optgroup label="★ Favourites">
+                        {voiceFavs.favourites.map((r) => (
+                          <option key={r.sel} value={r.sel}>
+                            {r.name}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
+                    {voiceFavs.recents.length > 0 && (
+                      <optgroup label="Recently used">
+                        {voiceFavs.recents.map((r) => (
+                          <option key={r.sel} value={r.sel}>
+                            {r.name}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
                     {VOICES.map((v) => (
                       <option key={v}>{v}</option>
                     ))}
@@ -367,6 +398,18 @@ function Dialogue() {
                       </optgroup>
                     )}
                   </select>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="h-8 w-8 shrink-0"
+                    aria-label={`${isFavourite(favState, castFor(sp)) ? "Unfavourite" : "Favourite"} ${refFor(castFor(sp)).name}`}
+                    aria-pressed={isFavourite(favState, castFor(sp))}
+                    onClick={() => voiceFavs.toggle(refFor(castFor(sp)))}
+                  >
+                    <Star
+                      className={`h-4 w-4 ${isFavourite(favState, castFor(sp)) ? "fill-primary text-primary" : "text-muted-foreground"}`}
+                    />
+                  </Button>
                 </label>
               ))}
               {!speakers.length && (

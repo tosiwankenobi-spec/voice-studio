@@ -154,6 +154,64 @@ describe("Vera instant answers", () => {
     if (weak) expect(weak.confident).toBe(false);
   });
 
+  it("routes loudness questions to export presets, enhance questions to Studio Sound", () => {
+    expect(instantAnswer("what loudness for YouTube?", "/")?.topicId).toBe("export-loudness");
+    expect(instantAnswer("What loudness preset for a podcast export?", "/timeline")?.topicId).toBe(
+      "export-loudness",
+    );
+    expect(instantAnswer("My export is too quiet", "/timeline")?.topicId).toBe("export-loudness");
+    expect(instantAnswer("How do I enhance my recording?", "/enhance")?.topicId).toBe(
+      "studio-sound",
+    );
+    expect(instantAnswer("Remove the background noise from my recording", "/")?.topicId).toBe(
+      "studio-sound",
+    );
+  });
+
+  it("routes pause-tightening questions to the silence trimmer", () => {
+    expect(instantAnswer("How do I trim the long pauses in my recording?", "/")?.topicId).toBe(
+      "silence-trim",
+    );
+    expect(instantAnswer("Remove dead air from my podcast", "/enhance")?.topicId).toBe(
+      "silence-trim",
+    );
+  });
+
+  it("routes clip-cutting and fade questions to the clip trimmer", () => {
+    expect(instantAnswer("How do I trim my clip?", "/")?.topicId).toBe("clip-trim");
+    expect(instantAnswer("Cut off the start of my recording", "/enhance")?.topicId).toBe(
+      "clip-trim",
+    );
+    expect(instantAnswer("Add a fade out to my audio", "/")?.topicId).toBe("clip-trim");
+    // Pause-tightening still goes to the silence trimmer.
+    expect(instantAnswer("How do I trim the long pauses?", "/")?.topicId).toBe("silence-trim");
+  });
+
+  it("routes chapter-splitting questions to the chapter splitter", () => {
+    expect(instantAnswer("How do I split my recording into chapters?", "/")?.topicId).toBe(
+      "chapter-splitter",
+    );
+    expect(instantAnswer("How do I make YouTube chapters?", "/enhance")?.topicId).toBe(
+      "chapter-splitter",
+    );
+    // Audiobook generation still goes to Batch, pauses to silence trim.
+    expect(instantAnswer("Turn my book into an audiobook", "/")?.topicId).not.toBe(
+      "chapter-splitter",
+    );
+    expect(instantAnswer("How do I trim the long pauses?", "/")?.topicId).toBe("silence-trim");
+  });
+
+  it("routes audiogram questions to the audiogram maker", () => {
+    expect(instantAnswer("How do I make an audiogram?", "/")?.topicId).toBe("audiogram");
+    expect(
+      instantAnswer("Turn my clip into a social video with a waveform", "/library")?.topicId,
+    ).toBe("audiogram");
+    // Chapter splitting still goes to the chapter splitter.
+    expect(instantAnswer("How do I split my recording into chapters?", "/")?.topicId).toBe(
+      "chapter-splitter",
+    );
+  });
+
   it("search ranks the right topic first", () => {
     expect(searchKnowledge("pronunciation dictionary say it as", "/")[0]?.topic.id).toBe(
       "pronunciations",

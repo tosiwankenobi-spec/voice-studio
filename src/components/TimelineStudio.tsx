@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import {
   Camera,
   Captions,
@@ -52,6 +53,7 @@ import {
   type CaptionPosition,
 } from "@/lib/caption-style";
 import { exportVideo } from "@/lib/video-export";
+import { loudnessSummary } from "@/lib/loudness";
 import { readVeraSetup, veraSetupKey } from "@/lib/vera-actions";
 import { batchTimelineKey, readBatchTimelineHandoff } from "@/lib/batch";
 import { dubbingTimelineKey, readDubbingTimelineHandoff } from "@/lib/dubbing";
@@ -949,11 +951,16 @@ export function TimelineStudio({ initialDraftId }: { initialDraftId?: string | u
   async function exportAudio(format: "mp3" | "wav") {
     setBusy("audio");
     try {
-      const blob = await exportTimelineAudio(project, format);
+      const { blob, loudness } = await exportTimelineAudio(project, format, exportOpts.loudness);
+      exportOpts.setLoudnessReport(loudness);
       const url = URL.createObjectURL(blob);
       download(url, `${project.title.replace(/[^\w-]+/g, "-") || "timeline"}.${format}`);
       setTimeout(() => URL.revokeObjectURL(url), 5000);
-      toast.success(`Audio exported (${format.toUpperCase()}).`);
+      toast.success(
+        loudness.target === null
+          ? `Audio exported (${format.toUpperCase()}).`
+          : `Audio exported (${format.toUpperCase()}). ${loudnessSummary(loudness)}`,
+      );
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Audio export failed.");
     } finally {
@@ -1874,6 +1881,9 @@ export function TimelineStudio({ initialDraftId }: { initialDraftId?: string | u
             <p className="mt-2 text-[11px] text-muted-foreground">
               Rendering happens in your browser — keep this tab open while it exports.
             </p>
+            <Button asChild size="sm" variant="outline" className="mt-2">
+              <Link to="/publish">Publish kit — titles, thumbnail, checklist</Link>
+            </Button>
           </section>
         </aside>
       </div>

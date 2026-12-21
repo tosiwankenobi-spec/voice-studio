@@ -37,7 +37,9 @@ export const VERA_ROUTES = {
   "/voice-changer": "Open Voice changer",
   "/dubbing": "Open Dubbing studio",
   "/enhance": "Open Studio Sound",
+  "/audiogram": "Open Audiogram maker",
   "/templates": "Open Templates",
+  "/publish": "Open Publish Kit",
   "/ad": "Open Product Ad",
   "/avatar": "Open Talking Avatar",
   "/images": "Open Image Studio",
@@ -235,6 +237,18 @@ export const VERA_PAGES: Record<VeraRoute, VeraPage> = {
       "Is enhancing free?",
     ],
   },
+  "/audiogram": {
+    route: "/audiogram",
+    label: "Audiogram maker",
+    greeting:
+      "You're in the Audiogram maker. Pick a clip and I'll explain formats, waveform styles and export — it's free and runs on your device.",
+    suggestions: [
+      "How do I turn a clip into a social video?",
+      "Which format for TikTok or Reels?",
+      "Can it use my brand colours and logo?",
+      "How long can an audiogram be?",
+    ],
+  },
   "/templates": {
     route: "/templates",
     label: "Templates",
@@ -329,6 +343,17 @@ export const VERA_PAGES: Record<VeraRoute, VeraPage> = {
       "How do I test a pronunciation?",
     ],
   },
+  "/publish": {
+    route: "/publish",
+    label: "Publish Kit",
+    greeting:
+      "You're in the Publish Kit. I can explain titles, disclosure, thumbnails and the per-platform checklist — the kit prepares, you post.",
+    suggestions: [
+      "How does the publish kit work?",
+      "What AI disclosure do I need on YouTube?",
+      "Help me write a title and description",
+    ],
+  },
   "/brand": {
     route: "/brand",
     label: "Brand Kit",
@@ -368,6 +393,7 @@ export const VERA_PAGES: Record<VeraRoute, VeraPage> = {
     greeting:
       "You're on Usage & credits. Ask me what anything costs, how the trial works, or why generation stopped.",
     suggestions: [
+      "Where did my credits go?",
       "What does each tool cost in credits?",
       "Why did generation stop?",
       "How does the free trial work?",
@@ -434,6 +460,8 @@ export const VERA_NUDGES: Record<VeraRoute, string> = {
     "Tip: paste a transcript to skip transcription — translation is 1 credit per 2,000 characters, then normal speech cost.",
   "/enhance":
     "Tip: A/B with the buttons to keep your place — Podcast preset targets -16 LUFS, streaming -14.",
+  "/audiogram":
+    "Tip: 9:16 for Shorts/Reels/TikTok, and keep the tab in front while export records in real time.",
   "/templates":
     "Tip: template setup is free — generation still shows its exact estimate and waits for your approval.",
   "/ad": "Tip: reading your product page is free; the ad script is 2 credits.",
@@ -445,13 +473,15 @@ export const VERA_NUDGES: Record<VeraRoute, string> = {
     "Tip: scripts and clips here are private to your account; share files, not private links.",
   "/voices": "Tip: copying your voice needs the spoken consent sentence and the Creator plan.",
   "/pronunciation": "Tip: teach a name once here and every studio says it right after that.",
+  "/publish":
+    "Tip: the free title templates cost nothing — AI titles are 1 credit with the estimate on the button.",
   "/brand": "Tip: brand colours/logo you set here flow into video and ad exports.",
   "/developer":
     "Tip: a key is shown once and spends your credits — store it in server environment variables, never browser code.",
   "/api-docs":
     "Tip: every TTS response header shows the exact credits charged — no surprise billing.",
   "/usage":
-    "Tip: previews, cleanup and export are free — this page shows what actually cost credits.",
+    "Tip: the forecast is a straight line from your pace so far — previews, cleanup and export are free and listed at 0 credits.",
   "/pricing": `Trial vs Creator: trial is ${TRIAL_CREDITS} credits once, no card; Creator adds voice copying and monthly credits.`,
   "/auth": "Tip: asking me never needs an account — sign in only when you want to create and save.",
   "/responsible-use":
@@ -986,7 +1016,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "roll over",
       "usage",
     ],
-    answer: `Every tool shows its cost before you generate, and Usage & credits breaks down your month by tool and day. Rates: stock speech 1 credit/1,000 characters, your-voice speech 3/1,000, Claude writing 1/request, scene planning 2, ad scripts 2, translation 1/2,000 characters, transcription 1/60 seconds, word timing 1–2/60 seconds, voice copy 10, animated video 5/second, images 4 each. Previews, product-page reads, cleanup, export and library saving are free. Creator includes ${creatorCredits} credits a month; allowances reset on the 1st and don't roll over. Asking me (Vera) never costs credits.`,
+    answer: `Every tool shows its cost before you generate, and Usage insights (/usage) breaks down your month by tool and day, with a burn-rate forecast, cumulative-vs-pace chart, recent activity and a CSV export of your own records. Rates: stock speech 1 credit/1,000 characters, your-voice speech 3/1,000, Claude writing 1/request, scene planning 2, ad scripts 2, translation 1/2,000 characters, transcription 1/60 seconds, word timing 1–2/60 seconds, voice copy 10, animated video 5/second, images 4 each. Previews, product-page reads, cleanup, export and library saving are free. Creator includes ${creatorCredits} credits a month; allowances reset on the 1st and don't roll over. Asking me (Vera) never costs credits.`,
     actions: ["/usage", "/pricing"],
   },
   {
@@ -1332,6 +1362,26 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/library", "/projects"],
   },
   {
+    id: "publish-kit",
+    title: "Publish Kit (titles, thumbnail, checklist — you post)",
+    keywords: [
+      "publish kit",
+      "publish",
+      "post to youtube",
+      "post to tiktok",
+      "post to instagram",
+      "upload to youtube",
+      "title and description",
+      "hashtags",
+      "thumbnail",
+      "pinned comment",
+      "ai disclosure",
+    ],
+    answer:
+      "The Publish Kit (/publish) gets everything ready to post — it does not post for you, because Vocalis doesn't connect to your YouTube, TikTok or Instagram accounts. Pick a timeline project, script or clip (or paste a topic and script), choose the platform tab, and you get five free template title options (optional AI titles for 1 credit, estimate on the button), a description/caption with chapters when you add timed lines, hashtags, a pinned-comment draft, and — when the voice is AI-generated — the honest disclosure line plus the platform's own AI-label step on the checklist (YouTube “Altered content”, TikTok AI-generated label, Instagram AI label). The thumbnail maker renders 1280×720 or 1080×1920 covers with big text, your Brand Kit colours/logo, an optional background image, and a safe-zone guide; download the PNG, the whole package as .txt/.md, and an SRT from timed lines. Copy buttons on every field, then paste into the platform yourself. Free except optional AI titles.",
+    actions: ["/publish", "/timeline", "/projects"],
+  },
+  {
     id: "developer-api",
     title: "Developer API (keys, endpoints, pricing)",
     keywords: [
@@ -1362,10 +1412,8 @@ export const VERA_TOPICS: VeraTopic[] = [
       "audio enhance",
       "noise reduction",
       "background noise",
-      "loudness",
-      "normalize",
-      "normalise",
-      "lufs",
+      "clean up recording",
+      "cleanup recording",
       "de-ess",
       "sound better",
       "rough recording",
@@ -1392,6 +1440,136 @@ export const VERA_TOPICS: VeraTopic[] = [
     answer:
       "Project Templates (/templates) build a real studio setup in one click — setup is free, nothing spends. Podcast episode, Product ad (9:16), Narrated Short (karaoke captions) and Multicam tutorial open Timeline with tracks arranged, caption style and aspect set, a built-in music bed placed where it fits, and placeholder captions clearly marked [Replace]; Audiobook chapter opens Batch Studio pre-split into sample chapters; Dialogue scene opens Multi-voice with Host and Guest pre-cast and emotion-tagged sample lines. Each card shows exactly what it creates and the sample's credit cost from the real price list (stock voice 1 credit per 1,000 spoken characters, rounded per chapter/line); your own script is estimated exactly in the studio before you approve anything. You can also save your own: in Timeline choose 'Save as template' — it keeps structure only (tracks, caption look, aspect, multicam cuts, built-in sound choices), never your private media or words unless you explicitly include text. Your templates live in the gallery to start or delete. Starting a template needs sign-in; browsing is free.",
     actions: ["/templates", "/timeline", "/batch"],
+  },
+  {
+    id: "voice-favourites-compare",
+    title: "Favourite voices, recents, and A/B compare",
+    keywords: [
+      "favourite voice",
+      "favorite voice",
+      "favourites",
+      "favorites",
+      "star a voice",
+      "recent voices",
+      "recently used",
+      "compare voices",
+      "a/b",
+      "ab test",
+      "which voice is better",
+      "two voices same script",
+    ],
+    answer:
+      "Star any voice to favourite it — stock voices in the Voice studio grid, premium library voices in the library list (with a Favourites filter), and any cast voice in Multi-voice, including your copied voices. Favourites and your recently used voices (recorded after a successful generation, never a preview) sit at the top of the Voice picker and the Multi-voice cast list. Signed in they save to your account; signed out they stay on this device. To compare, open the A/B compare panel in the Voice studio: voice A is your current pick, choose voice B (favourites and recents are listed first), and you see the exact combined estimate before spending — stock 1 credit per 1,000 spoken characters, premium/copied 3, emotion tags never charged, dictionary applied. Tap Approve & generate both and both takes play side by side; save either or both to My Library, star the winner, or send the winner straight to Timeline. If one side fails, Vocalis says so plainly with the credits charged and never retries silently.",
+    actions: ["/voice", "/dialogue"],
+  },
+  {
+    id: "script-version-history",
+    title: "Script version history",
+    keywords: [
+      "version history",
+      "earlier draft",
+      "previous version",
+      "undo edit",
+      "restore script",
+      "lost my script",
+      "deleted my script",
+      "old draft",
+      "recover text",
+    ],
+    answer:
+      "Vocalis keeps earlier drafts of your saved scripts automatically. In the Voice studio, the Version history panel under the script editor lists snapshots taken as you edit — material changes, at most every 30 seconds, and a big deletion always snapshots first, so a bad paste never ends a good draft. Each version shows when it was saved, its word/character count and how it compares in length to your current text. View shows the full text or a word-by-word diff against current (added words highlighted, removed words struck through; very long scripts show counts instead). Restore loads that version into the editor — your current text is snapshotted first, so you can undo the restore from the same list — and normal autosave then keeps it. You can also copy or delete a version. It keeps the last 20 versions per script across your 30 most recently edited scripts, it's free (no credits), and history starts after a script's first save, so you need to be signed in.",
+    actions: ["/voice"],
+  },
+  {
+    id: "export-loudness",
+    title: "Export loudness presets",
+    keywords: [
+      "export loudness",
+      "loudness preset",
+      "too quiet",
+      "too loud",
+      "youtube loudness",
+      "tiktok loudness",
+      "podcast loudness",
+      "normalize export",
+      "normalise export",
+      "-14 lufs",
+      "-16 lufs",
+      "platform level",
+      "volume level export",
+    ],
+    answer:
+      "Exports can be loudness-normalized to a platform level, free and in your browser. In the export panel (Timeline, Video, Ad, Social clips) choose Export loudness: Off keeps the original level (the default, so nothing changes unless you pick), YouTube/TikTok/Reels -14 LUFS, Podcast -16, or Broadcast-ish -23. It applies to the video mix and to Timeline MP3/WAV, Batch Studio's combined MP3 has its own selector, and each My Library clip has a normalized-download button with a preset picker. Levels are RMS-based integrated LUFS (ITU-R BS.1770, the same measurement as Studio Sound; not a certified broadcast meter), with a -1 dB peak ceiling, and after exporting Vocalis shows the measured before/after level. Normalizing only changes level, it doesn't clean audio: a big boost on a quiet recording raises background noise too (Vocalis warns when the boost is large), so run Studio Sound first for rough recordings.",
+    actions: ["/timeline", "/batch", "/library", "/enhance"],
+  },
+  {
+    id: "silence-trim",
+    title: "Silence trimmer (tighten pauses)",
+    keywords: [
+      "silence trimmer",
+      "trim silence",
+      "remove silence",
+      "long pauses",
+      "shorten pauses",
+      "dead air",
+      "tighten recording",
+      "tighten pauses",
+      "gaps in recording",
+    ],
+    answer:
+      "The Silence trimmer on the Studio Sound page (/enhance) shortens long pauses in a recording, free and entirely in your browser — nothing leaves your device until you tap Save, and the original is never overwritten. Load a recording the same way as Studio Sound (upload, record, or My Library clip), pick Gentle (only gaps over 1.2 seconds, shortened to 0.4), Standard (over 0.7 to 0.25) or Tight (over 0.4 to 0.12), or tune the silence threshold, minimum pause and kept gap yourself — half the kept gap stays as padding on each side of the speech. Detected pauses are listed and shaded on the waveform with the exact time you'd save before anything is applied; A/B original vs trimmed, then save to My Library labelled Silence-trimmed, download WAV/MP3, or send to Timeline. Signed out you can trim and download; saving needs sign-in. Honest limit: it's threshold-based, not speech-aware, so quiet speech, breaths and soft word endings can be cut and music beds aren't a good fit — preview first.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
+    id: "clip-trim",
+    title: "Clip trimmer (cut start/end, fades)",
+    keywords: [
+      "clip trimmer",
+      "trim clip",
+      "trim recording",
+      "cut start",
+      "cut end",
+      "cut off beginning",
+      "fade in",
+      "fade out",
+      "shorten clip",
+      "crop audio",
+    ],
+    answer:
+      "The Clip trimmer on the Studio Sound page (/enhance) cuts a recording down to the part you want, free and entirely in your browser — nothing leaves your device until you tap Save, and the original is never overwritten. Load a recording the same way as Studio Sound (upload, record, or My Library clip), drag the waveform handles or type start/end times (seconds or m:ss, with ±0.1s/±1s nudge buttons), and add equal-power fade in/out up to 5 seconds each. It shows the original length, the kept selection and how much comes off the head and tail; Play selection (with optional loop) checks the cut, and Preview trimmed + faded plays the exact rendered result. Then save to My Library labelled Trimmed with the kept range, download WAV/MP3, or send it to Timeline. Signed out you can trim and download; saving needs sign-in. For long pauses inside a recording, the Silence trimmer on the same page is the right tool instead.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
+    id: "chapter-splitter",
+    title: "Chapter splitter (long recordings)",
+    keywords: [
+      "chapter splitter",
+      "split into chapters",
+      "chapter breaks",
+      "youtube chapters",
+      "chapters.txt",
+      "split long recording",
+      "chapter markers",
+    ],
+    answer:
+      "The Chapter splitter on the Studio Sound page (/enhance) finds chapter breaks at a long recording's long pauses, free and entirely in your browser — nothing leaves your device until you tap Save, and the original is never overwritten. Load the recording the same way as Studio Sound (upload, record, or My Library clip), tune the minimum pause (default 2 seconds), silence threshold and minimum chapter length (default 20 seconds — shorter segments merge into a neighbour), then check the chapter list: start time, duration, the pause that created each break, editable titles, and Play to hear each chapter start. Download a zip of numbered MP3/WAV chapter files plus chapters.txt, copy the YouTube-format chapter lines (00:00 first) for your description, send them straight to the Publish Kit, or save every chapter to My Library under its title (you confirm first, cap 50). Signed out you can split and download; saving needs sign-in. Honest limits: detection is pause-based, not speech-aware — a long thoughtful pause looks like a chapter break and a break with music under it won't be found — and no embedded chapter markers are written; chapters.txt is the portable version YouTube reads (it needs at least 3 chapters, each 10 seconds or more, and Vocalis warns when yours don't qualify).",
+    actions: ["/enhance", "/publish", "/library"],
+  },
+  {
+    id: "audiogram",
+    title: "Audiogram maker (clip to social video)",
+    keywords: [
+      "audiogram",
+      "waveform video",
+      "animated waveform",
+      "clip to video",
+      "audio to video",
+      "podcast clip video",
+      "social video from audio",
+    ],
+    answer:
+      "The Audiogram maker (/audiogram) turns a clip into a shareable social video with an animated waveform, free and entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits. Pick a clip by upload, record, or My Library, add a title and subtitle, choose 9:16 for Shorts/Reels/TikTok, 1:1 square or 16:9 YouTube, and a bars, line or circular waveform style. Your saved Brand Kit colours, font and logo apply automatically (override the colours any time), you can add a cover image, and the AI-generated voice label and progress bar can be toggled. Press play to preview — the waveform fills exactly as the export will — then Export records the video in real time in this tab, so keep the tab open and in front; clips are capped at 3 minutes, so trim longer recordings first with the Clip trimmer on the Studio Sound page. Download the MP4/WebM or save it to My Library; signed out you can make and download, saving and Library clips need sign-in.",
+    actions: ["/audiogram", "/enhance", "/library"],
   },
   {
     id: "vera-help",
@@ -1858,6 +2036,14 @@ export function instantAnswer(
   ) {
     return topicInstant(topicById("batch-audiobook"));
   }
+  // Publish Kit cues: "how do I post this to YouTube", "write my title and hashtags".
+  if (
+    /\b(publish kit|post (this|it|my video) (to|on) (youtube|tiktok|instagram)|upload (to|on) (youtube|tiktok|instagram)|title and (description|hashtags)|write (my|a) (title|description|hashtags|caption)|thumbnail|pinned comment|ai disclosure)\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("publish-kit"));
+  }
   // Developer API cues: "how does the API work", "create an API key".
   if (
     /\b(developer api|api key|api access|tts api|text to speech api|api docs|api documentation|integrate vocalis)\b/.test(
@@ -1882,9 +2068,52 @@ export function instantAnswer(
   ) {
     return topicInstant(topicById("projects-hub"));
   }
-  // Studio Sound cues: "enhance my recording", "remove background noise", "normalize loudness".
+  // Audiogram cues: "turn my clip into a waveform video", "audiogram".
   if (
-    /\b(studio sound|enhance (my|the|this|audio)|audio enhance|noise reduction|remove (the )?background noise|normalize|normalise|loudness|lufs|de-?ess)\b/.test(
+    /\b(audiogram|waveform video|animated waveform|turn (my|the|this|a) (clip|audio|recording|podcast) into a (social )?video|audio to video|clip to video)\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("audiogram"));
+  }
+  // Chapter-splitter cues: "split my recording into chapters",
+  // "YouTube chapters" — before clip/silence/batch chapter wording.
+  if (
+    /\b(chapter splitter|split (my|the|this|a)? ?(recording|audio|video|podcast|episode)? ?into chapters|chapter breaks|youtube chapters|chapters\.txt|chapter markers|split (a |my |the )?long (recording|audio))\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("chapter-splitter"));
+  }
+  // Clip-trim cues: "trim my clip", "cut off the start", "fade out".
+  // Before silence-trim/transitions so fades on a recording land here.
+  if (
+    /\b(clip trimmer|trim (the|my|a|this) (clip|recording|audio)|cut (off )?(the )?(start|end|beginning)|crop (the |my )?(audio|clip|recording)|fade (in|out)( (my|the|a|this))?( (clip|recording|audio))?|add a fade)\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("clip-trim"));
+  }
+  // Silence-trim cues: "trim the long pauses", "remove dead air".
+  if (
+    /\b(silence trimmer|trim (the )?silence|remove (the )?silence|long pauses|shorten (the )?pauses|dead air|tighten (my|the) (recording|pauses))\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("silence-trim"));
+  }
+  // Export-loudness cues BEFORE Studio Sound: "what loudness for
+  // YouTube?" is about export levels, not enhancing a recording.
+  if (
+    /\b(export loudness|loudness (for|preset|level)|what loudness|youtube loudness|tiktok loudness|podcast loudness|too quiet|too loud|platform level|normalize (my |the )?export|normalise (my |the )?export)\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("export-loudness"));
+  }
+  // Studio Sound cues: "enhance my recording", "remove background noise".
+  if (
+    /\b(studio sound|enhance (my|the|this|audio)|audio enhance|noise reduction|remove (the )?background noise|clean up (my|the) recording|de-?ess)\b/.test(
       norm,
     )
   ) {

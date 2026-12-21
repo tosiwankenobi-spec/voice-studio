@@ -14,6 +14,12 @@ import {
   type CaptionLookSettings,
 } from "./caption-style";
 import { transitionFrame, transitionProgress, type ClipTransition } from "./transitions";
+import {
+  loudnessPreset,
+  normalizeChannels,
+  type LoudnessPresetId,
+  type LoudnessReport,
+} from "./loudness";
 import type { Word } from "./audio";
 
 export type RenderScene = {
@@ -60,6 +66,10 @@ export type ExportOptions = {
   badge?: string | undefined;
   /** Adds an "AI-generated voice" label to the video. */
   aiDisclosure?: boolean;
+  /** Export loudness preset (default off = original level, unchanged behaviour). */
+  loudness?: LoudnessPresetId;
+  /** Measured before/after loudness when a preset normalized the mix. */
+  onLoudness?: (report: LoudnessReport) => void;
   signal?: AbortSignal;
 };
 
@@ -566,6 +576,59 @@ export async function exportVideo(
       extraAudio.push({ track, audio: await preparing(ac.decodeAudioData(data)) });
     }
     opts.signal?.throwIfAborted();
+    // Loudness preset: pre-render the whole audio mix offline (scene
+    // narration + extra tracks with envelopes, intro offset included),
+    // normalize it with the shared Studio Sound measurement/limiter, then
+    // schedule it as one buffer. Off keeps the original live scheduling.
+    let normalizedMix: AudioBuffer | null = null;
+    if (loudnessPreset(opts.loudness ?? "off").target !== null) {
+      const introSeconds = brand?.introText ? INTRO_SECONDS : 0;
+      const totalSeconds = exportLength(scenes, opts);
+      const offline = new OfflineAudioContext(
+        2,
+        Math.max(1, Math.ceil(totalSeconds * ac.sampleRate)),
+        ac.sampleRate,
+      );
+      let at = introSeconds;
+      for (const p of prepared) {
+        if (p.audio) {
+          const source = offline.createBufferSource();
+          source.buffer = p.audio;
+          source.connect(offline.destination);
+          source.start(at, 0, Math.min(p.scene.seconds, p.audio.duration));
+        }
+        at += p.scene.seconds;
+      }
+      for (const { track, audio } of extraAudio) {
+        const source = offline.createBufferSource();
+        source.buffer = audio;
+        const gain = offline.createGain();
+        const points = track.envelope.length ? track.envelope : [{ t: track.startAt, gain: 1 }];
+        gain.gain.setValueAtTime(points[0]!.gain, introSeconds + points[0]!.t);
+        for (const point of points.slice(1))
+          gain.gain.linearRampToValueAtTime(point.gain, introSeconds + point.t);
+        source.connect(gain);
+        gain.connect(offline.destination);
+        source.start(
+          introSeconds + track.startAt,
+          track.offset,
+          Math.min(track.seconds, Math.max(0, audio.duration - track.offset)),
+        );
+      }
+      const rendered = await preparing(offline.startRendering());
+      const normalized = normalizeChannels(
+        Array.from({ length: rendered.numberOfChannels }, (_, i) => rendered.getChannelData(i)),
+        ac.sampleRate,
+        opts.loudness ?? "off",
+      );
+      opts.onLoudness?.(normalized);
+      normalizedMix = ac.createBuffer(
+        normalized.channels.length,
+        normalized.channels[0]?.length ?? 1,
+        ac.sampleRate,
+      );
+      normalized.channels.forEach((ch, i) => normalizedMix!.getChannelData(i).set(ch));
+    }
     const canvas = document.createElement("canvas");
     canvas.width = W;
     canvas.height = H;
@@ -753,8 +816,15 @@ export async function exportVideo(
     } catch {
       /* Anchor is best-effort; the watchdog below still drives drawing. */
     }
+    if (normalizedMix) {
+      const source = ac.createBufferSource();
+      sources.push(source);
+      source.buffer = normalizedMix;
+      source.connect(dest);
+      source.start(startedAt);
+    }
     let offset = intro;
-    for (const p of prepared) {
+    for (const p of normalizedMix ? [] : prepared) {
       if (p.audio) {
         const source = ac.createBufferSource();
         sources.push(source);
@@ -764,7 +834,7 @@ export async function exportVideo(
       }
       offset += p.scene.seconds;
     }
-    for (const { track, audio } of extraAudio) {
+    for (const { track, audio } of normalizedMix ? [] : extraAudio) {
       const source = ac.createBufferSource();
       sources.push(source);
       source.buffer = audio;

@@ -33,6 +33,8 @@ export const PROJECT_MARKERS = {
   pronunciation: "__pronunciation__",
   share: "__share__",
   apikeys: "__apikeys__",
+  voicefavs: "__voicefavs__",
+  scriptversions: "__scriptversions__",
 } as const;
 
 /** Marker rows that are internal settings, never projects. */
@@ -40,7 +42,9 @@ export function isInternalDraftLook(look: string | null | undefined): boolean {
   return (
     look === PROJECT_MARKERS.pronunciation ||
     look === PROJECT_MARKERS.share ||
-    look === PROJECT_MARKERS.apikeys
+    look === PROJECT_MARKERS.apikeys ||
+    look === PROJECT_MARKERS.voicefavs ||
+    look === PROJECT_MARKERS.scriptversions
   );
 }
 

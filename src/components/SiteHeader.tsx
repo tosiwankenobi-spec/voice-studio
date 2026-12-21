@@ -2,6 +2,7 @@ import { Link, useNavigate, useLocation } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   AudioLines,
+  AudioWaveform,
   BookOpen,
   Clapperboard,
   Home,
@@ -22,6 +23,7 @@ import {
   ScanFace,
   Users,
   Code2,
+  Rocket,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -43,7 +45,9 @@ const CREATE = [
   { to: "/voice-changer", label: "Voice changer", icon: Repeat2 },
   { to: "/dubbing", label: "Dubbing", icon: Languages },
   { to: "/enhance", label: "Studio Sound", icon: Wand2 },
+  { to: "/audiogram", label: "Audiogram", icon: AudioWaveform },
   { to: "/templates", label: "Templates", icon: LayoutTemplate },
+  { to: "/publish", label: "Publish kit", icon: Rocket },
   { to: "/ad", label: "Product Ad", icon: Megaphone },
   { to: "/avatar", label: "Talking Avatar", icon: ScanFace },
   { to: "/images", label: "Image Studio", icon: Image },

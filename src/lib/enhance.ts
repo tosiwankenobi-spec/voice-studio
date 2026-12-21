@@ -438,43 +438,60 @@ export function enhanceChannels(
 
   let appliedGainDb = 0;
   if (!b.normalize) {
-    const measured = integratedLoudness(channels, sampleRate);
-    // Below the meter's -70 LUFS gate a recording with any signal still gets the capped boost.
-    const audible = Number.isFinite(measured) || channels.some((ch) => ch.some((v) => v !== 0));
-    if (audible) {
-      // Cap the boost so quiet/noisy sources aren't amplified absurdly.
-      appliedGainDb = Number.isFinite(measured)
-        ? clamp(settings.loudnessTarget - measured, -24, 24)
-        : 24;
-      const preGain = channels;
-      const render = (gainDb: number) => {
-        const g = lin(gainDb);
-        const scaled = preGain.map((ch) => {
-          const out = new Float32Array(ch.length);
-          for (let i = 0; i < ch.length; i++) out[i] = ch[i]! * g;
-          return out;
-        });
-        return b.limiter ? scaled : applyLimiter(scaled, sampleRate);
+    const normalized = normalizeToLufs(channels, sampleRate, settings.loudnessTarget, !b.limiter);
+    if (normalized) {
+      return {
+        channels: normalized.channels,
+        before,
+        after: analyzeAudio(normalized.channels, sampleRate, normalized.lufs),
+        appliedGainDb: normalized.appliedGainDb,
       };
-      channels = render(appliedGainDb);
-      // Limiting lowers integrated loudness after the gain; re-measure and
-      // top up (within the cap) so the exported file really hits the target.
-      let last = b.limiter ? undefined : integratedLoudness(channels, sampleRate);
-      for (let pass = 0; pass < 3 && last !== undefined; pass++) {
-        const miss = settings.loudnessTarget - last;
-        if (!Number.isFinite(last) || Math.abs(miss) < 0.1) break;
-        const next = clamp(appliedGainDb + miss, -24, 24);
-        if (Math.abs(next - appliedGainDb) < 0.01) break;
-        appliedGainDb = next;
-        channels = render(appliedGainDb);
-        last = integratedLoudness(channels, sampleRate);
-      }
-      return { channels, before, after: analyzeAudio(channels, sampleRate, last), appliedGainDb };
     }
   }
   if (!b.limiter) channels = applyLimiter(channels, sampleRate);
 
   return { channels, before, after: analyzeAudio(channels, sampleRate), appliedGainDb };
+}
+
+/**
+ * Gain toward a target integrated loudness (BS.1770 LUFS), optionally
+ * followed by the -1 dB limiter. Limiting lowers loudness after the gain,
+ * so the result is re-measured and topped up (within ±24 dB) until it is
+ * within 0.1 LU. A recording below the meter's -70 LUFS gate that still
+ * has signal gets the capped boost; true digital silence returns null.
+ * Shared by Studio Sound and the export loudness presets (loudness.ts).
+ */
+export function normalizeToLufs(
+  input: Float32Array[],
+  sampleRate: number,
+  target: number,
+  limit: boolean,
+): { channels: Float32Array[]; appliedGainDb: number; lufs: number | undefined } | null {
+  const measured = integratedLoudness(input, sampleRate);
+  const audible = Number.isFinite(measured) || input.some((ch) => ch.some((v) => v !== 0));
+  if (!audible) return null;
+  let appliedGainDb = Number.isFinite(measured) ? clamp(target - measured, -24, 24) : 24;
+  const render = (gainDb: number) => {
+    const g = lin(gainDb);
+    const scaled = input.map((ch) => {
+      const out = new Float32Array(ch.length);
+      for (let i = 0; i < ch.length; i++) out[i] = ch[i]! * g;
+      return out;
+    });
+    return limit ? applyLimiter(scaled, sampleRate) : scaled;
+  };
+  let channels = render(appliedGainDb);
+  let lufs: number | undefined = limit ? integratedLoudness(channels, sampleRate) : undefined;
+  for (let pass = 0; pass < 3 && lufs !== undefined; pass++) {
+    const miss = target - lufs;
+    if (!Number.isFinite(lufs) || Math.abs(miss) < 0.1) break;
+    const next = clamp(appliedGainDb + miss, -24, 24);
+    if (Math.abs(next - appliedGainDb) < 0.01) break;
+    appliedGainDb = next;
+    channels = render(appliedGainDb);
+    lufs = integratedLoudness(channels, sampleRate);
+  }
+  return { channels, appliedGainDb, lufs };
 }
 
 /** Min/max peak pairs for waveform drawing. */

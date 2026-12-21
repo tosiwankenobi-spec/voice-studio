@@ -21,6 +21,7 @@ import {
   LayoutTemplate,
   Repeat2,
   Wand2,
+  Rocket,
   BookOpen as BookOpenIcon,
 } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -58,7 +59,8 @@ const STUDIOS: ReadonlyArray<{
     | "/voice-changer"
     | "/templates"
     | "/dubbing"
-    | "/enhance";
+    | "/enhance"
+    | "/publish";
   title: string;
   description: string;
   icon: typeof AudioLines;
@@ -157,6 +159,15 @@ const STUDIOS: ReadonlyArray<{
     icon: Wand2,
     art: "voice",
     eyebrow: "Audio enhance",
+  },
+  {
+    to: "/publish",
+    title: "Publish Kit",
+    description:
+      "Titles, description, hashtags, AI disclosure, thumbnail and checklist for YouTube, TikTok and Instagram — copy-ready, free.",
+    icon: Rocket,
+    art: "video",
+    eyebrow: "Ready to post",
   },
   {
     to: "/templates",

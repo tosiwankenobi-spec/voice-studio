@@ -1,7 +1,8 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
-import { encodeWav } from "./audio";
-import { encodeMp3, type ExportFormat } from "./mp3";
+import { encodeWavSamples } from "./audio";
+import { encodeMp3Samples, type ExportFormat } from "./mp3";
+import { normalizeChannels, type LoudnessPresetId, type LoudnessReport } from "./loudness";
 import {
   parseTimelineProject,
   timelineExportPlan,
@@ -251,7 +252,8 @@ export async function openTimelineDraft(
 export async function exportTimelineAudio(
   project: TimelineProject,
   format: ExportFormat,
-): Promise<Blob> {
+  loudness: LoudnessPresetId = "off",
+): Promise<{ blob: Blob; loudness: LoudnessReport }> {
   const plan = timelineExportPlan(project, "none");
   if (!plan.audio.length) throw new Error("Add a voice, music or effects clip first.");
   const sampleRate = 44100;
@@ -275,5 +277,16 @@ export async function exportTimelineAudio(
     );
   }
   const rendered = await offline.startRendering();
-  return format === "mp3" ? encodeMp3(rendered) : encodeWav(rendered);
+  const normalized = normalizeChannels(
+    Array.from({ length: rendered.numberOfChannels }, (_, i) => rendered.getChannelData(i)),
+    sampleRate,
+    loudness,
+  );
+  return {
+    blob:
+      format === "mp3"
+        ? encodeMp3Samples(normalized.channels, sampleRate)
+        : encodeWavSamples(normalized.channels, sampleRate),
+    loudness: normalized,
+  };
 }
