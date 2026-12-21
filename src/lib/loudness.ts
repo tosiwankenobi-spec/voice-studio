@@ -45,7 +45,8 @@ export const LOUDNESS_PRESETS: LoudnessPreset[] = [
     id: "broadcast",
     label: "Broadcast-ish — -23 LUFS",
     target: -23,
-    blurb: "Quieter broadcast-style level (measured with the same BS.1770 meter, but not a certified EBU R128 check).",
+    blurb:
+      "Quieter broadcast-style level (measured with the same BS.1770 meter, but not a certified EBU R128 check).",
   },
 ];
 

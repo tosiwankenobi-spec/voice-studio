@@ -436,7 +436,6 @@ export function enhanceChannels(
       compressorGain(channels, sampleRate, settings.compression),
     );
 
-  let appliedGainDb = 0;
   if (!b.normalize) {
     const normalized = normalizeToLufs(channels, sampleRate, settings.loudnessTarget, !b.limiter);
     if (normalized) {
@@ -450,7 +449,7 @@ export function enhanceChannels(
   }
   if (!b.limiter) channels = applyLimiter(channels, sampleRate);
 
-  return { channels, before, after: analyzeAudio(channels, sampleRate), appliedGainDb };
+  return { channels, before, after: analyzeAudio(channels, sampleRate), appliedGainDb: 0 };
 }
 
 /**
