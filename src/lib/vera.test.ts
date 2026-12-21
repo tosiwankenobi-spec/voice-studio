@@ -168,6 +168,17 @@ describe("Vera instant answers", () => {
     );
   });
 
+  it("describes loudness as true gated BS.1770 LUFS, never RMS-based or approximate", () => {
+    for (const topic of VERA_TOPICS) {
+      expect(topic.answer, topic.id).not.toMatch(/rms-based/i);
+      expect(topic.answer, topic.id).not.toMatch(/lufs approx/i);
+    }
+    const loudness = VERA_TOPICS.find((t) => t.id === "export-loudness");
+    expect(loudness?.answer).toContain("true gated integrated LUFS");
+    expect(loudness?.answer).toContain("ITU-R BS.1770");
+    expect(loudness?.answer).toContain("not a certified broadcast meter");
+  });
+
   it("routes pause-tightening questions to the silence trimmer", () => {
     expect(instantAnswer("How do I trim the long pauses in my recording?", "/")?.topicId).toBe(
       "silence-trim",
