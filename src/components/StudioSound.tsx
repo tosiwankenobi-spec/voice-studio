@@ -25,6 +25,7 @@ import { Equalizer } from "@/components/Equalizer";
 import { PitchShift } from "@/components/PitchShift";
 import { ReverseLoop } from "@/components/ReverseLoop";
 import { SpeedChange } from "@/components/SpeedChange";
+import { StereoTools } from "@/components/StereoTools";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { encodeWav } from "@/lib/audio";
@@ -658,6 +659,7 @@ export function StudioSound() {
       <EffectsRack source={source} />
       <Equalizer source={source} />
       <ReverseLoop source={source} />
+      <StereoTools source={source} />
     </div>
   );
 }

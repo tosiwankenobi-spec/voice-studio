@@ -26,7 +26,8 @@ function EnhancePage() {
           Make a rough recording sound finished — noise cleanup, clarity, even levels, proper
           loudness, a silence trimmer for long pauses, a clip trimmer with fades, a chapter splitter
           for long recordings, a speed changer, a pitch shifter, an effects rack (reverb, echo, old
-          radio), a 5-band EQ and a reverse & loop maker, all on this device, free, no credits.
+          radio), a 5-band EQ, a reverse & loop maker and stereo tools, all on this device, free, no
+          credits.
         </p>
         <div className="mt-5">
           <StudioSound />

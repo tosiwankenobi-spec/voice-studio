@@ -276,6 +276,11 @@ describe("Vera instant answers", () => {
 
   it("routes EQ questions to the 5-band EQ, neighbours unchanged", () => {
     expect(instantAnswer("How do I equalize my recording?", "/")?.topicId).toBe("eq");
+    expect(instantAnswer("How do I widen the stereo image?", "/")?.topicId).toBe("stereo-tools");
+    expect(instantAnswer("Can I swap the channels on my recording?", "/")?.topicId).toBe(
+      "stereo-tools",
+    );
+    expect(instantAnswer("How do I check mono compatibility?", "/")?.topicId).toBe("stereo-tools");
     expect(instantAnswer("How do I reverse my clip?", "/")?.topicId).toBe("reverse-loop");
     expect(instantAnswer("Make a seamless loop from my recording", "/")?.topicId).toBe(
       "reverse-loop",

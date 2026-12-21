@@ -1664,6 +1664,21 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
+    id: "stereo-tools",
+    title: "Stereo tools",
+    keywords: [
+      "stereo width",
+      "widen stereo",
+      "swap channels",
+      "mono compatibility",
+      "phase correlation",
+      "balance left right",
+    ],
+    answer:
+      "The Stereo tools on the Studio Sound page (/enhance, under the Reverse & loop maker) shape a recording's stereo image, free and entirely in your browser — nothing leaves your device until you tap Save, and the original is never overwritten. Load the recording the same way as Studio Sound (upload, record, or My Library clip). Width runs 0% (mono) to 200% (extra wide) with 100% unchanged, balance moves the image left or right, and channel modes keep, swap L/R, take the left or right channel only, or mix to mono. Before/after meters show left/right peak and RMS plus phase correlation: near +1 is nearly mono, near 0 is very wide, and negative means content cancels in mono playback (phone speakers, some radios) — the panel warns you. A/B the original against the render, then save to My Library labelled like 'Stereo · width 150%', download WAV/MP3, or send it to Timeline; renders are limited to a -1 dB ceiling. Honest limits: a mono recording renders as dual mono — balance can position it, but width and swap have no second channel to work on; extra width can hollow out the centre. Signed out you can render and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
     id: "vera-help",
     title: "About Vera",
     keywords: ["vera", "who are you", "help agent", "assistant", "chatbot", "ask vera"],
@@ -2167,6 +2182,15 @@ export function instantAnswer(
     )
   ) {
     return topicInstant(topicById("audiogram"));
+  }
+  // Stereo cues: "widen the stereo", "swap the channels",
+  // "mono compatibility" — before reverse-loop/EQ neighbours.
+  if (
+    /\b(stereo (width|tools|image)|widen (the )?(stereo|image)|narrow (the )?(stereo|image)|swap (the )?(channels|left and right|l\/r)|left channel only|right channel only|mono compatib|phase correlation|out of phase|balance (the )?(left|right|stereo|channels)|pan (my|the|this) (clip|recording|audio|voice) (left|right))\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("stereo-tools"));
   }
   // Reverse/loop cues: "reverse my clip", "seamless loop",
   // "ping-pong" — recording context required so music-bed loop
