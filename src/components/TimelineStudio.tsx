@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  Camera,
   Captions,
+  Clapperboard,
   Copy,
   Download,
   Film,
@@ -54,8 +56,12 @@ import { readVeraSetup, veraSetupKey } from "@/lib/vera-actions";
 import { batchTimelineKey, readBatchTimelineHandoff } from "@/lib/batch";
 import { supabase } from "@/integrations/supabase/client";
 import {
+  ANGLE_TRACKS,
   TIMELINE_TRACKS,
   addClip,
+  alignClipStart,
+  angleAt,
+  cutToAngle,
   captionClipsFromText,
   clipAt,
   clipEnd,
@@ -64,11 +70,15 @@ import {
   errorMessage,
   gainAt,
   isShortcutBlockedTarget,
+  isVisualTrack,
   mergeCaptionWithNext,
   moveClip,
+  nudgeClip,
   musicGainEnvelope,
   patchClip,
+  programVisualAt,
   projectDuration,
+  removeProgramCut,
   removeClip,
   splitClip,
   timelineExportPlan,
@@ -77,6 +87,7 @@ import {
   trackEnd,
   trimClip,
   STILL_SOURCE_SECONDS,
+  type AngleId,
   type TimelineClip,
   type TimelineProject,
   type TrackKind,
@@ -97,6 +108,8 @@ const fmt = (s: number) =>
   `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}.${Math.floor((s % 1) * 10)}`;
 const TRACK_ICONS = {
   video: Film,
+  angleB: Camera,
+  angleC: Clapperboard,
   voice: Volume2,
   music: Music,
   effects: Sparkles,
@@ -104,6 +117,8 @@ const TRACK_ICONS = {
 } as const;
 const TRACK_COLORS: Record<TrackKind, string> = {
   video: "bg-violet-500/80",
+  angleB: "bg-sky-500/80",
+  angleC: "bg-teal-500/80",
   voice: "bg-cyan-500/80",
   music: "bg-emerald-500/80",
   effects: "bg-rose-500/80",
@@ -121,6 +136,9 @@ export function TimelineStudio() {
   const [showLibrary, setShowLibrary] = useState(false);
   const [showRecord, setShowRecord] = useState(false);
   const [showSounds, setShowSounds] = useState(false);
+  const [showAngles, setShowAngles] = useState(false);
+  const [cutTransition, setCutTransition] = useState<"none" | TransitionType>("none");
+  const [recordTarget, setRecordTarget] = useState<TrackKind>("video");
   const [drafts, setDrafts] = useState<{ id: string; title: string }[]>([]);
   const [current, setCurrent] = useState<TimelineDraftRow | null>(null);
   const [saveStatus, setSaveStatus] = useState("");
@@ -137,23 +155,38 @@ export function TimelineStudio() {
 
   const duration = Math.max(projectDuration(project), 10);
   const selected = project.clips.find((c) => c.id === selectedId) ?? null;
-  const activeVisual = clipAt(project, "video", playhead);
+  const program = programVisualAt(project, playhead);
+  const activeVisual = program.clip;
   const activeCaption = clipAt(project, "captions", playhead);
-  const previousVisual = activeVisual
-    ? trackClips(project, "video")
-        .filter((c) => c.id !== activeVisual.id && clipEnd(c) <= activeVisual.start + 0.001)
-        .at(-1)
-    : undefined;
-  const activeTransition = activeVisual?.transitionIn
-    ? clampTransition(
-        activeVisual.transitionIn,
-        activeVisual.duration,
-        previousVisual && !previousVisual.muted && previousVisual.src
-          ? previousVisual.duration
-          : undefined,
-      )
-    : undefined;
-  const transitionLocal = activeVisual ? playhead - activeVisual.start : 0;
+  // Program segment starts at the later of the multicam cut and the clip
+  // start; the outgoing visual is whatever the program showed just before.
+  const segmentStart = Math.max(program.cut?.at ?? 0, activeVisual?.start ?? 0);
+  const previousVisual =
+    segmentStart > 0.001 ? programVisualAt(project, segmentStart - 0.002).clip : null;
+  const segmentTransition =
+    program.cut && Math.abs(program.cut.at - segmentStart) < 0.001 && program.cut.transition
+      ? program.cut.transition
+      : activeVisual && Math.abs(activeVisual.start - segmentStart) < 0.001
+        ? activeVisual.transitionIn
+        : undefined;
+  const activeTransition =
+    activeVisual && segmentTransition
+      ? clampTransition(
+          segmentTransition,
+          clipEnd(activeVisual) - segmentStart,
+          previousVisual && !previousVisual.muted && previousVisual.src
+            ? previousVisual.duration
+            : undefined,
+        )
+      : undefined;
+  const transitionLocal = playhead - segmentStart;
+  const anglesInUse =
+    showAngles ||
+    project.programCuts.length > 0 ||
+    project.clips.some((c) => c.track === "angleB" || c.track === "angleC");
+  const visibleTracks = TIMELINE_TRACKS.filter(
+    ({ kind }) => (kind !== "angleB" && kind !== "angleC") || anglesInUse,
+  );
   const frameNow =
     activeTransition && transitionLocal < activeTransition.duration
       ? transitionFrame(
@@ -360,22 +393,25 @@ export function TimelineStudio() {
           } else if (el && !el.paused) el.pause();
         }
       }
-      const visual = clipAt(project, "video", t);
+      const visual = programVisualAt(project, t).clip;
       const v = videoEl.current;
       if (v && visual?.kind === "video" && visual.src) {
         const want = visual.offset + (t - visual.start);
         if (Math.abs(v.currentTime - want) > 0.4) v.currentTime = want;
         if (v.paused) void v.play().catch(() => undefined);
       }
-      // Outgoing video keeps playing through the incoming clip's transition.
-      const prev = visual
-        ? trackClips(project, "video")
-            .filter((c) => c.id !== visual.id && clipEnd(c) <= visual.start + 0.001)
-            .at(-1)
-        : undefined;
+      // Outgoing video keeps playing through the incoming segment's transition.
+      const seg = programVisualAt(project, t);
+      const segStart = Math.max(seg.cut?.at ?? 0, visual?.start ?? 0);
+      const prev = segStart > 0.001 ? programVisualAt(project, segStart - 0.002).clip : null;
+      const segTransition =
+        seg.cut && Math.abs(seg.cut.at - segStart) < 0.001 && seg.cut.transition
+          ? seg.cut.transition
+          : visual && Math.abs(visual.start - segStart) < 0.001
+            ? visual.transitionIn
+            : undefined;
       const pv = prevVideoEl.current;
-      const inWindow =
-        !!visual?.transitionIn && !!prev && t - visual.start < visual.transitionIn.duration;
+      const inWindow = !!segTransition && !!prev && t - segStart < segTransition.duration;
       if (pv && inWindow && prev.kind === "video" && prev.src) {
         const want = prev.offset + (t - prev.start);
         if (Math.abs(pv.currentTime - want) > 0.4) pv.currentTime = want;
@@ -391,7 +427,7 @@ export function TimelineStudio() {
   useEffect(() => () => stopAudio(), [stopAudio]);
 
   /* ---------- adding media ---------- */
-  async function addFromLibrary(item: LibraryItem) {
+  async function addFromLibrary(item: LibraryItem, target?: TrackKind) {
     if (item.kind === "script") {
       const captions = captionClipsFromText(item.text ?? "", trackEnd(project, "captions"), () =>
         crypto.randomUUID(),
@@ -408,7 +444,7 @@ export function TimelineStudio() {
       toast.error("That file isn't available right now.");
       return;
     }
-    const track: TrackKind = item.kind === "voice" ? "voice" : "video";
+    const track: TrackKind = item.kind === "voice" ? "voice" : (target ?? "video");
     const seconds =
       item.kind === "image"
         ? 4
@@ -437,11 +473,11 @@ export function TimelineStudio() {
     const isVideo = file.type.startsWith("video/");
     const isImage = file.type.startsWith("image/");
     const isAudio = file.type.startsWith("audio/");
-    if (track === "video" && !isVideo && !isImage) {
-      toast.error("Video track takes image or video files.");
+    if (isVisualTrack(track) && !isVideo && !isImage) {
+      toast.error("Angle tracks take image or video files.");
       return;
     }
-    if (track !== "video" && !isAudio) {
+    if (!isVisualTrack(track) && !isAudio) {
       toast.error("That track takes audio files.");
       return;
     }
@@ -504,11 +540,11 @@ export function TimelineStudio() {
       };
       let next = project;
       if (isVideo) {
-        const start = trackEnd(next, "video");
+        const start = trackEnd(next, recordTarget);
         next = addClip(next, {
           ...base,
           id: crypto.randomUUID(),
-          track: "video",
+          track: recordTarget,
           kind: "video",
           start,
           volume: 0.8,
@@ -537,7 +573,9 @@ export function TimelineStudio() {
       setProject(next);
       setShowRecord(false);
       toast.success(
-        isVideo ? "Recording added to Video + Voice tracks." : "Recording added to Voice track.",
+        isVideo
+          ? `Recording added to ${recordTarget === "video" ? "Video" : recordTarget === "angleB" ? "Angle B" : "Angle C"} + Voice tracks.`
+          : "Recording added to Voice track.",
       );
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Couldn't add recording");
@@ -671,7 +709,19 @@ export function TimelineStudio() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (isShortcutBlockedTarget(e.target as HTMLElement)) return;
-      if (e.code === "Space") {
+      if (e.key === "1" || e.key === "2" || e.key === "3") {
+        const angle = (["A", "B", "C"] as AngleId[])[Number(e.key) - 1]!;
+        const next = cutToAngle(
+          project,
+          angle,
+          playhead,
+          cutTransition === "none" ? undefined : { type: cutTransition, duration: 0.6 },
+        );
+        if (next !== project) {
+          setProject(next);
+          toast.success(`Cut to Angle ${angle} at ${fmt(playhead)}`);
+        }
+      } else if (e.code === "Space") {
         e.preventDefault();
         setPlaying((p) => !p);
       } else if ((e.key === "s" || e.key === "S") && selectedId) {
@@ -686,7 +736,7 @@ export function TimelineStudio() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [project, selectedId, playhead, setProject, undo]);
+  }, [project, selectedId, playhead, setProject, undo, cutTransition]);
 
   /* ---------- export ---------- */
   async function exportMp4() {
@@ -901,6 +951,12 @@ export function TimelineStudio() {
                 </div>
               )
             )}
+            {anglesInUse && (
+              <span className="absolute left-2 top-2 z-10 rounded bg-red-600 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
+                Angle {program.angle}
+                {activeVisual ? "" : " · no clip"}
+              </span>
+            )}
             {frameNow && frameNow.dipAlpha > 0 && (
               <div
                 className="pointer-events-none absolute inset-0"
@@ -993,7 +1049,7 @@ export function TimelineStudio() {
                 <p className="text-xs text-muted-foreground">
                   {selected.track} · starts {fmt(selected.start)} · {selected.duration.toFixed(1)}s
                 </p>
-                {selected.track === "video" && (
+                {isVisualTrack(selected.track) && (
                   <div className="space-y-1.5 rounded-lg border p-2">
                     <label className="block text-xs font-medium">
                       Transition in
@@ -1225,6 +1281,178 @@ export function TimelineStudio() {
             )}
           </section>
 
+          <section aria-label="Multicam" className="rounded-2xl border bg-card p-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-display text-sm font-semibold">Multicam angles — free</h2>
+              <label className="flex items-center gap-1.5 text-xs">
+                <input
+                  type="checkbox"
+                  checked={anglesInUse}
+                  onChange={(e) => setShowAngles(e.target.checked)}
+                />
+                Show angle lanes
+              </label>
+            </div>
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              Put a second camera on Angle B (upload, Library, or record to it), then press{" "}
+              <strong>1</strong>, <strong>2</strong> or <strong>3</strong> while playing or
+              scrubbing to cut the program view. Re-pressing at the same spot replaces that cut;
+              Ctrl+Z undoes a switch. Sync is manual — nudge clips below. An angle with no clip
+              shows black.
+            </p>
+            <div className="mt-2 grid grid-cols-3 gap-1.5" role="group" aria-label="Cut to angle">
+              {(["A", "B", "C"] as AngleId[]).map((angle, i) => {
+                const clip = clipAt(project, ANGLE_TRACKS[angle], playhead);
+                const active = program.angle === angle;
+                return (
+                  <button
+                    key={angle}
+                    type="button"
+                    aria-pressed={active}
+                    aria-label={`Cut to Angle ${angle} at playhead`}
+                    className={`overflow-hidden rounded-lg border text-left text-xs font-semibold ${
+                      active ? "border-red-500 ring-1 ring-red-500" : "hover:bg-muted"
+                    }`}
+                    onClick={() => {
+                      const next = cutToAngle(
+                        project,
+                        angle,
+                        playhead,
+                        cutTransition === "none"
+                          ? undefined
+                          : { type: cutTransition, duration: 0.6 },
+                      );
+                      if (next !== project) {
+                        setProject(next);
+                        toast.success(`Cut to Angle ${angle} at ${fmt(playhead)}`);
+                      }
+                    }}
+                  >
+                    <span className="block aspect-video bg-black">
+                      {clip?.src &&
+                        (clip.kind === "video" ? (
+                          <video
+                            src={clip.src}
+                            muted
+                            playsInline
+                            preload="metadata"
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <img src={clip.src} alt="" className="h-full w-full object-cover" />
+                        ))}
+                    </span>
+                    <span className="block truncate px-1.5 py-1">
+                      {i + 1} · Angle {angle}
+                      {active ? " ●" : ""}
+                      <span className="block truncate text-[10px] font-normal text-muted-foreground">
+                        {clip ? clip.name : "No clip here"}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <label className="mt-2 block text-xs">
+              Transition on next cut
+              <select
+                aria-label="Transition on next multicam cut"
+                className="mt-1 h-8 w-full rounded-md border bg-background px-2 text-sm"
+                value={cutTransition}
+                onChange={(e) => setCutTransition(e.target.value as "none" | TransitionType)}
+              >
+                <option value="none">None (hard cut)</option>
+                {TRANSITION_TYPES.map(({ type, label }) => (
+                  <option key={type} value={type}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {project.programCuts.length > 0 && (
+              <ul className="mt-2 space-y-1 text-xs" aria-label="Multicam cuts">
+                {project.programCuts.map((cut) => (
+                  <li key={cut.at} className="flex items-center gap-2 rounded-lg border px-2 py-1">
+                    <button
+                      type="button"
+                      className="font-mono"
+                      onClick={() => {
+                        setPlaying(false);
+                        setPlayhead(cut.at);
+                      }}
+                    >
+                      {fmt(cut.at)}
+                    </button>
+                    <span className="flex-1">
+                      → Angle {cut.angle}
+                      {cut.transition
+                        ? ` · ${transitionLabel(cut.transition.type)} ${cut.transition.duration.toFixed(1)}s`
+                        : ""}
+                    </span>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-6 px-1.5 text-[10px]"
+                      aria-label={`Delete cut at ${fmt(cut.at)}`}
+                      onClick={() => setProject(removeProgramCut(project, cut.at))}
+                    >
+                      Delete
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {selected && (selected.track === "angleB" || selected.track === "angleC") && (
+              <div className="mt-2 space-y-1.5 rounded-lg border p-2 text-xs">
+                <p className="font-medium">Sync “{selected.name}” (manual)</p>
+                <div className="flex flex-wrap gap-1">
+                  {[-1 / 30, 1 / 30, -0.1, 0.1, -1, 1].map((d) => (
+                    <Button
+                      key={d}
+                      size="sm"
+                      variant="outline"
+                      className="h-6 px-1.5 text-[10px]"
+                      onClick={() => setProjectState(nudgeClip(project, selected.id, d))}
+                    >
+                      {d > 0 ? "+" : "−"}
+                      {Math.abs(d) < 0.05 ? "1 frame" : `${Math.abs(d)}s`}
+                    </Button>
+                  ))}
+                </div>
+                <div className="flex flex-wrap gap-1">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-6 px-1.5 text-[10px]"
+                    onClick={() => setProjectState(alignClipStart(project, selected.id, playhead))}
+                  >
+                    Align start to playhead
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-6 px-1.5 text-[10px]"
+                    onClick={() =>
+                      setProjectState(
+                        alignClipStart(
+                          project,
+                          selected.id,
+                          trackClips(project, "video")[0]?.start ?? 0,
+                        ),
+                      )
+                    }
+                  >
+                    Align to Angle A start
+                  </Button>
+                </div>
+                <p className="text-[10px] text-muted-foreground">
+                  Starts {fmt(selected.start)} · neighbour clamps apply. No auto waveform sync —
+                  line up a clap or flash by eye.
+                </p>
+              </div>
+            )}
+          </section>
+
           <section aria-label="Caption style" className="rounded-2xl border bg-card p-3">
             <h2 className="font-display text-sm font-semibold">Caption style — free</h2>
             <div className="mt-2 grid grid-cols-2 gap-1.5" role="group" aria-label="Caption look">
@@ -1449,11 +1677,32 @@ export function TimelineStudio() {
       )}
 
       {showRecord && (
-        <RecordStudio
-          signedIn={!!user}
-          useLabel="Add to Timeline"
-          onUse={(file, mode) => void addRecording(file, mode)}
-        />
+        <div className="space-y-2">
+          <label className="flex items-center gap-2 text-xs">
+            Record video to
+            <select
+              aria-label="Record video to track"
+              className="h-8 rounded-md border bg-background px-2 text-sm"
+              value={recordTarget}
+              onChange={(e) => {
+                setRecordTarget(e.target.value as TrackKind);
+                if (e.target.value !== "video") setShowAngles(true);
+              }}
+            >
+              <option value="video">Video / Angle A</option>
+              <option value="angleB">Angle B</option>
+              <option value="angleC">Angle C</option>
+            </select>
+            <span className="text-muted-foreground">
+              Camera to Angle B is the classic second-angle setup.
+            </span>
+          </label>
+          <RecordStudio
+            signedIn={!!user}
+            useLabel="Add to Timeline"
+            onUse={(file, mode) => void addRecording(file, mode)}
+          />
+        </div>
       )}
 
       {showLibrary && (
@@ -1485,6 +1734,19 @@ export function TimelineStudio() {
                   <Button size="sm" variant="outline" onClick={() => void addFromLibrary(item)}>
                     <Plus className="h-3.5 w-3.5" /> Add
                   </Button>
+                  {(item.kind === "video" || item.kind === "image") && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      aria-label={`Add ${item.name} to Angle B`}
+                      onClick={() => {
+                        setShowAngles(true);
+                        void addFromLibrary(item, "angleB");
+                      }}
+                    >
+                      → Angle B
+                    </Button>
+                  )}
                 </li>
               ))}
             </ul>
@@ -1502,7 +1764,7 @@ export function TimelineStudio() {
               </span>
             ))}
           </div>
-          {TIMELINE_TRACKS.map(({ kind, label, hint }) => {
+          {visibleTracks.map(({ kind, label, hint }) => {
             const Icon = TRACK_ICONS[kind];
             const settings = project.tracks[kind];
             return (
@@ -1513,40 +1775,44 @@ export function TimelineStudio() {
                   </p>
                   <p className="hidden text-[10px] text-muted-foreground sm:block">{hint}</p>
                   <div className="flex flex-wrap gap-1">
-                    <Button
-                      size="sm"
-                      variant={settings.muted ? "default" : "outline"}
-                      className="h-6 px-1.5 text-[10px]"
-                      aria-label={`Mute ${label} track`}
-                      onClick={() =>
-                        setProjectState({
-                          ...project,
-                          tracks: {
-                            ...project.tracks,
-                            [kind]: { ...settings, muted: !settings.muted },
-                          },
-                        })
-                      }
-                    >
-                      Mute
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant={settings.solo ? "default" : "outline"}
-                      className="h-6 px-1.5 text-[10px]"
-                      aria-label={`Solo ${label} track`}
-                      onClick={() =>
-                        setProjectState({
-                          ...project,
-                          tracks: {
-                            ...project.tracks,
-                            [kind]: { ...settings, solo: !settings.solo },
-                          },
-                        })
-                      }
-                    >
-                      Solo
-                    </Button>
+                    {!isVisualTrack(kind) && (
+                      <>
+                        <Button
+                          size="sm"
+                          variant={settings.muted ? "default" : "outline"}
+                          className="h-6 px-1.5 text-[10px]"
+                          aria-label={`Mute ${label} track`}
+                          onClick={() =>
+                            setProjectState({
+                              ...project,
+                              tracks: {
+                                ...project.tracks,
+                                [kind]: { ...settings, muted: !settings.muted },
+                              },
+                            })
+                          }
+                        >
+                          Mute
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant={settings.solo ? "default" : "outline"}
+                          className="h-6 px-1.5 text-[10px]"
+                          aria-label={`Solo ${label} track`}
+                          onClick={() =>
+                            setProjectState({
+                              ...project,
+                              tracks: {
+                                ...project.tracks,
+                                [kind]: { ...settings, solo: !settings.solo },
+                              },
+                            })
+                          }
+                        >
+                          Solo
+                        </Button>
+                      </>
+                    )}
                     {kind !== "captions" && (
                       <label className="inline-flex h-6 cursor-pointer items-center gap-1 rounded-md border px-1.5 text-[10px] font-medium hover:bg-secondary">
                         <Upload className="h-3 w-3" /> Upload
@@ -1554,7 +1820,7 @@ export function TimelineStudio() {
                           type="file"
                           className="sr-only"
                           aria-label={`Upload to ${label} track`}
-                          accept={kind === "video" ? "image/*,video/*" : "audio/*"}
+                          accept={isVisualTrack(kind) ? "image/*,video/*" : "audio/*"}
                           onChange={(e) => {
                             const file = e.target.files?.[0];
                             if (file) void addUpload(kind, file);

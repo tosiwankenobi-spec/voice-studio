@@ -470,6 +470,12 @@ export function planFromQuestion(question: string): VeraPlan | null {
     !/\b(podcast intro|intro for|ad for|narration|audiobook)\b/i.test(q)
   )
     return null;
+  // Multicam switching is guidance (needs the user's own angle footage).
+  if (
+    /\b(multicam|multi-cam|camera angles?|angle [bc]|second camera|switch angles?)\b/i.test(q) &&
+    !/\b(podcast intro|intro for|ad for|narration|audiobook)\b/i.test(q)
+  )
+    return null;
   // Timeline transitions are guidance (inspector control), not make plans.
   if (
     /\b(transitions?|cross ?fade|dip to (black|white)|fade between clips)\b/i.test(q) &&

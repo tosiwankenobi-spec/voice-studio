@@ -19,7 +19,11 @@ export type { ClipTransition, TransitionType } from "./transitions";
 /**
  * Multitrack Timeline Studio model — pure, tested, no React/storage.
  *
- * Five fixed tracks (Video/B-roll, Voice, Music, Effects, Captions). Clips
+ * Tracks: Video/B-roll (Angle A / program source), Angle B, Angle C,
+ * Voice, Music, Effects, Captions. Multicam: `programCuts` switch the
+ * program view between angle lanes at a time; angle source clips are
+ * never overwritten, so re-switching a spot replaces its cut and undo
+ * restores the exact prior cut list. Clips
  * on the same track never overlap: moves and trims clamp against neighbours.
  * Effects get their own track so a whoosh can sit at the playhead over a
  * music bed instead of sliding to the bed's end. Export flattens the
@@ -93,11 +97,29 @@ export function errorMessage(error: unknown, fallback: string): string {
   return fallback;
 }
 
-export type TrackKind = "video" | "voice" | "music" | "effects" | "captions";
+export type TrackKind = "video" | "angleB" | "angleC" | "voice" | "music" | "effects" | "captions";
+export type AngleId = "A" | "B" | "C";
+export const ANGLE_TRACKS: Record<AngleId, TrackKind> = {
+  A: "video",
+  B: "angleB",
+  C: "angleC",
+};
+export const VISUAL_TRACKS: TrackKind[] = ["video", "angleB", "angleC"];
+export const isVisualTrack = (track: TrackKind) => VISUAL_TRACKS.includes(track);
+
+/** A multicam switch: from `at` seconds the program shows `angle`. */
+export type ProgramCut = {
+  at: number;
+  angle: AngleId;
+  /** Optional transition into this angle at the cut. */
+  transition?: ClipTransition | undefined;
+};
 export type ClipKind = "image" | "video" | "audio" | "caption";
 
 export const TIMELINE_TRACKS: { kind: TrackKind; label: string; hint: string }[] = [
-  { kind: "video", label: "Video / B-roll", hint: "Images or video clips (visual only)" },
+  { kind: "video", label: "Video / B-roll · Angle A", hint: "Main angle (visual only)" },
+  { kind: "angleB", label: "Angle B", hint: "Second camera angle (visual only)" },
+  { kind: "angleC", label: "Angle C", hint: "Third camera angle (visual only)" },
   { kind: "voice", label: "Voice", hint: "Narration clips" },
   { kind: "music", label: "Music", hint: "Background music, can duck under voice" },
   { kind: "effects", label: "Effects", hint: "Sound effects, layered over music" },
@@ -125,7 +147,7 @@ export type TimelineClip = {
   fadeIn: number; // seconds
   fadeOut: number; // seconds
   muted?: boolean | undefined;
-  /** Video-track only: transition into this clip from the previous visual. */
+  /** Visual-track only: transition into this clip from the previous visual. */
   transitionIn?: ClipTransition | undefined;
   /** Caption text, or the spoken text of a voice clip (for auto-captions). */
   text?: string | undefined;
@@ -143,6 +165,8 @@ export type TimelineProject = {
   duckMusic: boolean;
   /** Styled-caption look (preview + burned export), stored in draft JSON. */
   captionLook: CaptionLookSettings;
+  /** Multicam program switches, sorted by time; empty = always Angle A. */
+  programCuts: ProgramCut[];
 };
 
 export const MIN_CLIP_SECONDS = 0.2;
@@ -154,6 +178,8 @@ export function emptyProject(title = "Untitled timeline"): TimelineProject {
     clips: [],
     tracks: {
       video: { muted: false, solo: false },
+      angleB: { muted: false, solo: false },
+      angleC: { muted: false, solo: false },
       voice: { muted: false, solo: false },
       music: { muted: false, solo: false },
       effects: { muted: false, solo: false },
@@ -161,6 +187,7 @@ export function emptyProject(title = "Untitled timeline"): TimelineProject {
     },
     duckMusic: true,
     captionLook: { ...NEW_PROJECT_CAPTION_LOOK },
+    programCuts: [],
   };
 }
 
@@ -311,14 +338,107 @@ export function patchClip(
   next.volume = Math.max(0, Math.min(1.5, next.volume));
   next.fadeIn = Math.max(0, Math.min(next.duration, next.fadeIn));
   next.fadeOut = Math.max(0, Math.min(next.duration, next.fadeOut));
-  next.transitionIn =
-    next.track === "video" ? clampTransition(next.transitionIn, next.duration) : undefined;
+  next.transitionIn = isVisualTrack(next.track)
+    ? clampTransition(next.transitionIn, next.duration)
+    : undefined;
   return replace(project, next);
 }
 
 /** Clip active on a track at time t, or null (gap). */
 export function clipAt(project: TimelineProject, track: TrackKind, t: number): TimelineClip | null {
   return trackClips(project, track).find((c) => t >= c.start && t < clipEnd(c)) ?? null;
+}
+
+/** Angle in effect at time t (last cut at or before t; default Angle A). */
+export function angleAt(project: TimelineProject, t: number): AngleId {
+  let angle: AngleId = "A";
+  for (const cut of project.programCuts) {
+    if (cut.at <= t + 0.001) angle = cut.angle;
+    else break;
+  }
+  return angle;
+}
+
+/** Program (visible) clip at time t, resolved through the active angle. */
+export function programVisualAt(
+  project: TimelineProject,
+  t: number,
+): { angle: AngleId; clip: TimelineClip | null; cut: ProgramCut | null } {
+  const angle = angleAt(project, t);
+  const cut = [...project.programCuts].reverse().find((c) => c.at <= t + 0.001) ?? null;
+  return { angle, clip: clipAt(project, ANGLE_TRACKS[angle], t), cut };
+}
+
+function normalizeCuts(cuts: ProgramCut[]): ProgramCut[] {
+  const byAt = new Map<number, ProgramCut>();
+  for (const cut of cuts)
+    byAt.set(round3(Math.max(0, cut.at)), { ...cut, at: round3(Math.max(0, cut.at)) });
+  const sorted = [...byAt.values()].sort((a, b) => a.at - b.at);
+  const out: ProgramCut[] = [];
+  let current: AngleId = "A";
+  for (const cut of sorted) {
+    if (cut.angle === current) continue; // redundant switch — drop
+    out.push(cut);
+    current = cut.angle;
+  }
+  return out;
+}
+
+/**
+ * Cut the program to `angle` at time `at`. Deterministic semantics:
+ * a cut at the same spot is replaced (never stacked), switching to the
+ * angle already in effect is a no-op, and cuts made redundant by the
+ * change are dropped. Angle source clips are untouched, so switching
+ * back restores the original angle with correct source offsets.
+ */
+export function cutToAngle(
+  project: TimelineProject,
+  angle: AngleId,
+  at: number,
+  transition?: ClipTransition,
+): TimelineProject {
+  const when = round3(Math.max(0, at));
+  const existing = project.programCuts.find((c) => Math.abs(c.at - when) < 0.001);
+  if (!existing && angleAt(project, when - 0.002) === angle && angleAt(project, when) === angle)
+    return project;
+  const cuts = normalizeCuts([
+    ...project.programCuts.filter((c) => Math.abs(c.at - when) >= 0.001),
+    { at: when, angle, transition: clampTransition(transition, 2) },
+  ]);
+  return { ...project, programCuts: cuts };
+}
+
+export function removeProgramCut(project: TimelineProject, at: number): TimelineProject {
+  return {
+    ...project,
+    programCuts: normalizeCuts(project.programCuts.filter((c) => Math.abs(c.at - at) >= 0.001)),
+  };
+}
+
+/** Set/clear the transition on the cut at `at` (no-op when no such cut). */
+export function setCutTransition(
+  project: TimelineProject,
+  at: number,
+  transition: ClipTransition | undefined,
+): TimelineProject {
+  if (!project.programCuts.some((c) => Math.abs(c.at - at) < 0.001)) return project;
+  return {
+    ...project,
+    programCuts: project.programCuts.map((c) =>
+      Math.abs(c.at - at) < 0.001 ? { ...c, transition: clampTransition(transition, 2) } : c,
+    ),
+  };
+}
+
+/** Nudge a clip by a signed delta (frame sync); neighbour clamps apply. */
+export function nudgeClip(project: TimelineProject, id: string, delta: number): TimelineProject {
+  const clip = project.clips.find((c) => c.id === id);
+  return clip ? moveClip(project, id, clip.start + delta) : project;
+}
+
+/** Align a clip's start to a timeline time (playhead / main clip start). */
+export function alignClipStart(project: TimelineProject, id: string, at: number): TimelineProject {
+  return moveClip(project, id, at);
 }
 
 /** Is a track audible given mute/solo? Solo wins: if any track solos, only soloed play. */
@@ -426,17 +546,22 @@ export function timelineExportPlan(
   // Transition windows stay inside one scene: caption boundaries falling
   // inside a window don't split it (caption word timings still place the
   // text correctly within the merged scene).
-  const windows = project.clips
-    .filter((c) => c.track === "video" && c.transitionIn && !c.muted && c.src)
-    .map((c) => {
-      const t = clampTransition(c.transitionIn, c.duration);
-      return t ? { start: c.start, end: c.start + t.duration } : null;
-    })
-    .filter((w): w is { start: number; end: number } => !!w);
+  const windows = [
+    ...project.clips
+      .filter((c) => isVisualTrack(c.track) && c.transitionIn && !c.muted && c.src)
+      .map((c) => {
+        const t = clampTransition(c.transitionIn, c.duration);
+        return t ? { start: c.start, end: c.start + t.duration } : null;
+      }),
+    ...project.programCuts.map((cut) => {
+      const t = clampTransition(cut.transition, 2);
+      return t ? { start: cut.at, end: cut.at + t.duration } : null;
+    }),
+  ].filter((w): w is { start: number; end: number } => !!w);
   const inWindow = (t: number) => windows.some((w) => t > w.start + 0.001 && t < w.end - 0.001);
   const bounds = new Set<number>([0, duration]);
   for (const clip of project.clips) {
-    if (clip.track === "video") {
+    if (isVisualTrack(clip.track)) {
       bounds.add(round3(clip.start));
       bounds.add(round3(clipEnd(clip)));
     } else if (clip.track === "captions") {
@@ -445,13 +570,14 @@ export function timelineExportPlan(
     }
   }
   for (const w of windows) bounds.add(round3(w.end));
+  for (const cut of project.programCuts) bounds.add(round3(cut.at));
   const cuts = [...bounds].filter((t) => t >= 0 && t <= duration).sort((a, b) => a - b);
   const scenes: RenderScene[] = [];
   for (let i = 0; i + 1 < cuts.length; i++) {
     const at = cuts[i]!;
     const seconds = round3(cuts[i + 1]! - at);
     if (seconds <= 0) continue;
-    const visual = clipAt(project, "video", at + seconds / 2);
+    const visual = programVisualAt(project, at + seconds / 2).clip;
     const caption =
       clipAt(project, "captions", at + seconds / 2) ??
       trackClips(project, "captions").find((c) => c.start < at + seconds && clipEnd(c) > at) ??
@@ -464,17 +590,25 @@ export function timelineExportPlan(
       } else {
         scene.image = visual.src;
       }
-      // Transition rides the first sub-scene of the incoming clip only,
-      // clamped against the previous visual clip when one exists (a gap or
-      // project start transitions from black).
-      if (visual.transitionIn && Math.abs(at - visual.start) < 0.001) {
-        const prev = trackClips(project, "video")
-          .filter((c) => c.id !== visual.id && clipEnd(c) <= visual.start + 0.001)
-          .at(-1);
+      // Transition rides the first sub-scene of the incoming segment only:
+      // a multicam cut transition wins at a cut, otherwise the incoming
+      // clip's own transitionIn at its start. Clamped against the previous
+      // program visual (a gap or project start transitions from black).
+      const cut = project.programCuts.find((c) => Math.abs(c.at - at) < 0.001);
+      const prevProgram = at > 0.001 ? programVisualAt(project, at - 0.002).clip : null;
+      if (cut?.transition) {
+        scene.transition = clampTransition(
+          cut.transition,
+          clipEnd(visual) - at,
+          prevProgram && !prevProgram.muted && prevProgram.src ? prevProgram.duration : undefined,
+        );
+      } else if (visual.transitionIn && Math.abs(at - visual.start) < 0.001) {
         scene.transition = clampTransition(
           visual.transitionIn,
           visual.duration,
-          prev && !prev.muted && prev.src ? prev.duration : undefined,
+          prevProgram && prevProgram.id !== visual.id && !prevProgram.muted && prevProgram.src
+            ? prevProgram.duration
+            : undefined,
         );
       }
     }
@@ -636,10 +770,9 @@ export function parseTimelineProject(raw: unknown): TimelineProject | null {
       fadeIn: Math.max(0, c.fadeIn ?? 0),
       fadeOut: Math.max(0, c.fadeOut ?? 0),
       muted: c.muted === true,
-      transitionIn:
-        c.track === "video"
-          ? clampTransition(parseTransition(c.transitionIn), c.duration)
-          : undefined,
+      transitionIn: isVisualTrack(c.track as TrackKind)
+        ? clampTransition(parseTransition(c.transitionIn), c.duration)
+        : undefined,
       text: typeof c.text === "string" ? c.text.slice(0, 5000) : undefined,
       words: c.track === "captions" ? parseClipWords(c.words, c.duration) : undefined,
     });
@@ -651,11 +784,28 @@ export function parseTimelineProject(raw: unknown): TimelineProject | null {
       if (t) tracks[kind] = { muted: t.muted === true, solo: t.solo === true };
     }
   }
+  const rawCuts = Array.isArray(p.programCuts) ? p.programCuts : [];
+  const programCuts = normalizeCuts(
+    rawCuts.flatMap((raw): ProgramCut[] => {
+      if (!raw || typeof raw !== "object") return [];
+      const c = raw as Partial<ProgramCut>;
+      if (typeof c.at !== "number" || !Number.isFinite(c.at) || c.at < 0) return [];
+      if (c.angle !== "A" && c.angle !== "B" && c.angle !== "C") return [];
+      return [
+        {
+          at: c.at,
+          angle: c.angle,
+          transition: clampTransition(parseTransition(c.transition), 2),
+        },
+      ];
+    }),
+  );
   return {
     title: base.title,
     clips,
     tracks,
     duckMusic: p.duckMusic !== false,
     captionLook: parseCaptionLook(p.captionLook),
+    programCuts,
   };
 }

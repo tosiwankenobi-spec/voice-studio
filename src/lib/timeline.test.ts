@@ -2,6 +2,9 @@
 import { describe, expect, it } from "vitest";
 import {
   addClip,
+  alignClipStart,
+  angleAt,
+  cutToAngle,
   captionClipsFromText,
   clipAt,
   duplicateClip,
@@ -12,6 +15,9 @@ import {
   mergeCaptionWithNext,
   moveClip,
   musicGainEnvelope,
+  nudgeClip,
+  programVisualAt,
+  removeProgramCut,
   parseTimelineProject,
   projectDuration,
   splitClip,
@@ -504,5 +510,179 @@ describe("styled captions in the project model", () => {
     const halves = split.clips.filter((c) => c.track === "captions" && c.start < 2);
     expect(halves[0]!.words?.map((w) => w.w)).toEqual(["hello"]);
     expect(halves[1]!.words?.[0]).toMatchObject({ w: "there", s: 0.25 });
+  });
+});
+
+describe("multicam angle switching", () => {
+  const multicam = () => {
+    let p = emptyProject();
+    p = addClip(
+      p,
+      clip({
+        id: "red",
+        track: "video",
+        kind: "image",
+        name: "red",
+        src: "red.png",
+        start: 0,
+        duration: 8,
+      }),
+    );
+    p = addClip(
+      p,
+      clip({
+        id: "blue",
+        track: "angleB",
+        kind: "image",
+        name: "blue",
+        src: "blue.png",
+        start: 0,
+        duration: 8,
+      }),
+    );
+    return p;
+  };
+
+  it("cuts B at 3s and back to A at 6s with correct source offsets in export", () => {
+    let p = multicam();
+    p = cutToAngle(p, "B", 3);
+    p = cutToAngle(p, "A", 6);
+    expect(p.programCuts.map((c) => [c.at, c.angle])).toEqual([
+      [3, "B"],
+      [6, "A"],
+    ]);
+    expect(angleAt(p, 0)).toBe("A");
+    expect(angleAt(p, 3)).toBe("B");
+    expect(angleAt(p, 5.9)).toBe("B");
+    expect(angleAt(p, 6)).toBe("A");
+    expect(programVisualAt(p, 4).clip?.id).toBe("blue");
+    const plan = timelineExportPlan(p, "none");
+    expect(plan.duration).toBe(8);
+    expect(plan.scenes.map((sc) => [sc.seconds, sc.image])).toEqual([
+      [3, "red.png"],
+      [3, "blue.png"],
+      [2, "red.png"],
+    ]);
+  });
+
+  it("re-switching the same spot replaces the cut and drops redundant cuts", () => {
+    let p = multicam();
+    p = addClip(
+      p,
+      clip({
+        id: "green",
+        track: "angleC",
+        kind: "image",
+        src: "green.png",
+        start: 0,
+        duration: 8,
+      }),
+    );
+    p = cutToAngle(p, "B", 3);
+    p = cutToAngle(p, "C", 3); // same spot: replace, never stack
+    expect(p.programCuts).toEqual([{ at: 3, angle: "C", transition: undefined }]);
+    p = cutToAngle(p, "A", 6);
+    p = cutToAngle(p, "A", 3); // back to A at 3 makes the 6s cut redundant
+    expect(p.programCuts).toEqual([]);
+    // Switching to the angle already in effect is a no-op (same reference,
+    // so the UI doesn't push an undo step).
+    expect(cutToAngle(p, "A", 2)).toBe(p);
+    const q = cutToAngle(p, "B", 2);
+    expect(cutToAngle(q, "B", 4)).toBe(q);
+  });
+
+  it("angle with no clip at the playhead is black in preview model and export", () => {
+    let p = emptyProject();
+    p = addClip(p, clip({ track: "video", kind: "image", src: "red.png", start: 0, duration: 8 }));
+    p = addClip(
+      p,
+      clip({ track: "angleB", kind: "image", src: "blue.png", start: 5, duration: 3 }),
+    );
+    p = cutToAngle(p, "B", 2);
+    expect(programVisualAt(p, 3)).toMatchObject({ angle: "B", clip: null });
+    const plan = timelineExportPlan(p, "none");
+    const black = plan.scenes.find((sc) => !sc.image && !sc.video);
+    expect(black?.seconds).toBe(3); // 2s..5s gap on Angle B
+    expect(plan.scenes.at(-1)?.image).toBe("blue.png");
+  });
+
+  it("cut transition rides the incoming segment; delete restores prior angle", () => {
+    let p = multicam();
+    p = cutToAngle(p, "B", 3, { type: "crossfade", duration: 1 });
+    const plan = timelineExportPlan(p, "none");
+    expect(plan.scenes[1]?.transition).toEqual({ type: "crossfade", duration: 1 });
+    expect(plan.scenes[0]?.transition).toBeUndefined();
+    p = removeProgramCut(p, 3);
+    expect(p.programCuts).toEqual([]);
+    expect(angleAt(p, 4)).toBe("A");
+  });
+
+  it("video angle clips export with source offset at the cut", () => {
+    let p = emptyProject();
+    p = addClip(
+      p,
+      clip({
+        track: "video",
+        kind: "video",
+        src: "a.mp4",
+        start: 0,
+        duration: 8,
+        sourceDuration: 8,
+      }),
+    );
+    p = addClip(
+      p,
+      clip({
+        track: "angleB",
+        kind: "video",
+        src: "b.mp4",
+        start: 0,
+        duration: 8,
+        offset: 2,
+        sourceDuration: 10,
+      }),
+    );
+    p = cutToAngle(p, "B", 3);
+    const plan = timelineExportPlan(p, "none");
+    expect(plan.scenes[1]).toMatchObject({ video: "b.mp4", videoStart: 5 });
+  });
+
+  it("nudge and align move angle clips with neighbour clamps", () => {
+    let p = multicam();
+    p = nudgeClip(p, "blue", 1 / 30);
+    expect(p.clips.find((c) => c.id === "blue")?.start).toBeCloseTo(0.033);
+    p = alignClipStart(p, "blue", 0);
+    expect(p.clips.find((c) => c.id === "blue")?.start).toBe(0);
+    p = alignClipStart(p, "blue", 2.5);
+    expect(p.clips.find((c) => c.id === "blue")?.start).toBe(2.5);
+  });
+
+  it("draft round-trip restores angles + cuts; old drafts parse with no cuts", () => {
+    let p = multicam();
+    p = cutToAngle(p, "B", 3, { type: "slide", duration: 0.6 });
+    const parsed = parseTimelineProject(JSON.parse(JSON.stringify(p)));
+    expect(parsed?.programCuts).toEqual([
+      { at: 3, angle: "B", transition: { type: "slide", duration: 0.6 } },
+    ]);
+    expect(parsed?.clips.some((c) => c.track === "angleB")).toBe(true);
+    expect(parsed?.tracks.angleB).toEqual({ muted: false, solo: false });
+    const legacy = parseTimelineProject({
+      title: "old",
+      clips: [{ id: "x", track: "video", kind: "image", name: "x", start: 0, duration: 4 }],
+      tracks: { video: { muted: false, solo: false } },
+    });
+    expect(legacy?.programCuts).toEqual([]);
+    expect(legacy?.tracks.angleC).toEqual({ muted: false, solo: false });
+    // Junk cuts are dropped, not trusted.
+    const junk = parseTimelineProject({
+      clips: [],
+      programCuts: [
+        { at: -1, angle: "B" },
+        { at: 2, angle: "Z" },
+        { at: 2, angle: "B", transition: { type: "nope", duration: 1 } },
+        "junk",
+      ],
+    });
+    expect(junk?.programCuts).toEqual([{ at: 2, angle: "B", transition: undefined }]);
   });
 });
