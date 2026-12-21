@@ -32,11 +32,16 @@ export const PROJECT_MARKERS = {
   template: "__template__",
   pronunciation: "__pronunciation__",
   share: "__share__",
+  apikeys: "__apikeys__",
 } as const;
 
 /** Marker rows that are internal settings, never projects. */
 export function isInternalDraftLook(look: string | null | undefined): boolean {
-  return look === PROJECT_MARKERS.pronunciation || look === PROJECT_MARKERS.share;
+  return (
+    look === PROJECT_MARKERS.pronunciation ||
+    look === PROJECT_MARKERS.share ||
+    look === PROJECT_MARKERS.apikeys
+  );
 }
 
 export type DraftRowLike = {

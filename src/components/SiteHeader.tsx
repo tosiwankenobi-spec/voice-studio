@@ -21,6 +21,7 @@ import {
   FolderOpen,
   ScanFace,
   Users,
+  Code2,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -53,6 +54,7 @@ const LIBRARY = [
   { to: "/voices", label: "My Voices", icon: Mic2 },
   { to: "/pronunciation", label: "Pronunciation", icon: Languages, search: { term: "" } },
   { to: "/brand", label: "Brand Kit", icon: Palette },
+  { to: "/developer", label: "Developer API", icon: Code2 },
   { to: "/pricing", label: "Plans & pricing", icon: Coins },
 ] as const;
 

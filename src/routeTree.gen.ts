@@ -12,9 +12,11 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AdRouteImport } from './routes/ad'
+import { Route as ApiDocsRouteImport } from './routes/api-docs'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AvatarRouteImport } from './routes/avatar'
 import { Route as BatchRouteImport } from './routes/batch'
+import { Route as DeveloperRouteImport } from './routes/developer'
 import { Route as DialogueRouteImport } from './routes/dialogue'
 import { Route as DubbingRouteImport } from './routes/dubbing'
 import { Route as EditorRouteImport } from './routes/editor'
@@ -39,6 +41,9 @@ import { Route as CheckoutSuccessRouteImport } from './routes/checkout/success'
 import { Route as ReviewTokenRouteImport } from './routes/review.$token'
 import { Route as ShareTokenRouteImport } from './routes/share.$token'
 import { Route as ApiPublicStripeWebhookRouteImport } from './routes/api/public/stripe-webhook'
+import { Route as ApiV1TtsRouteImport } from './routes/api/v1/tts'
+import { Route as ApiV1UsageRouteImport } from './routes/api/v1/usage'
+import { Route as ApiV1VoicesRouteImport } from './routes/api/v1/voices'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -54,6 +59,11 @@ const AdRoute = AdRouteImport.update({
   path: '/ad',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiDocsRoute = ApiDocsRouteImport.update({
+  id: '/api-docs',
+  path: '/api-docs',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
@@ -67,6 +77,11 @@ const AvatarRoute = AvatarRouteImport.update({
 const BatchRoute = BatchRouteImport.update({
   id: '/batch',
   path: '/batch',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DeveloperRoute = DeveloperRouteImport.update({
+  id: '/developer',
+  path: '/developer',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DialogueRoute = DialogueRouteImport.update({
@@ -190,13 +205,30 @@ const ApiPublicStripeWebhookRoute = ApiPublicStripeWebhookRouteImport.update({
   path: '/api/public/stripe-webhook',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiV1TtsRoute = ApiV1TtsRouteImport.update({
+  id: '/api/v1/tts',
+  path: '/api/v1/tts',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1UsageRoute = ApiV1UsageRouteImport.update({
+  id: '/api/v1/usage',
+  path: '/api/v1/usage',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1VoicesRoute = ApiV1VoicesRouteImport.update({
+  id: '/api/v1/voices',
+  path: '/api/v1/voices',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/ad': typeof AdRoute
+  '/api-docs': typeof ApiDocsRoute
   '/auth': typeof AuthRoute
   '/avatar': typeof AvatarRoute
   '/batch': typeof BatchRoute
+  '/developer': typeof DeveloperRoute
   '/dialogue': typeof DialogueRoute
   '/dubbing': typeof DubbingRoute
   '/editor': typeof EditorRoute
@@ -221,13 +253,18 @@ export interface FileRoutesByFullPath {
   '/review/$token': typeof ReviewTokenRoute
   '/share/$token': typeof ShareTokenRoute
   '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
+  '/api/v1/tts': typeof ApiV1TtsRoute
+  '/api/v1/usage': typeof ApiV1UsageRoute
+  '/api/v1/voices': typeof ApiV1VoicesRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/ad': typeof AdRoute
+  '/api-docs': typeof ApiDocsRoute
   '/auth': typeof AuthRoute
   '/avatar': typeof AvatarRoute
   '/batch': typeof BatchRoute
+  '/developer': typeof DeveloperRoute
   '/dialogue': typeof DialogueRoute
   '/dubbing': typeof DubbingRoute
   '/editor': typeof EditorRoute
@@ -252,15 +289,20 @@ export interface FileRoutesByTo {
   '/review/$token': typeof ReviewTokenRoute
   '/share/$token': typeof ShareTokenRoute
   '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
+  '/api/v1/tts': typeof ApiV1TtsRoute
+  '/api/v1/usage': typeof ApiV1UsageRoute
+  '/api/v1/voices': typeof ApiV1VoicesRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/ad': typeof AdRoute
+  '/api-docs': typeof ApiDocsRoute
   '/auth': typeof AuthRoute
   '/avatar': typeof AvatarRoute
   '/batch': typeof BatchRoute
+  '/developer': typeof DeveloperRoute
   '/dialogue': typeof DialogueRoute
   '/dubbing': typeof DubbingRoute
   '/editor': typeof EditorRoute
@@ -285,15 +327,20 @@ export interface FileRoutesById {
   '/review/$token': typeof ReviewTokenRoute
   '/share/$token': typeof ShareTokenRoute
   '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
+  '/api/v1/tts': typeof ApiV1TtsRoute
+  '/api/v1/usage': typeof ApiV1UsageRoute
+  '/api/v1/voices': typeof ApiV1VoicesRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/ad'
+    | '/api-docs'
     | '/auth'
     | '/avatar'
     | '/batch'
+    | '/developer'
     | '/dialogue'
     | '/dubbing'
     | '/editor'
@@ -318,13 +365,18 @@ export interface FileRouteTypes {
     | '/review/$token'
     | '/share/$token'
     | '/api/public/stripe-webhook'
+    | '/api/v1/tts'
+    | '/api/v1/usage'
+    | '/api/v1/voices'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/ad'
+    | '/api-docs'
     | '/auth'
     | '/avatar'
     | '/batch'
+    | '/developer'
     | '/dialogue'
     | '/dubbing'
     | '/editor'
@@ -349,14 +401,19 @@ export interface FileRouteTypes {
     | '/review/$token'
     | '/share/$token'
     | '/api/public/stripe-webhook'
+    | '/api/v1/tts'
+    | '/api/v1/usage'
+    | '/api/v1/voices'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
     | '/ad'
+    | '/api-docs'
     | '/auth'
     | '/avatar'
     | '/batch'
+    | '/developer'
     | '/dialogue'
     | '/dubbing'
     | '/editor'
@@ -381,15 +438,20 @@ export interface FileRouteTypes {
     | '/review/$token'
     | '/share/$token'
     | '/api/public/stripe-webhook'
+    | '/api/v1/tts'
+    | '/api/v1/usage'
+    | '/api/v1/voices'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AdRoute: typeof AdRoute
+  ApiDocsRoute: typeof ApiDocsRoute
   AuthRoute: typeof AuthRoute
   AvatarRoute: typeof AvatarRoute
   BatchRoute: typeof BatchRoute
+  DeveloperRoute: typeof DeveloperRoute
   DialogueRoute: typeof DialogueRoute
   DubbingRoute: typeof DubbingRoute
   EditorRoute: typeof EditorRoute
@@ -409,6 +471,9 @@ export interface RootRouteChildren {
   ReviewTokenRoute: typeof ReviewTokenRoute
   ShareTokenRoute: typeof ShareTokenRoute
   ApiPublicStripeWebhookRoute: typeof ApiPublicStripeWebhookRoute
+  ApiV1TtsRoute: typeof ApiV1TtsRoute
+  ApiV1UsageRoute: typeof ApiV1UsageRoute
+  ApiV1VoicesRoute: typeof ApiV1VoicesRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -434,6 +499,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api-docs': {
+      id: '/api-docs'
+      path: '/api-docs'
+      fullPath: '/api-docs'
+      preLoaderRoute: typeof ApiDocsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/auth': {
       id: '/auth'
       path: '/auth'
@@ -453,6 +525,13 @@ declare module '@tanstack/react-router' {
       path: '/batch'
       fullPath: '/batch'
       preLoaderRoute: typeof BatchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/developer': {
+      id: '/developer'
+      path: '/developer'
+      fullPath: '/developer'
+      preLoaderRoute: typeof DeveloperRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dialogue': {
@@ -623,6 +702,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicStripeWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/tts': {
+      id: '/api/v1/tts'
+      path: '/api/v1/tts'
+      fullPath: '/api/v1/tts'
+      preLoaderRoute: typeof ApiV1TtsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/usage': {
+      id: '/api/v1/usage'
+      path: '/api/v1/usage'
+      fullPath: '/api/v1/usage'
+      preLoaderRoute: typeof ApiV1UsageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/voices': {
+      id: '/api/v1/voices'
+      path: '/api/v1/voices'
+      fullPath: '/api/v1/voices'
+      preLoaderRoute: typeof ApiV1VoicesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -649,9 +749,11 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AdRoute: AdRoute,
+  ApiDocsRoute: ApiDocsRoute,
   AuthRoute: AuthRoute,
   AvatarRoute: AvatarRoute,
   BatchRoute: BatchRoute,
+  DeveloperRoute: DeveloperRoute,
   DialogueRoute: DialogueRoute,
   DubbingRoute: DubbingRoute,
   EditorRoute: EditorRoute,
@@ -671,6 +773,9 @@ const rootRouteChildren: RootRouteChildren = {
   ReviewTokenRoute: ReviewTokenRoute,
   ShareTokenRoute: ShareTokenRoute,
   ApiPublicStripeWebhookRoute: ApiPublicStripeWebhookRoute,
+  ApiV1TtsRoute: ApiV1TtsRoute,
+  ApiV1UsageRoute: ApiV1UsageRoute,
+  ApiV1VoicesRoute: ApiV1VoicesRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

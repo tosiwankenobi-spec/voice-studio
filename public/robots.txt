@@ -4,6 +4,7 @@ Disallow: /api/
 Disallow: /auth
 Disallow: /brand
 Disallow: /checkout/
+Disallow: /developer
 Disallow: /library
 Disallow: /pronunciations
 Disallow: /review/

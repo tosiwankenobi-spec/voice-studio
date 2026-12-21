@@ -46,6 +46,8 @@ export const VERA_ROUTES = {
   "/voices": "Open My Voices",
   "/pronunciation": "Open Pronunciation dictionary",
   "/brand": "Open Brand Kit",
+  "/developer": "Open Developer API",
+  "/api-docs": "Read API documentation",
   "/usage": "Open Usage & credits",
   "/pricing": "See plans & pricing",
   "/auth": "Sign in",
@@ -338,6 +340,28 @@ export const VERA_PAGES: Record<VeraRoute, VeraPage> = {
       "How do series templates use my brand?",
     ],
   },
+  "/developer": {
+    route: "/developer",
+    label: "Developer API",
+    greeting:
+      "You're on the Developer API page. Ask me about creating keys, endpoints, pricing or revoking a leaked key.",
+    suggestions: [
+      "How does the developer API work?",
+      "What does API speech cost?",
+      "How do I revoke an API key?",
+    ],
+  },
+  "/api-docs": {
+    route: "/api-docs",
+    label: "API documentation",
+    greeting:
+      "You're reading the API docs. Ask me about endpoints, errors, rate limits or credit pricing.",
+    suggestions: [
+      "How does the developer API work?",
+      "What does API speech cost?",
+      "What do the API error codes mean?",
+    ],
+  },
   "/usage": {
     route: "/usage",
     label: "Usage & credits",
@@ -422,6 +446,10 @@ export const VERA_NUDGES: Record<VeraRoute, string> = {
   "/voices": "Tip: copying your voice needs the spoken consent sentence and the Creator plan.",
   "/pronunciation": "Tip: teach a name once here and every studio says it right after that.",
   "/brand": "Tip: brand colours/logo you set here flow into video and ad exports.",
+  "/developer":
+    "Tip: a key is shown once and spends your credits — store it in server environment variables, never browser code.",
+  "/api-docs":
+    "Tip: every TTS response header shows the exact credits charged — no surprise billing.",
   "/usage":
     "Tip: previews, cleanup and export are free — this page shows what actually cost credits.",
   "/pricing": `Trial vs Creator: trial is ${TRIAL_CREDITS} credits once, no card; Creator adds voice copying and monthly credits.`,
@@ -1304,6 +1332,27 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/library", "/projects"],
   },
   {
+    id: "developer-api",
+    title: "Developer API (keys, endpoints, pricing)",
+    keywords: [
+      "developer api",
+      "api key",
+      "api keys",
+      "api access",
+      "tts api",
+      "text to speech api",
+      "integrate",
+      "integration",
+      "curl",
+      "endpoint",
+      "endpoints",
+      "programmatic",
+    ],
+    answer:
+      "The Developer API lets your own app or script generate Vocalis speech. Create a named key on the Developer page (/developer) — it's shown once (only a hash is stored), up to 5 active keys, and revoking stops it instantly. Treat it like a password: anyone holding it spends your credits, so keep it in server-side environment variables, never browser code. Send it as Authorization: Bearer vocalis_sk_… to POST /api/v1/tts with JSON {text, voice} (stock voices kore, puck, charon, fenrir, aoede, leda, orus, zephyr; up to 5,000 characters; emotion tags and your pronunciation dictionary apply and tags are never charged). It returns WAV audio with an X-Vocalis-Credits-Charged header — pricing is the studio price, 1 credit per 1,000 spoken characters, minimum 1, from the same credit balance. GET /api/v1/voices and GET /api/v1/usage are free. Errors are JSON with a code: 400 validation (nothing charged), 401 invalid key (same answer for missing, wrong or revoked), 402 not enough credits, 429 rate limited (60 requests/minute per key). Full examples in curl, JavaScript and Python are at /api-docs.",
+    actions: ["/developer", "/api-docs", "/usage"],
+  },
+  {
     id: "studio-sound",
     title: "Studio Sound (audio enhance)",
     keywords: [
@@ -1808,6 +1857,14 @@ export function instantAnswer(
     !/\b(make|create|narrate|record|produce)\b/.test(norm)
   ) {
     return topicInstant(topicById("batch-audiobook"));
+  }
+  // Developer API cues: "how does the API work", "create an API key".
+  if (
+    /\b(developer api|api key|api access|tts api|text to speech api|api docs|api documentation|integrate vocalis)\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("developer-api"));
   }
   // Share-link cues: "share a clip", "send my clip to a client".
   if (

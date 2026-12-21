@@ -53,7 +53,8 @@ export function VideoDrafts({
           d.look !== "__timeline__" &&
           d.look !== "__template__" &&
           d.look !== "__pronunciation__" &&
-          d.look !== "__share__",
+          d.look !== "__share__" &&
+          d.look !== "__apikeys__",
       );
     },
   });

@@ -16,7 +16,6 @@ import {
 } from "@/lib/take-delivery";
 import {
   chunkText,
-  silenceWavLike,
   stitchAudio,
   MAX_LONG_FORM_CHARS,
   MAX_TTS_REQUEST_CHARS,
@@ -127,75 +126,23 @@ export const generateSpeech = createServerFn({ method: "POST" })
     },
   )
   .handler(async ({ data, context }) => {
-    // Emotion tags are direction, never speech: segment first, then voice
-    // each segment with its own style prompt. Tags don't count as characters.
-    const segments = parseTaggedScript(data.text);
-    // Pronunciation dictionary substitutes the SPOKEN text only (scripts and
-    // Library text keep the original spelling) and credits/preview caps are
-    // counted on the substituted text, exactly as estimates show.
-    const { loadPronunciationDictionary, pronounceSegments } =
-      await import("./pronunciation.server");
-    const dictionary = data.useDictionary
-      ? await loadPronunciationDictionary(context.supabase, context.userId)
-      : [];
-    const { pronounced, spoken } = pronounceSegments(
-      segments.map((s) => s.text),
-      dictionary,
-    );
+    const { synthesizeStockSpeech } = await import("./tts.server");
     const baseStyle = [data.style, data.delivery ? deliveryPrompt(data.delivery) : ""]
       .filter(Boolean)
       .join(". ");
-    if (data.preview) await reservePreview(context, spoken);
-    else await recordAIUsage(context, "tts", speechUnits(spoken, baseStyle));
-    const parts: Uint8Array[] = [];
-    let mime = "audio/wav";
-    for (const [si, segment] of segments.entries()) {
-      const delivery = segmentDelivery(data.delivery, segment);
-      const style = [
-        data.style,
-        delivery ? deliveryPrompt({ ...delivery, pause: 0 }) : "",
-        ...segment.tags.map((t) => t.prompt ?? "").filter(Boolean),
-      ]
-        .filter(Boolean)
-        .join(". ");
-      // Long-form: chunk to the per-request cap (leaving room for the style
-      // prompt), voice each chunk in order, then stitch into one file.
-      const chunks = chunkText(pronounced[si]!, MAX_TTS_REQUEST_CHARS - style.length - 2);
-      for (const [ci, chunk] of chunks.entries()) {
-        // The delivery end-pause belongs only on the very final chunk.
-        const isFinal = si === segments.length - 1 && ci === chunks.length - 1;
-        const chunkStyle =
-          isFinal && delivery?.pause
-            ? [data.style, deliveryPrompt(delivery)].filter(Boolean).join(". ")
-            : style;
-        const text = chunkStyle ? `${chunkStyle}: ${chunk}` : chunk;
-        const res = await fetch(`${GATEWAY}/v1/audio/speech`, {
-          method: "POST",
-          headers: { Authorization: `Bearer ${key()}`, "Content-Type": "application/json" },
-          body: JSON.stringify({
-            model: TTS_MODEL,
-            contents: [{ role: "user", parts: [{ text }] }],
-            generationConfig: {
-              responseModalities: ["AUDIO"],
-              speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: data.voice } } },
-            },
-            stream_format: "audio",
-          }),
-        });
-        if (!res.ok) throw await failure(res);
-        mime = res.headers.get("content-type") || mime;
-        const audio = new Uint8Array(await res.arrayBuffer());
-        // [pause] becomes real silence in the same WAV format, inserted
-        // before this segment's first chunk.
-        if (segment.pauseBefore > 0 && parts.length && chunk === chunks[0]) {
-          const silence = silenceWavLike(parts[parts.length - 1]!, segment.pauseBefore);
-          if (silence) parts.push(silence);
-        }
-        parts.push(audio);
-      }
-    }
+    const { audio, mime } = await synthesizeStockSpeech(context, {
+      text: data.text,
+      voiceName: data.voice,
+      style: data.style,
+      delivery: data.delivery,
+      useDictionary: data.useDictionary,
+      reserve: async (spoken) => {
+        if (data.preview) await reservePreview(context, spoken);
+        else await recordAIUsage(context, "tts", speechUnits(spoken, baseStyle));
+      },
+    });
     return {
-      audio: toBase64(stitchAudio(parts, mime)),
+      audio: toBase64(audio),
       mime,
       words: [] as { w: string; s: number; e: number }[],
       alignment: null as CharacterAlignment | null,
