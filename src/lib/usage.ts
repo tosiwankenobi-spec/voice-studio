@@ -22,7 +22,8 @@ export type UsageKind =
   | "ad_planning"
   | "translation"
   | "tts_preview"
-  | "elevenlabs_preview";
+  | "elevenlabs_preview"
+  | "agent_help";
 
 /** Reservations count attempts, including provider failures; they are not billing records. */
 export const recordAIUsage = createServerOnlyFn(

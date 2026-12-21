@@ -1,0 +1,1289 @@
+import {
+  ELEVENLABS_MONTHLY_CHAR_CAPS,
+  FREE_PREVIEW_CHARS,
+  FREE_PREVIEWS_PER_DAY,
+  MONTHLY_ALLOWANCE,
+  PRICES,
+  TRIAL_CREDITS,
+} from "./costs";
+import { PLAN_CATALOG, formatPlanPrice } from "./plans";
+
+/**
+ * Vera — the dedicated in-app help agent for Vocalis.
+ *
+ * This module is pure (no React, no server imports) so the same grounded
+ * knowledge base powers three things:
+ *  1. instant deterministic answers in the browser (free, works signed-out),
+ *  2. the system prompt for the signed-in Claude help call, and
+ *  3. the allowlist that turns model output into safe navigation buttons.
+ *
+ * Every fact below is derived from the app itself: routes in src/routes,
+ * prices/caps in src/lib/costs.ts, the plan catalog in src/lib/plans.ts.
+ * Never add a feature, price or policy here that the code does not have.
+ */
+
+export const VERA_NAME = "Vera";
+export const VERA_TAGLINE = "your Vocalis guide";
+
+/** Internal routes Vera may send people to. Anything else is rejected. */
+export const VERA_ROUTES = {
+  "/": "Open Overview",
+  "/voice": "Open Voice studio",
+  "/dialogue": "Open Multi-voice",
+  "/editor": "Open Recording Editor",
+  "/video": "Open Video Studio",
+  "/ad": "Open Product Ad",
+  "/avatar": "Open Talking Avatar",
+  "/images": "Open Image Studio",
+  "/library": "Open My Library",
+  "/voices": "Open My Voices",
+  "/pronunciations": "Open Pronunciations",
+  "/brand": "Open Brand Kit",
+  "/usage": "Open Usage & credits",
+  "/pricing": "See plans & pricing",
+  "/auth": "Sign in",
+  "/responsible-use": "Read Responsible Use",
+} as const;
+
+export type VeraRoute = keyof typeof VERA_ROUTES;
+
+export type VeraAction = { route: VeraRoute; label: string };
+
+export function veraAction(route: VeraRoute): VeraAction {
+  return { route, label: VERA_ROUTES[route] };
+}
+
+export function isVeraRoute(value: unknown): value is VeraRoute {
+  return typeof value === "string" && Object.prototype.hasOwnProperty.call(VERA_ROUTES, value);
+}
+
+/**
+ * Parse navigation actions out of model text. The model is told to end with
+ * tokens like [[open:/pricing]]. Only allowlisted internal routes survive,
+ * labels always come from the allowlist (never from the model), every
+ * [[...]] token is stripped from the visible text, and at most 3 actions
+ * are kept. Arbitrary links in model output therefore cannot become buttons.
+ */
+export function parseVeraActions(text: string): { text: string; actions: VeraAction[] } {
+  const actions: VeraAction[] = [];
+  const seen = new Set<string>();
+  const cleaned = String(text ?? "").replace(/\[\[([^\]]{0,120})\]\]/g, (_whole, inner: string) => {
+    const match = /^\s*open\s*:\s*(\S+)\s*$/.exec(inner);
+    if (match && isVeraRoute(match[1]) && !seen.has(match[1]) && actions.length < 3) {
+      seen.add(match[1]);
+      actions.push(veraAction(match[1]));
+    }
+    return "";
+  });
+  return { text: cleaned.replace(/\n{3,}/g, "\n\n").trim(), actions };
+}
+
+export type VeraPage = {
+  route: VeraRoute;
+  label: string;
+  greeting: string;
+  suggestions: string[];
+};
+
+export const VERA_PAGES: Record<VeraRoute, VeraPage> = {
+  "/": {
+    route: "/",
+    label: "Overview",
+    greeting:
+      "Hi, I'm Vera — your Vocalis guide. Tell me what you want to make and I'll point you to the right studio and walk you through it.",
+    suggestions: [
+      "I want to make a podcast — where do I start?",
+      "What can Vocalis do?",
+      "How do credits and the free trial work?",
+      "I want to make a video ad for my product",
+    ],
+  },
+  "/voice": {
+    route: "/voice",
+    label: "Voice studio",
+    greeting:
+      "You're in the Voice studio. I can help you pick a voice, direct the delivery, use line takes, or keep the cost down.",
+    suggestions: [
+      "How do I make a voiceover step by step?",
+      "How do free previews work?",
+      "How do line takes and chosen takes work?",
+      "Write my script for me",
+    ],
+  },
+  "/dialogue": {
+    route: "/dialogue",
+    label: "Multi-voice dialogue",
+    greeting:
+      "You're in Multi-voice. Ask me about casting speakers, directing each line, or exporting the conversation with captions.",
+    suggestions: [
+      "How do I cast two speakers?",
+      "How do I export dialogue with captions?",
+      "How do I make a dialogue scene?",
+      "How do I direct emotion and pace per line?",
+    ],
+  },
+  "/editor": {
+    route: "/editor",
+    label: "Recording Editor",
+    greeting:
+      "You're in the Recording Editor. I can explain cleanup, word patching, speakers, dubbing and social clips.",
+    suggestions: [
+      "How do I clean up my recording?",
+      "How do I patch or replace a word?",
+      "How do I dub this recording into another language?",
+      "How do social clips work?",
+    ],
+  },
+  "/video": {
+    route: "/video",
+    label: "Video Studio",
+    greeting:
+      "You're in Video Studio. Ask me about scenes, drafts, captions, dubbing, series templates or export sizes.",
+    suggestions: [
+      "How do I turn a script into a video?",
+      "How do video drafts and draft links work?",
+      "Which export size and captions should I pick?",
+      "How do I dub my video?",
+    ],
+  },
+  "/ad": {
+    route: "/ad",
+    label: "Product Ad studio",
+    greeting:
+      "You're in the Product Ad studio. I can walk you from a product link to a captioned vertical ad.",
+    suggestions: [
+      "How do I make an ad from a product link?",
+      "What if the product page won't load?",
+      "How long should my ad be?",
+      "How do I export the ad with captions?",
+    ],
+  },
+  "/avatar": {
+    route: "/avatar",
+    label: "Talking Avatar studio",
+    greeting:
+      "You're in the Talking Avatar studio. Ask me about face types, photo portraits, expressions or exporting.",
+    suggestions: [
+      "How do I make a talking avatar?",
+      "Animated face or photo portrait — which should I use?",
+      "How do expressions and gestures work?",
+      "How do I export the avatar video?",
+    ],
+  },
+  "/images": {
+    route: "/images",
+    label: "Image Studio",
+    greeting:
+      "You're in Image Studio. I can explain image prompts, saving to your library, and animating a still into a motion clip.",
+    suggestions: [
+      "How do I create an image?",
+      "How do I animate an image into video?",
+      "What does an image and a motion clip cost?",
+      "Where do my saved images go?",
+    ],
+  },
+  "/library": {
+    route: "/library",
+    label: "My Library",
+    greeting:
+      "You're in My Library — your scripts, voice clips and finished files. Ask me about finding, sharing or reviewing work.",
+    suggestions: [
+      "Where are my scripts and clips saved?",
+      "How do client review links work?",
+      "How do I share or download a finished file?",
+      "I can't find a project I made",
+    ],
+  },
+  "/voices": {
+    route: "/voices",
+    label: "My Voices",
+    greeting:
+      "You're in My Voices. I can explain copying a voice, the spoken-consent rule, presets and premium-voice limits.",
+    suggestions: [
+      "How do I copy my own voice?",
+      "Why do I have to record a consent sentence?",
+      "What are voice presets?",
+      "What is the premium-voice character cap?",
+    ],
+  },
+  "/pronunciations": {
+    route: "/pronunciations",
+    label: "Pronunciation dictionary",
+    greeting:
+      "You're in Pronunciations. Ask me how to teach Vocalis to say a name or brand word correctly every time.",
+    suggestions: [
+      "How do I fix how a word is pronounced?",
+      "Does my dictionary apply to cloned voices too?",
+      "How do I test a pronunciation?",
+    ],
+  },
+  "/brand": {
+    route: "/brand",
+    label: "Brand Kit",
+    greeting:
+      "You're in the Brand Kit. I can explain logos, colours and intro/outro cards on your exports.",
+    suggestions: [
+      "What does the brand kit change on my videos?",
+      "How do intro and outro cards work?",
+      "How do series templates use my brand?",
+    ],
+  },
+  "/usage": {
+    route: "/usage",
+    label: "Usage & credits",
+    greeting:
+      "You're on Usage & credits. Ask me what anything costs, how the trial works, or why generation stopped.",
+    suggestions: [
+      "What does each tool cost in credits?",
+      "Why did generation stop?",
+      "How does the free trial work?",
+      "When do credits reset?",
+    ],
+  },
+  "/pricing": {
+    route: "/pricing",
+    label: "Plans & pricing",
+    greeting:
+      "You're looking at plans. I can compare the free trial with Creator and explain billing and cancelling.",
+    suggestions: [
+      "What do I get with Creator?",
+      "What does the free trial include?",
+      "How do I cancel?",
+      "Do credits roll over?",
+    ],
+  },
+  "/auth": {
+    route: "/auth",
+    label: "Sign in",
+    greeting:
+      "You're on the sign-in page. I can explain sign-in options and what an account unlocks — no password needed to ask me.",
+    suggestions: [
+      "How do I create an account?",
+      "What do I need an account for?",
+      "I signed up but can't sign in",
+    ],
+  },
+  "/responsible-use": {
+    route: "/responsible-use",
+    label: "Responsible Use",
+    greeting:
+      "You're reading Responsible Use. Ask me about voice consent, impersonation rules and AI disclosure.",
+    suggestions: [
+      "Whose voice am I allowed to copy?",
+      "Do I have to label AI voices?",
+      "What is the consent rule?",
+    ],
+  },
+};
+
+export function pageForPath(pathname: string): VeraPage {
+  const clean = (pathname || "/").split(/[?#]/)[0]!.replace(/\/+$/, "") || "/";
+  return isVeraRoute(clean) ? VERA_PAGES[clean] : VERA_PAGES["/"];
+}
+
+const creatorPrice = `${formatPlanPrice("creator")}/month + tax`;
+const creatorCredits = PLAN_CATALOG.creator.monthlyCredits.toLocaleString();
+
+export type VeraTopic = {
+  id: string;
+  title: string;
+  keywords: string[];
+  answer: string;
+  actions: VeraRoute[];
+};
+
+/**
+ * The grounded knowledge base. Answers are written from the real UI and
+ * code; numbers are interpolated from costs.ts / plans.ts so they can never
+ * drift from what the app charges.
+ */
+export const VERA_TOPICS: VeraTopic[] = [
+  {
+    id: "overview",
+    title: "What Vocalis does",
+    keywords: [
+      "what can vocalis do",
+      "what is vocalis",
+      "features",
+      "tools",
+      "studios",
+      "overview",
+      "help me start",
+      "where do i start",
+      "getting started",
+      "new here",
+    ],
+    answer:
+      "Vocalis is an AI voice studio with eight workspaces: Voice (voiceovers one line at a time), Multi-voice (dialogue with a voice per speaker), Recording Editor (edit a recording like text, clean it up, patch words), Video Studio (script to narrated video), Product Ad (product link to captioned vertical ad), Talking Avatar (a face synced to narration), Image Studio (AI images and motion clips), plus My Library, My Voices, Pronunciations, Brand Kit and Usage for your saved work and limits. Tell me what you want to make and I'll give you the exact steps.",
+    actions: ["/voice", "/video", "/pricing"],
+  },
+  {
+    id: "first-project",
+    title: "First-project setup",
+    keywords: [
+      "first project",
+      "start your first project",
+      "setup",
+      "guided",
+      "beginner",
+      "walkthrough",
+    ],
+    answer:
+      'On the Overview, "Start your first project" offers three guided starts: a narrated video (paste narration, pick YouTube landscape or Shorts/Reels vertical), a product ad (product name, what makes it special, optional business name, 15/30/60 seconds), or a podcast cleanup (upload audio or video up to 25 MB; cleanup itself uses no extra AI credits, uploading includes transcription). Sign in to start creating — your setup is kept through sign-in and the guide follows your real progress in the studio, step by step.',
+    actions: ["/", "/auth"],
+  },
+  {
+    id: "voice-studio",
+    title: "Voice studio step by step",
+    keywords: [
+      "voiceover",
+      "voice studio",
+      "make speech",
+      "text to speech",
+      "tts",
+      "narrate",
+      "generate voice",
+      "read my script",
+    ],
+    answer:
+      'In Voice: 1) Write or paste your script in the Script editor (or use AI script tools). 2) Choose a voice — stock voices, premium library voices, or your own saved voice. 3) Set the delivery style (tone, pace and direction). 4) Use "Preview first line" — it\'s free — to check the sound. 5) Generate the full take; it appears under Generated takes where you can play, download or delete it. Sign in so your scripts and clips save to My Library. Stock speech costs 1 credit per 1,000 characters; your-voice (cloned) speech costs 3 credits per 1,000 characters.',
+    actions: ["/voice", "/voices"],
+  },
+  {
+    id: "script-writer",
+    title: "Writing a script",
+    keywords: [
+      "write my script",
+      "write a script",
+      "write me",
+      "script for me",
+      "draft a script",
+      "claude write",
+      "ai script",
+      "script generator",
+      "help me write",
+    ],
+    answer:
+      'I guide you around Vocalis, but the script writing itself lives in the Voice studio\'s AI script tools: "Write a script for me" takes a topic/idea, a length and a tone and drafts it into the editor, and "Ask Claude" refines any part of a script you\'ve written. Claude writing help costs 1 credit per request and needs you signed in. Tip: write for the ear — short sentences, spell out numbers, and about 15 characters of script is roughly one second of speech, so ~900 characters is about a minute.',
+    actions: ["/voice"],
+  },
+  {
+    id: "line-takes",
+    title: "Line takes and chosen takes",
+    keywords: [
+      "line takes",
+      "takes",
+      "chosen take",
+      "per line",
+      "re-voice a line",
+      "redo one line",
+      "emphasis",
+      "pause between lines",
+    ],
+    answer:
+      "Lines & takes splits your script into lines you can direct individually: each line has its own pace, emotion, emphasis word and pause-after setting. Generate takes for a line, listen, and choose the take you like — only the chosen take is used when you export the joined audio (MP3 or WAV, with exact silence for your pauses). Re-voicing one line only spends credits on that line, not the whole script.",
+    actions: ["/voice"],
+  },
+  {
+    id: "dialogue",
+    title: "Multi-voice dialogue",
+    keywords: [
+      "dialogue",
+      "multi-voice",
+      "multi voice",
+      "two speakers",
+      "conversation",
+      "cast",
+      "casting",
+      "speakers",
+      "podcast voices",
+    ],
+    answer:
+      "In Multi-voice: write the conversation with a speaker name per line, then cast a distinct voice for each speaker (stock, premium library or your saved voices). Each line can have its own emotion and pace, and you can re-voice a single line without redoing the scene. When it sounds right, pick MP3 or WAV and Download the mixed conversation; word-timed captions download separately as .srt or .vtt. Speech is charged per character at the stock or your-voice rate depending on the voices cast.",
+    actions: ["/dialogue"],
+  },
+  {
+    id: "editor",
+    title: "Recording Editor",
+    keywords: [
+      "editor",
+      "edit recording",
+      "transcript",
+      "upload recording",
+      "podcast edit",
+      "timeline",
+      "cut words",
+      "delete words",
+    ],
+    answer:
+      "In the Recording Editor: upload a recording (audio or video, up to 25 MB) and Vocalis transcribes it with word timings. Edit like text — select words on the transcript/timeline to cut them, use undo if you change your mind, and play back from any word. Speakers are labelled so you can jump to each person's parts. Transcription costs 1 credit per 60 seconds; word timing costs 1–2 credits per 60 seconds depending on the timing source. Export the finished edit as a download or save it to My Library.",
+    actions: ["/editor"],
+  },
+  {
+    id: "cleanup",
+    title: "Audio cleanup",
+    keywords: [
+      "clean up",
+      "cleanup",
+      "noise",
+      "filler",
+      "um",
+      "uh",
+      "pauses",
+      "loudness",
+      "normalize",
+      "background noise",
+    ],
+    answer:
+      'Clean up audio in the Editor is free and undoable — it runs in your browser, no AI credits. It can shorten long pauses (you set the gap threshold and target length), find and remove filler words, reduce background noise, and set a loudness target so episodes sit at a consistent volume. "Clean up everything" applies the lot; listen back, then save to My Library or export a WAV copy.',
+    actions: ["/editor"],
+  },
+  {
+    id: "patch-word",
+    title: "Patching a word",
+    keywords: [
+      "patch",
+      "replace a word",
+      "fix a word",
+      "re-speak",
+      "mispronounced in recording",
+      "wrong word",
+      "redo a word",
+    ],
+    answer:
+      "To fix a word in a recording: in the Editor, select the word(s) in the transcript, choose a voice under \"Re-speak with\" (your saved voice or a stock voice), and generate the replacement — it's spliced into the timeline at the quietest point near the word gap so it sits naturally. Each patch is individually reversible, so you can undo just that fix. If it's your own voice, you'll record the consent sentence first unless your voice is already saved.",
+    actions: ["/editor", "/voices"],
+  },
+  {
+    id: "dubbing",
+    title: "Dubbing and translation",
+    keywords: [
+      "dub",
+      "dubbing",
+      "translate",
+      "translation",
+      "another language",
+      "french",
+      "spanish",
+      "german",
+      "language version",
+    ],
+    answer:
+      'Dubbing works in two places. In Video Studio, "Translate & dub into" translates your scene narration — you review the translated text first, then press Make all scenes to voice it; pick a saved voice to dub in your own voice. In the Recording Editor, Translate & dub translates the transcript, you review/edit the text, then "Speak the dub" re-speaks it and nudges speed once so the dub runs about as long as the original, with a timing-fit readout. Languages: English, French, Spanish, German, Portuguese, Italian, Hindi, Japanese, Korean and Chinese (Mandarin). Translation costs 1 credit per 2,000 characters, plus normal speech cost for the dub.',
+    actions: ["/video", "/editor"],
+  },
+  {
+    id: "avatar",
+    title: "Talking Avatar",
+    keywords: [
+      "animated face or photo",
+      "photo portrait",
+      "avatar",
+      "talking face",
+      "talking head",
+      "presenter",
+      "photo face",
+      "portrait",
+      "lip sync",
+      "expressions",
+      "gestures",
+    ],
+    answer:
+      "In Talking Avatar: choose a face type — a designed animated face or a photo portrait you upload (portrait mode stays stylized, never photorealistic) — set the video size, paste your script, pick a voice, and generate. Word timings drive the mouth shapes (visemes) so lip-sync matches the narration, and expressions plus timed head gestures are added automatically; preview with the time scrubber, then export and download the video (MP4 or WebM). Speech is charged at the stock or your-voice rate.",
+    actions: ["/avatar"],
+  },
+  {
+    id: "video-studio",
+    title: "Video Studio step by step",
+    keywords: [
+      "turn a script into a video",
+      "script into a video",
+      "video studio",
+      "narrated video",
+      "script to video",
+      "make a video",
+      "scenes",
+      "scene planning",
+      "youtube video",
+    ],
+    answer:
+      "In Video Studio: 1) Paste or write your script and describe the visual style (e.g. watercolor, anime, 1970s film). 2) Pick a voice and let scene planning split the script into scenes with picture descriptions — you can edit any scene's narration or picture, or remove scenes. 3) Make the scenes (images + narration), preview, then choose export format, captions, brand and AI label. 4) Export video — it downloads and saves to My Library; export and library saving are free. Scene planning costs 2 credits per request, images 4 credits each, narration at the speech rate.",
+    actions: ["/video"],
+  },
+  {
+    id: "video-drafts",
+    title: "Video drafts",
+    keywords: [
+      "draft",
+      "drafts",
+      "autosave",
+      "saved draft",
+      "draft link",
+      "resume",
+      "other device",
+      "verify saved",
+    ],
+    answer:
+      'Video drafts autosave privately to your account as you work, with revision checks so an old tab can\'t overwrite newer work. Open a saved draft from the Video drafts picker, save a copy under a new title, or use "Verify saved draft" to re-read the saved scenes and check the media files — that check uses no AI credits. The private draft link holds only an ID (no content): open it on another device, sign in to the same account, and you land back on that draft.',
+    actions: ["/video", "/library"],
+  },
+  {
+    id: "social-clips",
+    title: "Social clips",
+    keywords: [
+      "social clips",
+      "short clips",
+      "clips from recording",
+      "suggest moments",
+      "reels",
+      "shorts from podcast",
+    ],
+    answer:
+      'Social clips live in the Recording Editor and cost no extra AI credits — they\'re cut from your original recording. "Suggest moments" proposes clip ranges from the transcript, or Add clip and set title/start/end yourself. Preview, then Export clip to render a captioned video (brand and AI-label options included), download it or save it to My Library, with .srt/.vtt captions available.',
+    actions: ["/editor"],
+  },
+  {
+    id: "images",
+    title: "Image Studio",
+    keywords: [
+      "create an image",
+      "saved images",
+      "image",
+      "images",
+      "picture",
+      "ai art",
+      "animate",
+      "motion clip",
+      "bring to life",
+      "image to video",
+    ],
+    answer:
+      'In Image Studio: describe the image (subject, light, style — e.g. "a cozy bakery at sunrise, warm light, film photo") and generate; each image costs 4 credits. Download the PNG or save it to My Library. "Bring it to life" animates a still into a motion clip at 5 credits per second (an 8-second clip is 40 credits) — motion clips are a paid-plan feature, not part of the free trial.',
+    actions: ["/images", "/library"],
+  },
+  {
+    id: "ad-studio",
+    title: "Product Ad studio",
+    keywords: [
+      "ad",
+      "advert",
+      "product ad",
+      "commercial",
+      "sell",
+      "shopify",
+      "product link",
+      "product page",
+    ],
+    answer:
+      "In Product Ad: paste a product page link and Vocalis reads the product (name, price, currency, shop, description, photos — reading the page is free); fix anything it got wrong, add or remove photos, then set ad length, tone, voice and price-badge options. It writes the ad script (2 credits) and builds scenes you can edit — narration, picture, AI lifestyle shot or your product photo — then Export ad for a captioned vertical video. Finished ads are kept under My ads.",
+    actions: ["/ad"],
+  },
+  {
+    id: "product-fetch-failed",
+    title: "Product page won't load",
+    keywords: [
+      "product page won't load",
+      "link doesn't work",
+      "fetch failed",
+      "couldn't read",
+      "url error",
+      "paste link",
+    ],
+    answer:
+      "If a product link won't read: check the link opens in your browser and points at a single product page (not a collection or a login-walled page), then try again. You never have to rely on the fetch — type the product name, price, currency, shop name and description yourself and add photos manually; the ad builder works exactly the same from there.",
+    actions: ["/ad"],
+  },
+  {
+    id: "library",
+    title: "My Library",
+    keywords: [
+      "can't find",
+      "find a project",
+      "library",
+      "saved",
+      "my scripts",
+      "my clips",
+      "find my",
+      "where is my",
+      "search library",
+      "delete",
+    ],
+    answer:
+      "My Library holds everything saved to your account: Scripts, Voice clips, and finished media (images and videos), with filters and search (\"Find a script, voice or finished file\"). Open a script back in the studio, play or download clips, share/download finished files, or delete items you no longer need. Recent work also shows on the Overview. If something's missing, check you're signed in to the same account you created it with and clear any search/filter.",
+    actions: ["/library", "/auth"],
+  },
+  {
+    id: "client-review",
+    title: "Client review links",
+    keywords: [
+      "client review",
+      "review link",
+      "share for feedback",
+      "client comments",
+      "approve video",
+    ],
+    answer:
+      'For a finished video in My Library, the Client review button creates a private review link. Send it to your client — they watch and leave comments without an account or any access to your library. You read comments in the same dialog, mark them resolved or delete them, and can switch the link off at any time; an inactive or unknown link shows "This review link isn\'t available."',
+    actions: ["/library"],
+  },
+  {
+    id: "voice-clone",
+    title: "Copying a voice",
+    keywords: [
+      "clone",
+      "copy my voice",
+      "copy a voice",
+      "my own voice",
+      "saved voice",
+      "voice copy",
+      "record my voice",
+    ],
+    answer:
+      'In My Voices, "Add a voice": name it, record or upload a clear sample of the voice, and record the spoken consent sentence — the person whose voice it is must read it aloud, and the server checks it before copying. Copying costs 10 credits per voice and is a paid-plan feature (not in the free trial). Once saved, your voice can narrate in Voice, Multi-voice, Editor patches, Video, Avatar and dubs at the your-voice rate of 3 credits per 1,000 characters, counting toward the premium-voice cap.',
+    actions: ["/voices", "/pricing"],
+  },
+  {
+    id: "consent",
+    title: "Consent and responsible use",
+    keywords: [
+      "consent sentence",
+      "allowed to copy",
+      "label ai",
+      "consent rule",
+      "consent",
+      "allowed",
+      "permission",
+      "impersonate",
+      "impersonation",
+      "someone else's voice",
+      "celebrity",
+      "responsible",
+      "ai label",
+      "disclose",
+      "disclosure",
+    ],
+    answer:
+      "Only copy voices you have the right to use: the speaker records a spoken consent sentence naming themselves, and Vocalis checks it server-side — there's no clone path that skips it. No impersonation or deception, respect other people's work, and say when a voice is AI: video exports can carry an \"AI-generated voice\" label, and downloads are tagged as AI-generated. The full rules are on the Responsible Use page.",
+    actions: ["/responsible-use", "/voices"],
+  },
+  {
+    id: "voice-library",
+    title: "Premium voice library",
+    keywords: [
+      "voice library",
+      "elevenlabs",
+      "premium voices",
+      "library voices",
+      "search voices",
+      "filter voices",
+      "which voice",
+    ],
+    answer:
+      "Besides the stock voices, signed-in users can browse the premium (ElevenLabs) voice library where voices are offered: search by name and filter by attributes, preview a voice free (first-sentence previews), then cast it. Premium-voice characters — library and cloned voices, previews included — count toward a monthly cap: " +
+      `${ELEVENLABS_MONTHLY_CHAR_CAPS.trial.toLocaleString()} characters on the free trial, ${ELEVENLABS_MONTHLY_CHAR_CAPS.full.toLocaleString()} on Creator/full access. Stock voices never count toward that cap.`,
+    actions: ["/voice", "/usage"],
+  },
+  {
+    id: "voice-presets",
+    title: "Voice presets",
+    keywords: ["preset", "presets", "save settings", "favourite voice settings", "favorite"],
+    answer:
+      "Voice presets save your favourite performance settings (voice + delivery) under a name so you can re-apply them in one click — applying a preset changes only performance settings, never your script. Save, update or delete presets where the Voice presets panel appears; you need to be signed in so they're stored privately to your account.",
+    actions: ["/voice", "/auth"],
+  },
+  {
+    id: "pronunciations",
+    title: "Pronunciation dictionary",
+    keywords: [
+      "how a word is pronounced",
+      "dictionary apply",
+      "test a pronunciation",
+      "pronounced",
+      "pronunciation",
+      "pronounce",
+      "say it as",
+      "dictionary",
+      "name wrong",
+      "brand name",
+      "mispronounces",
+    ],
+    answer:
+      'In Pronunciations, add the term and how it should sound ("Vocalis" → "voh-cal-iss"), then test it with a voice before saving. Your dictionary applies automatically to all stock and cloned speech — whole-term replacement, applied once so spellings can\'t cascade — and your scripts stay unchanged. Edit or delete entries any time.',
+    actions: ["/pronunciations", "/voice"],
+  },
+  {
+    id: "brand-kit",
+    title: "Brand Kit",
+    keywords: [
+      "intro and outro",
+      "brand",
+      "brand kit",
+      "logo",
+      "colours",
+      "colors",
+      "intro card",
+      "outro",
+      "watermark",
+    ],
+    answer:
+      'The Brand Kit holds your logo, accent and card-background colours, and intro/outro card text (e.g. "Verolane presents" / "Thanks for watching" / a call to action). Video, ad, avatar and social-clip exports can apply it — logo, colours and cards — with a live preview on the Brand Kit page. Series templates in Video Studio reuse your brand and only override the intro/outro text per series.',
+    actions: ["/brand", "/video"],
+  },
+  {
+    id: "series-templates",
+    title: "Series templates",
+    keywords: ["series", "template", "templates", "recurring", "episode format", "same intro"],
+    answer:
+      "Series templates in Video Studio save a repeatable setup for a series — intro/outro card text, captions, format, look and a voice preset — as private rows on your account. Apply one to a new video and only the card text overrides your brand kit; everything else follows the template so episodes stay consistent.",
+    actions: ["/video", "/brand"],
+  },
+  {
+    id: "export-captions",
+    title: "Export and captions",
+    keywords: [
+      "share or download",
+      "finished file",
+      "export",
+      "download",
+      "captions",
+      "srt",
+      "vtt",
+      "subtitles",
+      "format",
+      "16:9",
+      "9:16",
+      "vertical",
+      "square",
+      "mp4",
+      "webm",
+      "mp3",
+      "wav",
+    ],
+    answer:
+      "Video exports offer 16:9 (YouTube), 9:16 (Shorts/Reels/TikTok) and 1:1 (square feed), caption styles — none, word-by-word karaoke highlight, two-line subtitles, or big bold centre — plus brand kit and AI-label options. Captions also download as .srt/.vtt files (word-timed where scenes carry timings). Dialogue and line takes export MP3 or WAV with .srt/.vtt captions. Exporting and saving to My Library are free; keep the tab open while a video records its scenes.",
+    actions: ["/video", "/dialogue"],
+  },
+  {
+    id: "credits",
+    title: "Credits and costs",
+    keywords: [
+      "how do credits work",
+      "credits work",
+      "credits",
+      "cost",
+      "price per",
+      "how much",
+      "charge",
+      "allowance",
+      "reset",
+      "roll over",
+      "usage",
+    ],
+    answer: `Every tool shows its cost before you generate, and Usage & credits breaks down your month by tool and day. Rates: stock speech 1 credit/1,000 characters, your-voice speech 3/1,000, Claude writing 1/request, scene planning 2, ad scripts 2, translation 1/2,000 characters, transcription 1/60 seconds, word timing 1–2/60 seconds, voice copy 10, animated video 5/second, images 4 each. Previews, product-page reads, cleanup, export and library saving are free. Creator includes ${creatorCredits} credits a month; allowances reset on the 1st and don't roll over. Asking me (Vera) never costs credits.`,
+    actions: ["/usage", "/pricing"],
+  },
+  {
+    id: "trial",
+    title: "Free trial",
+    keywords: ["trial", "free trial", "free plan", "free credits", "no card", "try free"],
+    answer: `The free trial is ${TRIAL_CREDITS} credits, one time (not monthly), no card required — enough for a first project like a short narrated video with still images. It includes stock voices, images and core editing, ${ELEVENLABS_MONTHLY_CHAR_CAPS.trial.toLocaleString()} premium-voice characters a month, and free first-sentence previews (up to ${FREE_PREVIEWS_PER_DAY} a day). Voice copying and animated motion clips aren't included. When trial credits run out, creating stops and nothing is ever charged.`,
+    actions: ["/pricing", "/auth"],
+  },
+  {
+    id: "creator-plan",
+    title: "Creator plan, billing and cancelling",
+    keywords: [
+      "get with creator",
+      "how do i cancel",
+      "creator",
+      "plan",
+      "subscription",
+      "subscribe",
+      "upgrade",
+      "billing",
+      "cancel",
+      "checkout",
+      "stripe",
+      "pay",
+    ],
+    answer: `Creator is ${creatorPrice} through Stripe: voice copying and the full premium voice library, multi-speaker dialogue, captions and talking faces, animated motion clips, video drafts and business ads, private library and exports — ${creatorCredits} credits every month and ${ELEVENLABS_MONTHLY_CHAR_CAPS.full.toLocaleString()} premium-voice characters. Sign in, choose Creator on Pricing, and checkout opens securely with Stripe. Cancel anytime from Pricing (Manage billing for card/invoices); you keep Creator until the end of the period you've paid for. Credits reset on the 1st and don't roll over.`,
+    actions: ["/pricing"],
+  },
+  {
+    id: "previews",
+    title: "Free previews",
+    keywords: ["preview", "free preview", "preview limit", "first line", "try a voice"],
+    answer: `First-sentence previews are free: up to ${FREE_PREVIEW_CHARS} characters, ${FREE_PREVIEWS_PER_DAY} previews a day, so you can hear a voice and delivery before spending credits. Premium-voice previews still count toward the monthly premium-voice character cap. If you've used today's previews, generate the full clip instead or come back tomorrow — the counter resets daily (UTC).`,
+    actions: ["/voice", "/usage"],
+  },
+  {
+    id: "premium-cap",
+    title: "Premium-voice cap",
+    keywords: [
+      "premium cap",
+      "character cap",
+      "elevenlabs cap",
+      "cap reached",
+      "premium voices stopped",
+      "100,000",
+      "5000 characters",
+    ],
+    answer: `Premium voices (library + cloned, previews included) have a hard monthly character cap because each character spends real provider credits: ${ELEVENLABS_MONTHLY_CHAR_CAPS.trial.toLocaleString()} characters on the free trial, ${ELEVENLABS_MONTHLY_CHAR_CAPS.full.toLocaleString()} on Creator/full access. Generation stops at the cap and resets on the 1st; stock voices keep working. Usage & credits shows exactly how many premium characters you've used and have left.`,
+    actions: ["/usage", "/pricing"],
+  },
+  {
+    id: "sign-in",
+    title: "Sign in and accounts",
+    keywords: [
+      "create an account",
+      "need an account",
+      "sign in",
+      "log in",
+      "login",
+      "account",
+      "sign up",
+      "register",
+      "google sign",
+      "password",
+      "guest",
+    ],
+    answer:
+      "Sign in with Google, with Lovable, or with email + password (new accounts confirm by email). You can explore as a guest, but creating, saving scripts/clips, your library, voices, drafts and credits all need an account — AI generation is never anonymous. Sign-in returns you to what you were doing, including a private draft link or checkout. If you signed up with email and can't get in, check for the confirmation email first, and make sure you're using the same sign-in method as before.",
+    actions: ["/auth"],
+  },
+  {
+    id: "install-pwa",
+    title: "Install Vocalis / PWA / notifications",
+    keywords: ["install", "home screen", "app", "pwa", "phone", "notifications", "push", "offline"],
+    answer:
+      "Vocalis installs to your home screen from the published website (not an app store): on iPhone/iPad open it in Safari → Share → Add to Home Screen; on Android open in Chrome → menu → Add to Home screen / Install app; on desktop Chrome/Edge use Install Vocalis in the address bar or menu. The Install Vocalis button in the sidebar/header walks you through it. Saved projects, AI creation and exports need a connection; downloaded audio still plays offline. Completion notifications are opt-in from the Home page — turn them on there if you want a ping when long jobs finish.",
+    actions: ["/"],
+  },
+  {
+    id: "no-sound",
+    title: "No sound troubleshooting",
+    keywords: [
+      "no sound",
+      "can't hear",
+      "cant hear",
+      "silent",
+      "no audio",
+      "not playing",
+      "volume",
+    ],
+    answer:
+      "No sound? Work through it in order: 1) Check device volume and that the tab isn't muted; try headphones/another output. 2) Press play on the take/clip again — some browsers block the first autoplay. 3) Download the file and play it locally: if the download has sound, it's playback in the tab (refresh and retry); if it's silent too, regenerate — check the script actually has text and the preview wasn't empty. 4) On a phone, flip the silent switch off. If generation itself failed, you'll see an error message instead of a silent file.",
+    actions: ["/voice", "/library"],
+  },
+  {
+    id: "out-of-credits",
+    title: "Out of credits / generation stopped",
+    keywords: [
+      "why did generation stop",
+      "generation stop",
+      "out of credits",
+      "ran out",
+      "generation stopped",
+      "not enough credits",
+      "limit reached",
+      "blocked",
+      "can't generate",
+      "cant generate",
+    ],
+    answer: `Generation stops at your limit and tells you why: trial credits used up (${TRIAL_CREDITS} one-time), monthly Creator credits used up (${creatorCredits}, resets on the 1st), the premium-voice character cap, or today's ${FREE_PREVIEWS_PER_DAY} free previews. Usage & credits shows which one and what's left. Free things keep working: previews (within the daily count), cleanup, editing, export and your library. Stock voices are the cheapest speech at 1 credit per 1,000 characters.`,
+    actions: ["/usage", "/pricing"],
+  },
+  {
+    id: "generation-failed",
+    title: "Generation failed",
+    keywords: [
+      "failed",
+      "error",
+      "went wrong",
+      "try again",
+      "stuck",
+      "loading forever",
+      "timed out",
+      "rate limit",
+      "too many",
+    ],
+    answer:
+      "If generation fails, read the message — it names the cause: out of credits or a cap (see Usage), too many AI calls (60 in 10 minutes; wait a few minutes), a file problem (recordings up to 25 MB), missing consent for a voice copy, or a provider hiccup (retry once). Credits are reserved per attempt, so check Usage before retrying repeatedly. Keep the tab open during video export. If the same step fails twice with the same message, note the exact wording — that message is the fastest route to a fix.",
+    actions: ["/usage"],
+  },
+  {
+    id: "creative-direction",
+    title: "Creative direction: voice, delivery, pacing",
+    keywords: [
+      "which voice",
+      "voice choice",
+      "delivery",
+      "tone",
+      "pacing",
+      "pace",
+      "script length",
+      "how long",
+      "sound natural",
+      "direction advice",
+    ],
+    answer:
+      "Direction that works in Vocalis: pick the voice by previewing your actual first line, not a demo sentence. Keep one delivery idea per line (warm, urgent, deadpan) and use line takes for the lines that matter instead of regenerating everything. About 15 characters ≈ 1 second of speech: a 30-second ad is ~450 characters, a minute ~900. Short sentences, spelled-out numbers, and a pause after the hook line read best. Save a winning voice+delivery combo as a preset, and teach the dictionary any name that keeps tripping.",
+    actions: ["/voice", "/pronunciations"],
+  },
+  {
+    id: "vera-help",
+    title: "About Vera",
+    keywords: ["vera", "who are you", "help agent", "assistant", "chatbot", "ask vera"],
+    answer:
+      "I'm Vera, the help guide built into Vocalis. I know every studio, the credit costs, the trial/Creator limits and the common failure states, and I can plan a whole workflow (podcast, ad, audiobook, dub) with buttons that take you to each tool. Common answers are instant and free, even signed out; deeper questions use AI when you're signed in and still cost no credits. I don't read your scripts or projects — for writing, use the Voice studio's AI script tools.",
+    actions: ["/voice", "/pricing"],
+  },
+];
+
+export type VeraPlan = {
+  id: string;
+  title: string;
+  keywords: string[];
+  steps: string[];
+  actions: VeraRoute[];
+};
+
+/** Goal → ordered workflow plans, using only tools that exist. */
+export const VERA_PLANS: VeraPlan[] = [
+  {
+    id: "podcast",
+    title: "Make a podcast episode",
+    keywords: ["make a podcast", "podcast episode", "podcast", "episode", "interview show"],
+    steps: [
+      "Recording Editor: upload your recording (up to 25 MB) — it transcribes with speakers labelled.",
+      "Clean up audio: shorten pauses, remove fillers, reduce noise, set loudness. Free and undoable.",
+      "Edit like text: cut mistakes on the transcript; patch any wrong word by re-speaking it in your saved or a stock voice.",
+      "Optional: Social clips → Suggest moments → export captioned clips to promote the episode.",
+      "Export/save the finished episode to My Library; download MP3/WAV and .srt/.vtt captions where offered.",
+    ],
+    actions: ["/editor", "/library"],
+  },
+  {
+    id: "audiobook",
+    title: "Narrate an audiobook or long script",
+    keywords: ["audiobook", "long narration", "book narration", "long script", "chapter"],
+    steps: [
+      "Voice studio: paste a chapter at a time — long scripts are chunked and stitched automatically.",
+      "Preview the first line free, choose stock (1 credit/1,000 chars) or your copied voice (3/1,000) and set delivery.",
+      "Use Lines & takes for passages that need direction; choose the best take per line.",
+      "Add names/places to Pronunciations once so every chapter says them right.",
+      "Generate, download each chapter, and keep scripts/clips in My Library.",
+    ],
+    actions: ["/voice", "/pronunciations", "/library"],
+  },
+  {
+    id: "product-ad-plan",
+    title: "Make a product video ad",
+    keywords: ["video ad", "product ad", "advertise", "sell my product", "commercial for"],
+    steps: [
+      "Product Ad: paste the product link (page read is free) or type the details and add photos.",
+      "Set length (15/30/60s), tone, voice and price badge; the ad script costs 2 credits.",
+      "Edit scenes — narration, picture, AI lifestyle shot or your photo — and preview.",
+      "Export ad: 9:16 vertical, karaoke captions, brand kit and AI label; download + .srt captions.",
+    ],
+    actions: ["/ad", "/brand"],
+  },
+  {
+    id: "narrated-video",
+    title: "Make a narrated video",
+    keywords: ["narrated video", "youtube video", "explainer video", "video from script"],
+    steps: [
+      "Video Studio: paste the script, describe the visual style, pick a voice.",
+      "Scene planning (2 credits) splits it into scenes; edit narration/picture per scene.",
+      "Make all scenes (images 4 credits each + narration at speech rate); draft autosaves as you go.",
+      "Choose format (16:9 YouTube, 9:16 Shorts/Reels, 1:1 square), captions, brand, AI label.",
+      "Export video — free — it downloads and saves to My Library; send a client review link if needed.",
+    ],
+    actions: ["/video", "/library"],
+  },
+  {
+    id: "dub-video",
+    title: "Dub a video or recording",
+    keywords: [
+      "dub a video",
+      "dub my",
+      "translate my video",
+      "other language version",
+      "localize",
+      "localise",
+    ],
+    steps: [
+      'Video: open the project in Video Studio, choose "Translate & dub into" your language, review the translated narration, then Make all scenes — pick your saved voice to dub in your own voice.',
+      "Recording: open it in the Editor, Translate & dub, review/edit the translated text, then Speak the dub and check the timing-fit readout.",
+      "Translation is 1 credit per 2,000 characters plus normal speech cost; export with captions in the new language.",
+    ],
+    actions: ["/video", "/editor"],
+  },
+  {
+    id: "talking-presenter",
+    title: "Make a talking presenter video",
+    keywords: [
+      "talking presenter",
+      "presenter video",
+      "avatar video",
+      "face video",
+      "spokesperson",
+    ],
+    steps: [
+      "Talking Avatar: choose an animated face or upload a photo portrait (stylized, never photorealistic).",
+      "Set video size, paste the script, pick a voice (stock or your copied voice).",
+      "Generate — mouth shapes sync to word timings, expressions/gestures are automatic; scrub the preview.",
+      "Export and download the video; add brand/AI label options where offered.",
+    ],
+    actions: ["/avatar", "/voices"],
+  },
+  {
+    id: "dialogue-scene",
+    title: "Make a multi-voice scene",
+    keywords: [
+      "dialogue scene",
+      "two characters",
+      "conversation scene",
+      "radio drama",
+      "characters talking",
+    ],
+    steps: [
+      "Multi-voice: write lines with a speaker per line.",
+      "Cast a distinct voice per speaker; set emotion and pace per line.",
+      "Re-voice single lines until each lands; then download the mixed MP3/WAV.",
+      "Download .srt/.vtt captions for video platforms.",
+    ],
+    actions: ["/dialogue"],
+  },
+  {
+    id: "own-voice-everywhere",
+    title: "Use your own voice everywhere",
+    keywords: [
+      "my own voice everywhere",
+      "clone my voice and",
+      "voice clone setup",
+      "copy my voice first",
+    ],
+    steps: [
+      "My Voices: Add a voice — name it, record/upload a clear sample, record the spoken consent sentence (Creator plan; 10 credits).",
+      "Pronunciations: teach names/brand words once; they apply to your cloned speech too.",
+      "Voice/Video/Avatar/Dialogue/Editor: choose your saved voice wherever a voice picker appears (3 credits/1,000 chars, premium cap applies).",
+      "Save favourite delivery settings as a voice preset for repeatable results.",
+    ],
+    actions: ["/voices", "/pronunciations", "/voice"],
+  },
+];
+
+const STOP = new Set([
+  "the",
+  "a",
+  "an",
+  "and",
+  "or",
+  "to",
+  "of",
+  "in",
+  "on",
+  "for",
+  "with",
+  "how",
+  "do",
+  "does",
+  "i",
+  "my",
+  "me",
+  "is",
+  "it",
+  "can",
+  "what",
+  "why",
+  "when",
+  "where",
+  "please",
+  "want",
+  "need",
+]);
+
+export function normalizeQuery(q: string): string {
+  return q
+    .toLowerCase()
+    .replace(/[^a-z0-9\s']/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function scoreText(query: string, keywords: string[], title: string): number {
+  const norm = ` ${normalizeQuery(query)} `;
+  let score = 0;
+  for (const kw of keywords) {
+    const k = normalizeQuery(kw);
+    if (!k) continue;
+    if (k.includes(" ")) {
+      if (norm.includes(k)) score += 5 + k.split(" ").length;
+    } else if (norm.includes(` ${k} `)) {
+      score += 3;
+    }
+  }
+  const titleWords = normalizeQuery(title)
+    .split(" ")
+    .filter((w) => w.length > 2 && !STOP.has(w));
+  for (const w of titleWords) if (norm.includes(` ${w} `)) score += 1;
+  return score;
+}
+
+export type VeraMatch = { topic: VeraTopic; score: number };
+
+export function searchKnowledge(query: string, pathname = "/", limit = 4): VeraMatch[] {
+  const page = pageForPath(pathname);
+  return VERA_TOPICS.map((topic) => {
+    let score = scoreText(query, topic.keywords, topic.title);
+    if (topic.actions.includes(page.route)) score += 0.5;
+    return { topic, score };
+  })
+    .filter((m) => m.score >= 3)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit);
+}
+
+export function matchPlan(query: string): { plan: VeraPlan; score: number } | null {
+  let best: { plan: VeraPlan; score: number } | null = null;
+  for (const plan of VERA_PLANS) {
+    const score = scoreText(query, plan.keywords, plan.title);
+    if (!best || score > best.score) best = { plan, score };
+  }
+  return best && best.score >= 6 ? best : null;
+}
+
+export function planAnswer(plan: VeraPlan): string {
+  const lines = plan.steps.map((s, i) => `${i + 1}. ${s}`);
+  return `${plan.title} — here's the workflow:\n${lines.join("\n")}`;
+}
+
+export type VeraInstant = {
+  text: string;
+  actions: VeraAction[];
+  topicId: string | null;
+  planId: string | null;
+  confident: boolean;
+};
+
+/**
+ * Deterministic instant answer. Confident matches (a workflow plan or a
+ * strong topic hit) answer fully with no AI spend. Weak matches return the
+ * best topic as a starting point but are marked not confident so the UI can
+ * offer the signed-in AI path / sign-in prompt.
+ */
+export function instantAnswer(query: string, pathname = "/"): VeraInstant | null {
+  const q = query.trim();
+  if (!q) return null;
+  const plan = matchPlan(q);
+  const matches = searchKnowledge(q, pathname, 3);
+  const top = matches[0];
+  if (plan && (!top || plan.score >= top.score)) {
+    return {
+      text: planAnswer(plan.plan),
+      actions: plan.plan.actions.map(veraAction),
+      topicId: null,
+      planId: plan.plan.id,
+      confident: true,
+    };
+  }
+  if (!top) return null;
+  return {
+    text: top.topic.answer,
+    actions: top.topic.actions.map(veraAction),
+    topicId: top.topic.id,
+    planId: null,
+    confident: top.score >= 5,
+  };
+}
+
+export type VeraHistoryItem = { role: "user" | "assistant"; content: string };
+
+export const VERA_LIMITS = {
+  questionMax: 1000,
+  historyMax: 8,
+  historyItemMax: 2000,
+  answerMaxTokens: 900,
+} as const;
+
+/** Validate + bound everything the client sends to the help model. */
+export function validateVeraInput(input: {
+  question?: unknown;
+  history?: unknown;
+  pathname?: unknown;
+}): { question: string; history: VeraHistoryItem[]; page: VeraPage } {
+  const question = String(input.question ?? "").trim();
+  if (!question) throw new Error("Ask Vera a question first.");
+  if (question.length > VERA_LIMITS.questionMax)
+    throw new Error(`Keep questions under ${VERA_LIMITS.questionMax} characters.`);
+  const rawHistory = Array.isArray(input.history) ? input.history : [];
+  const history: VeraHistoryItem[] = rawHistory.slice(-VERA_LIMITS.historyMax).flatMap((item) => {
+    if (!item || typeof item !== "object") return [];
+    const role = (item as { role?: unknown }).role;
+    const content = String((item as { content?: unknown }).content ?? "").trim();
+    if ((role !== "user" && role !== "assistant") || !content) return [];
+    return [{ role, content: content.slice(0, VERA_LIMITS.historyItemMax) }];
+  });
+  const page = pageForPath(String(input.pathname ?? "/"));
+  return { question, history, page };
+}
+
+function knowledgeDigest(pathname = "/", question = ""): string {
+  // Retrieval over the full knowledge base: the most relevant topics for the
+  // question plus everything about the current page, so each call stays
+  // grounded in the whole app without resending all of it every time.
+  const page = pageForPath(pathname);
+  const picked = new Map<string, VeraTopic>();
+  for (const m of searchKnowledge(question, pathname, 6)) picked.set(m.topic.id, m.topic);
+  for (const t of VERA_TOPICS) if (t.actions.includes(page.route)) picked.set(t.id, t);
+  for (const id of ["credits", "trial", "creator-plan", "sign-in"]) {
+    const t = VERA_TOPICS.find((x) => x.id === id);
+    if (t) picked.set(t.id, t);
+  }
+  const topics = [...picked.values()].map((t) => `### ${t.title}\n${t.answer}`).join("\n\n");
+  const matched = matchPlan(question);
+  const plans = [
+    ...(matched ? [`### Plan: ${matched.plan.title}\n${planAnswer(matched.plan)}`] : []),
+    `Workflow plans Vera can give in full: ${VERA_PLANS.map((p) => p.title).join("; ")}.`,
+    `All help topics that exist: ${VERA_TOPICS.map((t) => t.title).join("; ")}.`,
+  ].join("\n\n");
+  const prices = Object.values(PRICES)
+    .map((p) => `${p.label}: ${p.credits} credits per ${p.per.toLocaleString()} ${p.unit}`)
+    .join("; ");
+  return `${topics}\n\n${plans}\n\n### Credit price table\n${prices}. Monthly allowance (full access): ${MONTHLY_ALLOWANCE.toLocaleString()} credits.`;
+}
+
+/**
+ * System prompt for the signed-in help call. Grounded ONLY in the knowledge
+ * base above plus the current page; the model must not invent features,
+ * prices or policies, must say when it is unsure, and may only navigate via
+ * allowlisted [[open:/route]] tokens.
+ */
+export function buildVeraSystemPrompt(pathname = "/", question = ""): string {
+  const page = pageForPath(pathname);
+  const routes = Object.entries(VERA_ROUTES)
+    .map(([route, label]) => `${route} (${label})`)
+    .join(", ");
+  return [
+    `You are Vera, the dedicated in-app help guide inside Vocalis by Verolane, an AI voice studio. You help users in any way the app supports: step-by-step guidance, choosing the right tool for a goal, ordered workflow checklists, explaining credit costs before generating, troubleshooting decision trees, and creative direction (voice choice, delivery, pacing, script length) grounded in Vocalis features.`,
+    `The user is currently on: ${page.label} (${page.route}). Tailor steps to that page when relevant.`,
+    `GROUNDING RULES — follow exactly:`,
+    `- Answer ONLY from the Vocalis knowledge base below and the current page. Never invent features, prices, limits, policies, buttons or menu names that are not in it.`,
+    `- If the knowledge base does not cover something, say you are not sure, give the closest grounded guidance, and point to the most relevant page. Never guess a price or a policy.`,
+    `- You cannot see the user's scripts, projects, account, credits or files. Never claim you can. For their exact balance/limits, send them to Usage & credits.`,
+    `- You are a guide, not the script writer: if asked to write or rewrite a script, explain the Voice studio AI script tools instead of writing it.`,
+    `- Keep answers concise and practical: numbered steps for workflows, exact credit costs when relevant, one clear next action. Plain text only, no markdown headings or tables.`,
+    `- Navigation: when a page would help, end your answer with up to 3 tokens on their own line, exactly like [[open:/pricing]]. Only these routes exist: ${routes}. Never write URLs or other links.`,
+    ``,
+    `VOCALIS KNOWLEDGE BASE:`,
+    knowledgeDigest(pathname, question),
+  ].join("\n");
+}
+
+export function buildVeraUserPrompt(question: string, history: VeraHistoryItem[]): string {
+  const prior = history
+    .map((h) => `${h.role === "user" ? "User" : "Vera"}: ${h.content}`)
+    .join("\n");
+  return prior ? `Conversation so far:\n${prior}\n\nUser: ${question}` : question;
+}

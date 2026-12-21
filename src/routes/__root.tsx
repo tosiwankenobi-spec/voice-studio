@@ -13,6 +13,7 @@ import { useEffect, type ReactNode } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { SiteFooter } from "@/components/SiteFooter";
 import { PwaRuntime } from "@/components/PwaRuntime";
+import { VeraAgent } from "@/components/VeraAgent";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { VOCALIS_BRAND, VOCALIS_DESCRIPTION, VOCALIS_OG_IMAGE, VOCALIS_TITLE } from "@/lib/seo";
@@ -148,6 +149,7 @@ function RootComponent() {
       <PwaRuntime />
       <Outlet />
       <SiteFooter />
+      <VeraAgent />
       <Toaster richColors position="top-center" />
     </QueryClientProvider>
   );

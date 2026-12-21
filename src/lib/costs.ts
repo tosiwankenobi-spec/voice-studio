@@ -38,6 +38,9 @@ export const PRICES: Record<UsageKind, Price> = {
   video: { per: 1, credits: 5, unit: "seconds", label: "Animated video" },
   image: { per: 1, credits: 4, unit: "images", label: "AI images" },
   product_fetch: { per: 1, credits: 0, unit: "pages", label: "Product page reads" },
+  // Vera help: recorded so the shared 60-calls/10-min limiter applies, but
+  // help never charges credits (trial and monthly blocks skip 0-credit kinds).
+  agent_help: { per: 1, credits: 0, unit: "questions", label: "Vera help" },
 };
 
 /** Credits for `units` of `kind`. Any paid use costs at least 1 credit. */
