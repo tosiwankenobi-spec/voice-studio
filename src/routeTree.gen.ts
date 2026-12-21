@@ -25,6 +25,7 @@ import { Route as ImagesRouteImport } from './routes/images'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as ProjectsRouteImport } from './routes/projects'
 import { Route as PronunciationRouteImport } from './routes/pronunciation'
+import { Route as PublishRouteImport } from './routes/publish'
 import { Route as ResponsibleUseRouteImport } from './routes/responsible-use'
 import { Route as TemplatesRouteImport } from './routes/templates'
 import { Route as TimelineRouteImport } from './routes/timeline'
@@ -122,6 +123,11 @@ const ProjectsRoute = ProjectsRouteImport.update({
 const PronunciationRoute = PronunciationRouteImport.update({
   id: '/pronunciation',
   path: '/pronunciation',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PublishRoute = PublishRouteImport.update({
+  id: '/publish',
+  path: '/publish',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResponsibleUseRoute = ResponsibleUseRouteImport.update({
@@ -237,6 +243,7 @@ export interface FileRoutesByFullPath {
   '/pricing': typeof PricingRoute
   '/projects': typeof ProjectsRoute
   '/pronunciation': typeof PronunciationRoute
+  '/publish': typeof PublishRoute
   '/responsible-use': typeof ResponsibleUseRoute
   '/templates': typeof TemplatesRoute
   '/timeline': typeof TimelineRoute
@@ -273,6 +280,7 @@ export interface FileRoutesByTo {
   '/pricing': typeof PricingRoute
   '/projects': typeof ProjectsRoute
   '/pronunciation': typeof PronunciationRoute
+  '/publish': typeof PublishRoute
   '/responsible-use': typeof ResponsibleUseRoute
   '/templates': typeof TemplatesRoute
   '/timeline': typeof TimelineRoute
@@ -311,6 +319,7 @@ export interface FileRoutesById {
   '/pricing': typeof PricingRoute
   '/projects': typeof ProjectsRoute
   '/pronunciation': typeof PronunciationRoute
+  '/publish': typeof PublishRoute
   '/responsible-use': typeof ResponsibleUseRoute
   '/templates': typeof TemplatesRoute
   '/timeline': typeof TimelineRoute
@@ -349,6 +358,7 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/projects'
     | '/pronunciation'
+    | '/publish'
     | '/responsible-use'
     | '/templates'
     | '/timeline'
@@ -385,6 +395,7 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/projects'
     | '/pronunciation'
+    | '/publish'
     | '/responsible-use'
     | '/templates'
     | '/timeline'
@@ -422,6 +433,7 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/projects'
     | '/pronunciation'
+    | '/publish'
     | '/responsible-use'
     | '/templates'
     | '/timeline'
@@ -460,6 +472,7 @@ export interface RootRouteChildren {
   PricingRoute: typeof PricingRoute
   ProjectsRoute: typeof ProjectsRoute
   PronunciationRoute: typeof PronunciationRoute
+  PublishRoute: typeof PublishRoute
   ResponsibleUseRoute: typeof ResponsibleUseRoute
   TemplatesRoute: typeof TemplatesRoute
   TimelineRoute: typeof TimelineRoute
@@ -588,6 +601,13 @@ declare module '@tanstack/react-router' {
       path: '/pronunciation'
       fullPath: '/pronunciation'
       preLoaderRoute: typeof PronunciationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/publish': {
+      id: '/publish'
+      path: '/publish'
+      fullPath: '/publish'
+      preLoaderRoute: typeof PublishRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/responsible-use': {
@@ -762,6 +782,7 @@ const rootRouteChildren: RootRouteChildren = {
   PricingRoute: PricingRoute,
   ProjectsRoute: ProjectsRoute,
   PronunciationRoute: PronunciationRoute,
+  PublishRoute: PublishRoute,
   ResponsibleUseRoute: ResponsibleUseRoute,
   TemplatesRoute: TemplatesRoute,
   TimelineRoute: TimelineRoute,

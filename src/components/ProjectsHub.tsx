@@ -604,6 +604,11 @@ function ItemCard({
           </Button>
         )}
         {item.kind === "clip" && <ShareClip clipId={item.id} clipLabel={item.title} />}
+        {(item.kind === "timeline" || item.kind === "clip") && (
+          <Button asChild size="sm" variant="outline">
+            <Link to="/publish">Publish kit</Link>
+          </Button>
+        )}
         {item.kind === "clip" && clipFile && (
           <DeliverMedia path={clipFile.path} title={item.title} />
         )}

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import {
   Camera,
   Captions,
@@ -1874,6 +1875,9 @@ export function TimelineStudio({ initialDraftId }: { initialDraftId?: string | u
             <p className="mt-2 text-[11px] text-muted-foreground">
               Rendering happens in your browser — keep this tab open while it exports.
             </p>
+            <Button asChild size="sm" variant="outline" className="mt-2">
+              <Link to="/publish">Publish kit — titles, thumbnail, checklist</Link>
+            </Button>
           </section>
         </aside>
       </div>

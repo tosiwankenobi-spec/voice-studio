@@ -38,6 +38,7 @@ export const VERA_ROUTES = {
   "/dubbing": "Open Dubbing studio",
   "/enhance": "Open Studio Sound",
   "/templates": "Open Templates",
+  "/publish": "Open Publish Kit",
   "/ad": "Open Product Ad",
   "/avatar": "Open Talking Avatar",
   "/images": "Open Image Studio",
@@ -329,6 +330,17 @@ export const VERA_PAGES: Record<VeraRoute, VeraPage> = {
       "How do I test a pronunciation?",
     ],
   },
+  "/publish": {
+    route: "/publish",
+    label: "Publish Kit",
+    greeting:
+      "You're in the Publish Kit. I can explain titles, disclosure, thumbnails and the per-platform checklist — the kit prepares, you post.",
+    suggestions: [
+      "How does the publish kit work?",
+      "What AI disclosure do I need on YouTube?",
+      "Help me write a title and description",
+    ],
+  },
   "/brand": {
     route: "/brand",
     label: "Brand Kit",
@@ -445,6 +457,8 @@ export const VERA_NUDGES: Record<VeraRoute, string> = {
     "Tip: scripts and clips here are private to your account; share files, not private links.",
   "/voices": "Tip: copying your voice needs the spoken consent sentence and the Creator plan.",
   "/pronunciation": "Tip: teach a name once here and every studio says it right after that.",
+  "/publish":
+    "Tip: the free title templates cost nothing — AI titles are 1 credit with the estimate on the button.",
   "/brand": "Tip: brand colours/logo you set here flow into video and ad exports.",
   "/developer":
     "Tip: a key is shown once and spends your credits — store it in server environment variables, never browser code.",
@@ -1332,6 +1346,26 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/library", "/projects"],
   },
   {
+    id: "publish-kit",
+    title: "Publish Kit (titles, thumbnail, checklist — you post)",
+    keywords: [
+      "publish kit",
+      "publish",
+      "post to youtube",
+      "post to tiktok",
+      "post to instagram",
+      "upload to youtube",
+      "title and description",
+      "hashtags",
+      "thumbnail",
+      "pinned comment",
+      "ai disclosure",
+    ],
+    answer:
+      "The Publish Kit (/publish) gets everything ready to post — it does not post for you, because Vocalis doesn't connect to your YouTube, TikTok or Instagram accounts. Pick a timeline project, script or clip (or paste a topic and script), choose the platform tab, and you get five free template title options (optional AI titles for 1 credit, estimate on the button), a description/caption with chapters when you add timed lines, hashtags, a pinned-comment draft, and — when the voice is AI-generated — the honest disclosure line plus the platform's own AI-label step on the checklist (YouTube “Altered content”, TikTok AI-generated label, Instagram AI label). The thumbnail maker renders 1280×720 or 1080×1920 covers with big text, your Brand Kit colours/logo, an optional background image, and a safe-zone guide; download the PNG, the whole package as .txt/.md, and an SRT from timed lines. Copy buttons on every field, then paste into the platform yourself. Free except optional AI titles.",
+    actions: ["/publish", "/timeline", "/projects"],
+  },
+  {
     id: "developer-api",
     title: "Developer API (keys, endpoints, pricing)",
     keywords: [
@@ -1857,6 +1891,14 @@ export function instantAnswer(
     !/\b(make|create|narrate|record|produce)\b/.test(norm)
   ) {
     return topicInstant(topicById("batch-audiobook"));
+  }
+  // Publish Kit cues: "how do I post this to YouTube", "write my title and hashtags".
+  if (
+    /\b(publish kit|post (this|it|my video) (to|on) (youtube|tiktok|instagram)|upload (to|on) (youtube|tiktok|instagram)|title and (description|hashtags)|write (my|a) (title|description|hashtags|caption)|thumbnail|pinned comment|ai disclosure)\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("publish-kit"));
   }
   // Developer API cues: "how does the API work", "create an API key".
   if (

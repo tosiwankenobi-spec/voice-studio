@@ -483,6 +483,13 @@ export function planFromQuestion(question: string): VeraPlan | null {
     !/\b(podcast intro|intro for|ad for|narration|audiobook)\b/i.test(q)
   )
     return null;
+  // Publish Kit is guidance/setup only — Vocalis never posts to platforms.
+  if (
+    /\b(publish kit|post (this|it|my video) (to|on) (youtube|tiktok|instagram)|upload (to|on) (youtube|tiktok|instagram)|thumbnail|hashtags|pinned comment)\b/i.test(
+      q,
+    )
+  )
+    return null;
   const userText = quotedText(q);
   const hit = TEMPLATES.find((t) => t.match.test(q));
   if (!hit) {
