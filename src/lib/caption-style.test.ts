@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   activeWordIndex,
   captionFrameAt,
+  captionExportOptions,
   captionLayout,
   captionLookPreset,
   chunkStyleForLook,
   parseCaptionLook,
   parseClipWords,
+  type CaptionLookSettings,
 } from "./caption-style";
 
 describe("parseCaptionLook", () => {
@@ -132,5 +134,58 @@ describe("parseClipWords", () => {
     expect(parseClipWords([{ w: "hi", s: -1, e: 0.5 }], 2)).toBeUndefined();
     expect(parseClipWords("nope", 2)).toBeUndefined();
     expect(parseClipWords([], 2)).toBeUndefined();
+  });
+});
+
+describe("preset tweak reset (Boxed/Minimal defect)", () => {
+  it("pill is on only for Boxed; Minimal is pill-free and smaller", () => {
+    expect(captionLookPreset("boxed").background).toBe(true);
+    expect(captionLookPreset("minimal").background).toBe(false);
+    expect(captionLookPreset("karaoke").background).toBe(false);
+    expect(captionLookPreset("bold-pop").background).toBe(false);
+    const boxed = captionLayout(captionLookPreset("boxed"), 1080, 1920);
+    const minimal = captionLayout(captionLookPreset("minimal"), 1080, 1920);
+    expect(minimal.fontFraction).toBeLessThan(boxed.fontFraction);
+  });
+
+  it("selecting a preset fully resets tweaks incl. position", () => {
+    // Simulate Boxed -> Minimal -> Bold Pop -> Karaoke: each selection is
+    // the preset wholesale, so no pill/position/scale leaks across.
+    let look: CaptionLookSettings = { ...captionLookPreset("boxed"), scale: 1.6, position: "top" };
+    look = captionLookPreset("minimal");
+    expect(look).toEqual(captionLookPreset("minimal"));
+    expect(look.background).toBe(false);
+    expect(look.position).toBe("bottom");
+    look = captionLookPreset("bold-pop");
+    expect(look.position).toBe("centre");
+    look = captionLookPreset("karaoke");
+    expect(look.position).toBe("bottom");
+    expect(look.background).toBe(false);
+    expect(look.scale).toBe(1);
+  });
+});
+
+describe("captionExportOptions single source of truth", () => {
+  it("export derives from panel look, ignoring any stale dropdown value", () => {
+    const karaoke = captionLookPreset("karaoke");
+    const staleDropdown = "subtitle"; // legacy dropdown left on Two-line
+    const opts = captionExportOptions(karaoke);
+    expect(opts.captions).toBe("karaoke");
+    expect(opts.captions).not.toBe(staleDropdown);
+    expect(opts.captionLook).toBe(karaoke);
+    expect(captionExportOptions(captionLookPreset("bold-pop")).captions).toBe("bold");
+    expect(captionExportOptions(captionLookPreset("boxed")).captions).toBe("subtitle");
+    expect(captionExportOptions(captionLookPreset("minimal")).captions).toBe("subtitle");
+  });
+
+  it("enabled:false maps legacy No captions; preview frame hides too", () => {
+    const off = { ...captionLookPreset("karaoke"), enabled: false };
+    expect(captionExportOptions(off)).toEqual({ captions: "none", captionLook: undefined });
+    const clip = { text: "Hello there friend", start: 0, duration: 3 };
+    expect(captionFrameAt(clip, 1, off)).toBeNull();
+    expect(captionFrameAt(clip, 1, captionLookPreset("karaoke"))).not.toBeNull();
+    expect(parseCaptionLook({ look: "karaoke", enabled: false }).enabled).toBe(false);
+    expect(parseCaptionLook({ look: "karaoke" }).enabled).toBe(true);
+    expect(parseCaptionLook({ look: "minimal", background: true }).background).toBe(true);
   });
 });

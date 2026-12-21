@@ -34,6 +34,8 @@ export type CaptionLookSettings = {
   highlight: string;
   /** Background pill behind the caption. */
   background: boolean;
+  /** Burn captions into preview/export (legacy "No captions" maps here). */
+  enabled: boolean;
 };
 
 export const CAPTION_LOOKS: { id: CaptionLookId; label: string; hint: string }[] = [
@@ -53,6 +55,7 @@ export function captionLookPreset(look: CaptionLookId): CaptionLookSettings {
         color: "#ffffff",
         highlight: "#ffd60a",
         background: false,
+        enabled: true,
       };
     case "bold-pop":
       return {
@@ -62,6 +65,7 @@ export function captionLookPreset(look: CaptionLookId): CaptionLookSettings {
         color: "#ffffff",
         highlight: "#ffd60a",
         background: false,
+        enabled: true,
       };
     case "boxed":
       return {
@@ -71,15 +75,19 @@ export function captionLookPreset(look: CaptionLookId): CaptionLookSettings {
         color: "#ffffff",
         highlight: "#ffd60a",
         background: true,
+        enabled: true,
       };
     case "minimal":
+      // Clean lower-third: no pill, smaller than Boxed so the two presets
+      // are visibly different at a glance (they once shared pill + size).
       return {
         look,
-        scale: 1,
+        scale: 0.85,
         position: "bottom",
         color: "#ffffff",
         highlight: "#ffd60a",
-        background: true,
+        background: false,
+        enabled: true,
       };
   }
 }
@@ -113,7 +121,22 @@ export function parseCaptionLook(raw: unknown): CaptionLookSettings {
         ? r.highlight.toLowerCase()
         : base.highlight,
     background: typeof r.background === "boolean" ? r.background : base.background,
+    enabled: typeof r.enabled === "boolean" ? r.enabled : base.enabled,
   };
+}
+
+/**
+ * The Caption style panel is the single source of truth for Timeline
+ * export: burned-caption options derive ONLY from the panel look, never
+ * from the legacy export dropdown (which Timeline no longer shows).
+ * Legacy "No captions" maps to enabled:false.
+ */
+export function captionExportOptions(settings: CaptionLookSettings): {
+  captions: CaptionStyle;
+  captionLook: CaptionLookSettings | undefined;
+} {
+  if (!settings.enabled) return { captions: "none", captionLook: undefined };
+  return { captions: chunkStyleForLook(settings.look), captionLook: settings };
 }
 
 /** Cue-chunking style each look uses (word counts per on-screen cue). */
@@ -168,7 +191,7 @@ export function captionLayout(settings: CaptionLookSettings, W: number, H: numbe
       : settings.look === "karaoke"
         ? 0.065
         : settings.look === "boxed"
-          ? 0.052
+          ? 0.055
           : 0.045;
   return {
     y,
@@ -215,6 +238,7 @@ export function captionFrameAt(
   t: number,
   settings: CaptionLookSettings,
 ): CaptionFrame | null {
+  if (!settings.enabled) return null;
   if (t < clip.start || t >= clip.start + clip.duration) return null;
   const real = clip.words?.length ? clip.words : null;
   const words = real

@@ -17,7 +17,9 @@ import {
 import { download } from "@/lib/media-client";
 
 /** Format, caption, brand and AI-label choices shared by every video export. */
-export function useExportOptions(defaults: { format?: VideoFormat; captions?: CaptionStyle } = {}) {
+export function useExportOptions(
+  defaults: { format?: VideoFormat; captions?: CaptionStyle; hideCaptions?: boolean } = {},
+) {
   const { user } = useAuth();
   const brand = useQuery({ queryKey: ["brand"], queryFn: loadBrand, enabled: !!user });
   const [format, setFormat] = useState<VideoFormat>(defaults.format ?? "16:9");
@@ -30,7 +32,8 @@ export function useExportOptions(defaults: { format?: VideoFormat; captions?: Ca
     format,
     captions,
     aiDisclosure: aiLabel,
-    brand: brand.data?.saved && useBrand ? { ...brand.data.kit, logoUrl: brand.data.logoUrl } : null,
+    brand:
+      brand.data?.saved && useBrand ? { ...brand.data.kit, logoUrl: brand.data.logoUrl } : null,
   };
 
   const panel = (
@@ -49,20 +52,22 @@ export function useExportOptions(defaults: { format?: VideoFormat; captions?: Ca
           ))}
         </select>
       </label>
-      <label className="flex flex-col gap-1 font-semibold">
-        Captions
-        <select
-          value={captions}
-          onChange={(e) => setCaptions(e.target.value as CaptionStyle)}
-          className="h-9 rounded-md border bg-background px-3 font-normal"
-        >
-          {CAPTION_STYLES.map((c) => (
-            <option key={c.value} value={c.value}>
-              {c.label}
-            </option>
-          ))}
-        </select>
-      </label>
+      {!defaults.hideCaptions && (
+        <label className="flex flex-col gap-1 font-semibold">
+          Captions
+          <select
+            value={captions}
+            onChange={(e) => setCaptions(e.target.value as CaptionStyle)}
+            className="h-9 rounded-md border bg-background px-3 font-normal"
+          >
+            {CAPTION_STYLES.map((c) => (
+              <option key={c.value} value={c.value}>
+                {c.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <label className="flex items-center gap-2">
         <Switch
           checked={hasBrand && useBrand}
@@ -88,9 +93,22 @@ export function useExportOptions(defaults: { format?: VideoFormat; captions?: Ca
     </div>
   );
 
-  return { options, panel, settings: { format, captions, useBrand, aiLabel }, restore: (settings: { format: VideoFormat; captions: CaptionStyle; useBrand: boolean; aiLabel: boolean }) => {
-    setFormat(settings.format); setCaptions(settings.captions); setUseBrand(settings.useBrand); setAiLabel(settings.aiLabel);
-  } };
+  return {
+    options,
+    panel,
+    settings: { format, captions, useBrand, aiLabel },
+    restore: (settings: {
+      format: VideoFormat;
+      captions: CaptionStyle;
+      useBrand: boolean;
+      aiLabel: boolean;
+    }) => {
+      setFormat(settings.format);
+      setCaptions(settings.captions);
+      setUseBrand(settings.useBrand);
+      setAiLabel(settings.aiLabel);
+    },
+  };
 }
 
 /** Downloads .srt/.vtt captions; word-timed where scenes carry words, estimated otherwise. */

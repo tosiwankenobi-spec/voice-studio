@@ -52,7 +52,7 @@ export type ExportOptions = {
   format?: VideoFormat;
   captions?: CaptionStyle;
   /** Styled-caption look (Timeline Studio); overrides legacy caption drawing. */
-  captionLook?: CaptionLookSettings;
+  captionLook?: CaptionLookSettings | undefined;
   extraAudio?: ExtraAudioTrack[];
   /** Brand kit to apply (logo, colours, intro/outro cards). */
   brand?: (BrandKit & { logoUrl: string | null }) | null;
@@ -296,7 +296,7 @@ function drawStyledCaption(
       const ly = y0 + i * lh;
       if (settings.background) {
         const w = Math.min(maxW, ctx.measureText(line).width + size * 1.1);
-        ctx.fillStyle = settings.look === "boxed" ? "rgba(0,0,0,0.88)" : "rgba(0,0,0,0.65)";
+        ctx.fillStyle = settings.look === "boxed" ? "rgba(0,0,0,0.92)" : "rgba(0,0,0,0.65)";
         roundRect(
           ctx,
           W / 2 - w / 2,
@@ -443,7 +443,9 @@ export async function exportVideo(
   const font = brand?.font ?? "Plus Jakarta Sans";
   const highlight = brand?.primary ?? "#2dd4ff";
   const style = opts.captionLook
-    ? chunkStyleForLook(opts.captionLook.look)
+    ? opts.captionLook.enabled
+      ? chunkStyleForLook(opts.captionLook.look)
+      : "none"
     : (opts.captions ?? "none");
   const ac = new AudioContext();
   const videos: HTMLVideoElement[] = [];
@@ -700,7 +702,8 @@ export async function exportVideo(
           // Captions draw last: always above transitions, dips and fades.
           const cue = cueAt(p.cues, local);
           if (cue) {
-            if (opts.captionLook) drawStyledCaption(ctx, cue, local, opts.captionLook, W, H, font);
+            if (opts.captionLook?.enabled)
+              drawStyledCaption(ctx, cue, local, opts.captionLook, W, H, font);
             else drawCaption(ctx, cue, local, style, W, H, font, highlight);
           }
           return;

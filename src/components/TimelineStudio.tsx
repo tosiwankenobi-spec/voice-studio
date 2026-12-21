@@ -43,6 +43,7 @@ import {
   CAPTION_LOOKS,
   captionFrameAt,
   captionLayout,
+  captionExportOptions,
   captionLookPreset,
   chunkStyleForLook,
   type CaptionLookId,
@@ -131,7 +132,8 @@ export function TimelineStudio() {
   const rafRef = useRef(0);
   const playState = useRef({ startedAt: 0, from: 0 });
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const exportOpts = useExportOptions({ captions: "subtitle" });
+  // Caption style panel is the single source of truth — no legacy dropdown.
+  const exportOpts = useExportOptions({ hideCaptions: true });
 
   const duration = Math.max(projectDuration(project), 10);
   const selected = project.clips.find((c) => c.id === selectedId) ?? null;
@@ -697,8 +699,8 @@ export function TimelineStudio() {
     try {
       const blob = await exportVideo(plan.scenes, () => undefined, {
         ...exportOpts.options,
-        captions: chunkStyleForLook(project.captionLook.look),
-        captionLook: project.captionLook,
+        // Panel look only — never a stale legacy dropdown value.
+        ...captionExportOptions(project.captionLook),
         extraAudio: plan.audio,
       });
       const ext = blob.type.includes("mp4") ? "mp4" : "webm";
@@ -917,7 +919,7 @@ export function TimelineStudio() {
                   className={`text-center leading-tight ${
                     project.captionLook.background
                       ? project.captionLook.look === "boxed"
-                        ? "rounded-full bg-black/90 px-4 py-1.5"
+                        ? "rounded-full bg-black/95 px-5 py-2 shadow-[0_0_0_1px_rgba(255,255,255,0.25)]"
                         : "rounded-lg bg-black/65 px-3 py-1.5"
                       : "[text-shadow:0_2px_10px_rgba(0,0,0,0.9),0_0_3px_rgba(0,0,0,0.9)]"
                   }`}
@@ -1319,6 +1321,19 @@ export function TimelineStudio() {
                 Highlight
               </label>
             </div>
+            <label className="mt-2 flex items-center gap-2 text-xs">
+              <input
+                type="checkbox"
+                checked={project.captionLook.enabled}
+                onChange={(e) =>
+                  setProjectState({
+                    ...project,
+                    captionLook: { ...project.captionLook, enabled: e.target.checked },
+                  })
+                }
+              />
+              Burn captions into preview &amp; export
+            </label>
             <label className="mt-2 flex items-center gap-2 text-xs">
               <input
                 type="checkbox"

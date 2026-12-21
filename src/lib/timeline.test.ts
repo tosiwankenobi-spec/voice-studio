@@ -459,6 +459,7 @@ describe("styled captions in the project model", () => {
         color: "#ffee00",
         highlight: "#00ffcc",
         background: true,
+        enabled: true,
       },
     };
     expect(parseTimelineProject(JSON.parse(JSON.stringify(p)))?.captionLook).toEqual(p.captionLook);
