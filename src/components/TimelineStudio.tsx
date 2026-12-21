@@ -12,6 +12,7 @@ import {
   Plus,
   Save,
   Scissors,
+  Sparkles,
   Trash2,
   Undo2,
   Upload,
@@ -71,11 +72,18 @@ import {
 
 const fmt = (s: number) =>
   `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}.${Math.floor((s % 1) * 10)}`;
-const TRACK_ICONS = { video: Film, voice: Volume2, music: Music, captions: Captions } as const;
+const TRACK_ICONS = {
+  video: Film,
+  voice: Volume2,
+  music: Music,
+  effects: Sparkles,
+  captions: Captions,
+} as const;
 const TRACK_COLORS: Record<TrackKind, string> = {
   video: "bg-violet-500/80",
   voice: "bg-cyan-500/80",
   music: "bg-emerald-500/80",
+  effects: "bg-rose-500/80",
   captions: "bg-amber-500/80",
 };
 
@@ -223,7 +231,7 @@ export function TimelineStudio() {
         return;
       }
       setPlayhead(t);
-      for (const track of ["voice", "music"] as const) {
+      for (const track of ["voice", "music", "effects"] as const) {
         for (const clip of trackClips(project, track)) {
           let el = audioEls.current.get(clip.id);
           const active =
@@ -347,7 +355,7 @@ export function TimelineStudio() {
           duration: Math.max(0.5, seconds),
           offset: 0,
           sourceDuration: isImage ? STILL_SOURCE_SECONDS : Math.max(seconds, 0.5),
-          volume: track === "music" ? 0.5 : 1,
+          volume: track === "music" ? 0.5 : track === "effects" ? 0.8 : 1,
           fadeIn: track === "music" ? 1 : 0,
           fadeOut: track === "music" ? 1 : 0,
         }),
@@ -439,7 +447,7 @@ export function TimelineStudio() {
       }
       const clip: TimelineClip = {
         id: crypto.randomUUID(),
-        track: "music",
+        track: sound.kind === "music" ? "music" : "effects",
         kind: "audio",
         name: sound.name,
         src,
@@ -453,12 +461,17 @@ export function TimelineStudio() {
         fadeOut: sound.kind === "music" ? Math.min(1.5, seconds / 4) : 0,
         text: `${sound.name} (built-in sound, free)`,
       };
-      setProject(addClip(project, clip));
+      const next = addClip(project, clip);
+      const placed = next.clips.find((c) => c.id === clip.id) ?? clip;
+      setProject(next);
       setSelectedId(clip.id);
+      const trackLabel = placed.track === "music" ? "Music" : "Effects";
       toast.success(
-        sound.kind === "music"
-          ? `${sound.name} added on the Music track — it ducks under voice.`
-          : `${sound.name} added at the playhead.`,
+        Math.abs(placed.start - playhead) > 0.001
+          ? `${sound.name} added on the ${trackLabel} track at ${fmt(placed.start)} — moved to avoid overlapping a clip there.`
+          : sound.kind === "music"
+            ? `${sound.name} added on the Music track at ${fmt(placed.start)} — it ducks under voice.`
+            : `${sound.name} added on the Effects track at ${fmt(placed.start)}.`,
       );
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Couldn't add that sound.");
@@ -759,7 +772,8 @@ export function TimelineStudio() {
           </div>
           <p className="mt-2 text-[11px] text-muted-foreground">
             Preview approximates the export — brand cards and the chosen caption style are applied
-            when you export. Video clips play muted; add sound on the Voice/Music tracks.
+            when you export. Video clips play muted; add sound on the Voice, Music or Effects
+            tracks.
           </p>
         </section>
 
@@ -789,7 +803,9 @@ export function TimelineStudio() {
                     }
                   />
                 )}
-                {(selected.track === "voice" || selected.track === "music") && (
+                {(selected.track === "voice" ||
+                  selected.track === "music" ||
+                  selected.track === "effects") && (
                   <>
                     <label className="block text-xs">
                       Volume {Math.round(selected.volume * 100)}%
@@ -988,11 +1004,7 @@ export function TimelineStudio() {
       </div>
 
       {showSounds && (
-        <SoundsPanel
-          signedIn={!!user}
-          projectSeconds={projectDuration(project)}
-          onAdd={addSound}
-        />
+        <SoundsPanel signedIn={!!user} projectSeconds={projectDuration(project)} onAdd={addSound} />
       )}
 
       {showRecord && (

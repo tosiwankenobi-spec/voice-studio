@@ -4,20 +4,23 @@ import type { RenderScene } from "./video-export";
 /**
  * Multitrack Timeline Studio model — pure, tested, no React/storage.
  *
- * Four fixed tracks (Video/B-roll, Voice, Music, Captions). Clips on the
- * same track never overlap: moves and trims clamp against neighbours.
- * Export flattens the timeline at every clip boundary into the existing
- * exportVideo scene list (visuals + burned captions) plus scheduled extra
- * audio (voice + music with gain/fades/ducking), so there is one exporter.
+ * Five fixed tracks (Video/B-roll, Voice, Music, Effects, Captions). Clips
+ * on the same track never overlap: moves and trims clamp against neighbours.
+ * Effects get their own track so a whoosh can sit at the playhead over a
+ * music bed instead of sliding to the bed's end. Export flattens the
+ * timeline at every clip boundary into the existing exportVideo scene list
+ * (visuals + burned captions) plus scheduled extra audio (voice, music and
+ * effects with gain/fades/ducking), so there is one exporter.
  */
 
-export type TrackKind = "video" | "voice" | "music" | "captions";
+export type TrackKind = "video" | "voice" | "music" | "effects" | "captions";
 export type ClipKind = "image" | "video" | "audio" | "caption";
 
 export const TIMELINE_TRACKS: { kind: TrackKind; label: string; hint: string }[] = [
   { kind: "video", label: "Video / B-roll", hint: "Images or video clips (visual only)" },
   { kind: "voice", label: "Voice", hint: "Narration clips" },
   { kind: "music", label: "Music", hint: "Background music, can duck under voice" },
+  { kind: "effects", label: "Effects", hint: "Sound effects, layered over music" },
   { kind: "captions", label: "Captions", hint: "On-screen text, timed to the voice" },
 ];
 
@@ -66,6 +69,7 @@ export function emptyProject(title = "Untitled timeline"): TimelineProject {
       video: { muted: false, solo: false },
       voice: { muted: false, solo: false },
       music: { muted: false, solo: false },
+      effects: { muted: false, solo: false },
       captions: { muted: false, solo: false },
     },
     duckMusic: true,
@@ -100,10 +104,13 @@ const replace = (project: TimelineProject, clip: TimelineClip): TimelineProject 
   clips: project.clips.map((c) => (c.id === clip.id ? clip : c)),
 });
 
-/** Append a clip at the end of its track (or at `start`, clamped to not overlap). */
+/**
+ * Add a clip at its explicit `start` — including 0, so "add at playhead"
+ * really means the playhead. Callers that want append pass trackEnd()
+ * themselves. Same-track overlap still slides right past the neighbour.
+ */
 export function addClip(project: TimelineProject, clip: TimelineClip): TimelineProject {
-  const wanted = clip.start > 0 ? clip.start : trackEnd(project, clip.track);
-  const placed = { ...clip, start: round3(Math.max(0, wanted)) };
+  const placed = { ...clip, start: round3(Math.max(0, clip.start)) };
   // Resolve overlap by sliding right past any clip it would cover.
   for (const sib of trackClips(project, clip.track)) {
     if (placed.start < clipEnd(sib) && clipEnd(placed) > sib.start)
@@ -355,7 +362,7 @@ export function timelineExportPlan(
     .filter((c) => !c.muted)
     .map((c) => ({ start: c.start, end: clipEnd(c) }));
   const audio: ExtraAudio[] = [];
-  for (const track of ["voice", "music"] as const) {
+  for (const track of ["voice", "music", "effects"] as const) {
     if (!trackAudible(project, track)) continue;
     for (const clip of trackClips(project, track)) {
       if (clip.muted || !clip.src) continue;

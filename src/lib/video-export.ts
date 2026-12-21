@@ -28,7 +28,7 @@ export const VIDEO_FORMATS: { value: VideoFormat; label: string; w: number; h: n
   { value: "1:1", label: "Square feed · 1:1", w: 1080, h: 1080 },
 ];
 
-/** Extra scheduled audio (Timeline Studio voice/music) mixed over the scenes. */
+/** Extra scheduled audio (Timeline Studio voice/music/effects) mixed over the scenes. */
 export type ExtraAudioTrack = {
   src: string;
   /** Timeline time the audio starts (before any brand intro card). */

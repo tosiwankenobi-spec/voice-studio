@@ -195,7 +195,7 @@ export async function openTimelineDraft(
 }
 
 /**
- * Audio-only mix (voice + music with fades/ducking) rendered offline in
+ * Audio-only mix (voice + music + effects with fades/ducking) rendered offline in
  * the browser — free, no credits. Reuses the export plan's envelopes.
  */
 export async function exportTimelineAudio(
@@ -203,7 +203,7 @@ export async function exportTimelineAudio(
   format: ExportFormat,
 ): Promise<Blob> {
   const plan = timelineExportPlan(project, "none");
-  if (!plan.audio.length) throw new Error("Add a voice or music clip first.");
+  if (!plan.audio.length) throw new Error("Add a voice, music or effects clip first.");
   const sampleRate = 44100;
   const offline = new OfflineAudioContext(2, Math.ceil(plan.duration * sampleRate), sampleRate);
   for (const track of plan.audio) {

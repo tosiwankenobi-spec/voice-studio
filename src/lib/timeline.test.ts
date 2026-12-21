@@ -37,14 +37,45 @@ const clip = (p: Partial<TimelineClip>): TimelineClip => ({
 });
 
 describe("timeline clip maths", () => {
-  it("appends at track end and slides past overlaps", () => {
+  it("honours an explicit start (including 0) and slides past same-track overlaps", () => {
     let p = emptyProject();
     p = addClip(p, clip({ start: 0, duration: 4 }));
+    // Explicit 0 on the same track overlaps, so it slides past the neighbour.
     p = addClip(p, clip({ start: 0, duration: 3 }));
     expect(p.clips.map((c) => c.start)).toEqual([0, 4]);
     expect(projectDuration(p)).toBe(7);
     const overlap = addClip(p, clip({ start: 2, duration: 2 }));
     expect(overlap.clips[2]!.start).toBe(7);
+    // A gap start is honoured exactly — 0 is a position, not "append".
+    const gapped = addClip(emptyProject(), clip({ start: 0, duration: 2 }));
+    expect(gapped.clips[0]!.start).toBe(0);
+  });
+
+  it("an effect at the playhead layers over a music bed instead of sliding to its end", () => {
+    let p = emptyProject();
+    p = addClip(p, clip({ track: "music", start: 0, duration: 16, volume: 0.35 }));
+    p = addClip(p, clip({ track: "effects", start: 0, duration: 0.9, volume: 0.8 }));
+    expect(p.clips.map((c) => [c.track, c.start])).toEqual([
+      ["music", 0],
+      ["effects", 0],
+    ]);
+    expect(projectDuration(p)).toBe(16);
+    const plan = timelineExportPlan(p, "none");
+    expect(plan.duration).toBe(16);
+    expect(plan.scenes.reduce((a, sc) => a + sc.seconds, 0)).toBeCloseTo(16);
+    expect(plan.audio.map((a) => a.startAt)).toEqual([0, 0]);
+    // Effects are not ducked under voice; only the music bed is.
+    expect(gainAt(plan.audio[1]!.envelope, 0.45)).toBeCloseTo(0.8);
+  });
+
+  it("export plan keeps an audio tail past the last visual/caption", () => {
+    let p = emptyProject();
+    p = addClip(p, clip({ track: "music", start: 0, duration: 16 }));
+    p = addClip(p, clip({ track: "effects", start: 16, duration: 0.9 }));
+    const plan = timelineExportPlan(p, "none");
+    expect(plan.duration).toBeCloseTo(16.9);
+    expect(plan.scenes.reduce((a, sc) => a + sc.seconds, 0)).toBeCloseTo(16.9);
+    expect(plan.audio[1]).toMatchObject({ startAt: 16, seconds: 0.9 });
   });
 
   it("move clamps against neighbours and zero", () => {

@@ -117,7 +117,8 @@ export function SoundsPanel({
         </span>
         <p className="w-full text-[11px] text-muted-foreground">
           Built-in sounds rendered in your browser — royalty-free to use in your projects. Music
-          beds loop seamlessly; in Timeline they sit on the Music track and duck under voice.
+          beds loop seamlessly and sit on the Music track, ducking under voice; effects sit on their
+          own Effects track at the playhead, layered over the bed.
         </p>
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-2">
