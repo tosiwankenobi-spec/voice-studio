@@ -2,7 +2,7 @@ export const VOCALIS_SITE_URL = "https://vocalis.verolane.ca";
 export const VOCALIS_BRAND = "Vocalis by Verolane";
 export const VOCALIS_TITLE = "Vocalis by Verolane — AI Voice Studio";
 export const VOCALIS_DESCRIPTION =
-  "Vocalis by Verolane is an AI voice studio for voiceovers, multi-speaker dialogue, captions, talking avatars and narrated video.";
+  "Vocalis by Verolane is an AI voice studio: directed voiceovers with emotion tags, dialogue, a multitrack timeline, batch audiobooks and narrated video — exact credit cost before you generate. Free trial, Creator CA$39/month + tax.";
 export const VOCALIS_OG_IMAGE = `${VOCALIS_SITE_URL}/icon-512.png`;
 
 export function vocalisCanonical(path = "/") {

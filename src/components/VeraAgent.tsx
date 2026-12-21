@@ -381,6 +381,20 @@ export function VeraAgent() {
     }
   }
 
+  // Homepage teaser chips open Vera with a ready-made prompt (free, same
+  // send path as typing it). Registered after `send` is defined below via ref.
+  const sendRef = useRef<(raw: string) => Promise<void>>(async () => {});
+  useEffect(() => {
+    const onAsk = (event: Event) => {
+      const prompt = (event as CustomEvent<{ prompt?: string }>).detail?.prompt;
+      if (!prompt) return;
+      setOpen(true);
+      void sendRef.current(prompt);
+    };
+    window.addEventListener("vocalis:ask-vera", onAsk);
+    return () => window.removeEventListener("vocalis:ask-vera", onAsk);
+  }, []);
+
   async function send(raw: string) {
     const question = raw.trim();
     if (!question || busy) return;
@@ -489,6 +503,8 @@ export function VeraAgent() {
       inputRef.current?.focus();
     }
   }
+
+  sendRef.current = send;
 
   return (
     <>
