@@ -153,6 +153,13 @@ describe("enhanceChannels", () => {
     expect(result.after.peakDb).toBeLessThanOrEqual(LIMITER_CEILING_DB + 0.01);
   });
 
+  it("still applies the capped boost below the meter's -70 LUFS gate", () => {
+    const faint = sine(220, 2, 0.0001); // about -80 LUFS, gated out of the meter
+    const result = enhanceChannels([faint], SR, presetSettings("podcast"));
+    expect(result.appliedGainDb).toBe(24);
+    expect(rmsOf(result.channels[0]!)).toBeGreaterThan(rmsOf(faint) * 15);
+  });
+
   it("cleanup preset lowers the measured noise floor", () => {
     const result = enhanceChannels([noisySpeech()], SR, presetSettings("cleanup"));
     // Normalize raises everything; compare floor relative to peak instead.

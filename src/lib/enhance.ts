@@ -439,9 +439,13 @@ export function enhanceChannels(
   let appliedGainDb = 0;
   if (!b.normalize) {
     const measured = integratedLoudness(channels, sampleRate);
-    if (Number.isFinite(measured)) {
+    // Below the meter's -70 LUFS gate a recording with any signal still gets the capped boost.
+    const audible = Number.isFinite(measured) || channels.some((ch) => ch.some((v) => v !== 0));
+    if (audible) {
       // Cap the boost so quiet/noisy sources aren't amplified absurdly.
-      appliedGainDb = clamp(settings.loudnessTarget - measured, -24, 24);
+      appliedGainDb = Number.isFinite(measured)
+        ? clamp(settings.loudnessTarget - measured, -24, 24)
+        : 24;
       const preGain = channels;
       const render = (gainDb: number) => {
         const g = lin(gainDb);
