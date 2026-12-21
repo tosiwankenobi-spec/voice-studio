@@ -1,0 +1,217 @@
+// @vitest-environment node
+import { describe, expect, it } from "vitest";
+import {
+  addClip,
+  captionClipsFromText,
+  clipAt,
+  duplicateClip,
+  emptyProject,
+  gainAt,
+  moveClip,
+  musicGainEnvelope,
+  parseTimelineProject,
+  projectDuration,
+  splitClip,
+  timelineCues,
+  timelineExportPlan,
+  trackAudible,
+  trimClip,
+  type TimelineClip,
+} from "./timeline";
+
+let n = 0;
+const clip = (p: Partial<TimelineClip>): TimelineClip => ({
+  id: `c${++n}`,
+  track: "voice",
+  kind: "audio",
+  name: "clip",
+  src: "https://example.test/a.wav",
+  start: 0,
+  duration: 4,
+  offset: 0,
+  sourceDuration: 10,
+  volume: 1,
+  fadeIn: 0,
+  fadeOut: 0,
+  ...p,
+});
+
+describe("timeline clip maths", () => {
+  it("appends at track end and slides past overlaps", () => {
+    let p = emptyProject();
+    p = addClip(p, clip({ start: 0, duration: 4 }));
+    p = addClip(p, clip({ start: 0, duration: 3 }));
+    expect(p.clips.map((c) => c.start)).toEqual([0, 4]);
+    expect(projectDuration(p)).toBe(7);
+    const overlap = addClip(p, clip({ start: 2, duration: 2 }));
+    expect(overlap.clips[2]!.start).toBe(7);
+  });
+
+  it("move clamps against neighbours and zero", () => {
+    let p = emptyProject();
+    const a = clip({ start: 0, duration: 4 });
+    const b = clip({ start: 6, duration: 2 });
+    p = addClip(addClip(p, a), b);
+    expect(moveClip(p, b.id, 1).clips.find((c) => c.id === b.id)!.start).toBe(4);
+    expect(moveClip(p, a.id, -5).clips.find((c) => c.id === a.id)!.start).toBe(0);
+    expect(moveClip(p, a.id, 99).clips.find((c) => c.id === a.id)!.start).toBe(2);
+  });
+
+  it("trim start moves in-point; trim end clamps to source and neighbour", () => {
+    let p = emptyProject();
+    const a = clip({ start: 2, duration: 4, offset: 1, sourceDuration: 6 });
+    const b = clip({ start: 8, duration: 2 });
+    p = addClip(addClip(p, a), b);
+    const trimmed = trimClip(p, a.id, "start", 1).clips.find((c) => c.id === a.id)!;
+    expect([trimmed.start, trimmed.offset, trimmed.duration]).toEqual([3, 2, 3]);
+    const extended = trimClip(p, a.id, "end", 99).clips.find((c) => c.id === a.id)!;
+    expect(extended.duration).toBe(5); // source 6 - offset 1, before neighbour at 8
+    const shrunk = trimClip(p, a.id, "end", -99).clips.find((c) => c.id === a.id)!;
+    expect(shrunk.duration).toBe(0.2);
+  });
+
+  it("split keeps source offsets and rejects edge splits", () => {
+    let p = emptyProject();
+    const a = clip({ start: 2, duration: 6, offset: 1 });
+    p = addClip(p, a);
+    const split = splitClip(p, a.id, 5, "new");
+    expect(split.clips).toHaveLength(2);
+    expect(split.clips[0]!.duration).toBe(3);
+    expect(split.clips[1]).toMatchObject({ start: 5, offset: 4, duration: 3 });
+    expect(splitClip(p, a.id, 2.1, "x").clips).toHaveLength(1);
+    expect(splitClip(p, a.id, 99, "x").clips).toHaveLength(1);
+  });
+
+  it("duplicate lands after the original; clipAt respects gaps", () => {
+    let p = emptyProject();
+    const a = clip({ start: 0, duration: 3 });
+    p = duplicateClip(addClip(p, a), a.id, "dup");
+    expect(p.clips[1]).toMatchObject({ id: "dup", start: 3 });
+    expect(clipAt(p, "voice", 1)?.id).toBe(a.id);
+    expect(clipAt(p, "voice", 99)).toBeNull();
+    expect(clipAt(p, "music", 1)).toBeNull();
+  });
+
+  it("solo wins over other tracks, mute still silences a solo", () => {
+    const p = emptyProject();
+    p.tracks.music.solo = true;
+    expect(trackAudible(p, "music")).toBe(true);
+    expect(trackAudible(p, "voice")).toBe(false);
+    p.tracks.music.muted = true;
+    expect(trackAudible(p, "music")).toBe(false);
+  });
+});
+
+describe("music ducking", () => {
+  it("dips under voice with ramps and honours fades", () => {
+    const music = clip({ track: "music", start: 0, duration: 20, volume: 0.8, fadeIn: 2 });
+    const env = musicGainEnvelope(music, [{ start: 5, end: 10 }], true);
+    expect(gainAt(env, 0)).toBe(0);
+    expect(gainAt(env, 3)).toBeCloseTo(0.8);
+    expect(gainAt(env, 7)).toBeCloseTo(0.2);
+    expect(gainAt(env, 15)).toBeCloseTo(0.8);
+    const noDuck = musicGainEnvelope(music, [{ start: 5, end: 10 }], false);
+    expect(gainAt(noDuck, 7)).toBeCloseTo(0.8);
+  });
+});
+
+describe("export plan", () => {
+  it("flattens visuals/captions to scenes and voice/music to extra audio", () => {
+    let p = emptyProject();
+    p = addClip(
+      p,
+      clip({
+        track: "video",
+        kind: "image",
+        src: "img.png",
+        start: 0,
+        duration: 6,
+        sourceDuration: 3600,
+      }),
+    );
+    p = addClip(
+      p,
+      clip({ track: "video", kind: "video", src: "v.mp4", start: 6, duration: 4, offset: 2 }),
+    );
+    p = addClip(p, clip({ track: "voice", start: 1, duration: 8, text: "Hello there world" }));
+    p = addClip(p, clip({ track: "music", start: 0, duration: 10, volume: 0.5 }));
+    p = addClip(
+      p,
+      clip({
+        track: "captions",
+        kind: "caption",
+        src: undefined,
+        start: 1,
+        duration: 4,
+        text: "Hello there",
+      }),
+    );
+    const plan = timelineExportPlan(p, "subtitle");
+    expect(plan.duration).toBe(10);
+    expect(plan.scenes.reduce((a, s) => a + s.seconds, 0)).toBeCloseTo(10);
+    expect(plan.scenes[0]).toMatchObject({ image: "img.png" });
+    const videoScene = plan.scenes.find((s) => s.video);
+    expect(videoScene).toMatchObject({ video: "v.mp4", videoStart: 2 });
+    expect(plan.scenes.some((s) => s.text === "Hello there")).toBe(true);
+    expect(plan.audio).toHaveLength(2);
+    const music = plan.audio.find((a) => a.startAt === 0)!;
+    expect(gainAt(music.envelope, 5)).toBeCloseTo(0.125); // ducked under voice
+    expect(plan.cues.length).toBeGreaterThan(0);
+    expect(plan.cues[0]!.s).toBeGreaterThanOrEqual(1);
+  });
+
+  it("gaps become black scenes so timing holds; muted tracks drop out", () => {
+    let p = emptyProject();
+    p = addClip(
+      p,
+      clip({
+        track: "video",
+        kind: "image",
+        src: "a.png",
+        start: 3,
+        duration: 2,
+        sourceDuration: 3600,
+      }),
+    );
+    p = addClip(p, clip({ track: "music", start: 0, duration: 5 }));
+    p.tracks.music.muted = true;
+    const plan = timelineExportPlan(p, "none");
+    expect(plan.scenes.map((s) => s.seconds)).toEqual([3, 2]);
+    expect(plan.scenes[0]!.image).toBeUndefined();
+    expect(plan.audio).toHaveLength(0);
+  });
+
+  it("caption cues skip muted clips and caption text splits by sentence", () => {
+    const clips = captionClipsFromText(
+      "First sentence here. Second one follows! Third?",
+      2,
+      () => `id${++n}`,
+    );
+    expect(clips).toHaveLength(3);
+    expect(clips[0]!.start).toBe(2);
+    expect(clips[1]!.start).toBeGreaterThan(clips[0]!.start);
+    let p = emptyProject();
+    for (const c of clips) p = addClip(p, c);
+    expect(timelineCues(p, "subtitle").length).toBeGreaterThanOrEqual(3);
+    p.clips[0]!.muted = true;
+    expect(timelineCues(p, "subtitle")[0]!.text).toContain("Second");
+  });
+
+  it("parseTimelineProject validates stored JSON", () => {
+    expect(parseTimelineProject(null)).toBeNull();
+    expect(parseTimelineProject({ clips: "no" })).toBeNull();
+    const p = parseTimelineProject({
+      title: "Mine",
+      duckMusic: false,
+      clips: [
+        { id: "a", track: "voice", kind: "audio", start: 0, duration: 3, volume: 9 },
+        { id: "bad", track: "nope", start: 0, duration: 3 },
+        { id: "bad2", track: "voice", start: 0, duration: -1 },
+      ],
+    });
+    expect(p?.title).toBe("Mine");
+    expect(p?.duckMusic).toBe(false);
+    expect(p?.clips).toHaveLength(1);
+    expect(p?.clips[0]!.volume).toBe(1.5);
+  });
+});

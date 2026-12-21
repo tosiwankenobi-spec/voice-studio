@@ -28,9 +28,21 @@ export const VIDEO_FORMATS: { value: VideoFormat; label: string; w: number; h: n
   { value: "1:1", label: "Square feed · 1:1", w: 1080, h: 1080 },
 ];
 
+/** Extra scheduled audio (Timeline Studio voice/music) mixed over the scenes. */
+export type ExtraAudioTrack = {
+  src: string;
+  /** Timeline time the audio starts (before any brand intro card). */
+  startAt: number;
+  offset: number;
+  seconds: number;
+  /** Absolute timeline-time gain envelope. */
+  envelope: { t: number; gain: number }[];
+};
+
 export type ExportOptions = {
   format?: VideoFormat;
   captions?: CaptionStyle;
+  extraAudio?: ExtraAudioTrack[];
   /** Brand kit to apply (logo, colours, intro/outro cards). */
   brand?: (BrandKit & { logoUrl: string | null }) | null;
   /** Small badge in the top-left corner, e.g. a price. */
@@ -297,7 +309,9 @@ export function videoCues(scenes: RenderScene[], opts: ExportOptions = {}): Cue[
   let t = opts.brand?.introText ? INTRO_SECONDS : 0;
   const out: Cue[] = [];
   for (const s of scenes) {
-    const words = s.words?.map((w) => ({ ...w, s: w.s + t, e: w.e + t })) ?? estimateWordTimes(s.text ?? "", s.seconds, t);
+    const words =
+      s.words?.map((w) => ({ ...w, s: w.s + t, e: w.e + t })) ??
+      estimateWordTimes(s.text ?? "", s.seconds, t);
     out.push(...buildCues(words, style));
     t += s.seconds;
   }
@@ -312,7 +326,11 @@ export async function exportVideo(
 ): Promise<Blob> {
   if (!scenes.length || scenes.some((s) => !Number.isFinite(s.seconds) || s.seconds <= 0))
     throw new Error("Every scene needs a valid duration before export.");
-  if (scenes.some((s) => s.videoStart !== undefined && (!Number.isFinite(s.videoStart) || s.videoStart < 0)))
+  if (
+    scenes.some(
+      (s) => s.videoStart !== undefined && (!Number.isFinite(s.videoStart) || s.videoStart < 0),
+    )
+  )
     throw new Error("Choose a valid recording start time.");
   opts.signal?.throwIfAborted();
   const fmt = VIDEO_FORMATS.find((f) => f.value === (opts.format ?? "16:9"))!;
@@ -407,11 +425,13 @@ export async function exportVideo(
           if (Number.isFinite(video.duration) && offset + scene.seconds > video.duration + 0.1)
             throw new Error("The clip ends after the recording.");
           const media = video;
-          await preparing(new Promise<void>((resolve, reject) => {
-            media.onseeked = () => resolve();
-            media.onerror = () => reject(new Error("Couldn't seek to the clip."));
-            media.currentTime = offset;
-          }));
+          await preparing(
+            new Promise<void>((resolve, reject) => {
+              media.onseeked = () => resolve();
+              media.onerror = () => reject(new Error("Couldn't seek to the clip."));
+              media.currentTime = offset;
+            }),
+          );
         }
       } else if (scene.image) image = await preparing(loadImg(scene.image));
       if (scene.audio) {
@@ -427,6 +447,14 @@ export async function exportVideo(
         audio,
         cues: buildCues(scene.words ?? estimateWordTimes(scene.text ?? "", scene.seconds), style),
       });
+    }
+    const extraAudio: { track: ExtraAudioTrack; audio: AudioBuffer }[] = [];
+    for (const track of opts.extraAudio ?? []) {
+      signal.throwIfAborted();
+      const response = await preparing(fetch(track.src, { signal }));
+      if (!response.ok) throw new Error("Couldn't load a timeline audio clip.");
+      const data = await preparing(response.arrayBuffer());
+      extraAudio.push({ track, audio: await preparing(ac.decodeAudioData(data)) });
     }
     opts.signal?.throwIfAborted();
     const canvas = document.createElement("canvas");
@@ -547,6 +575,23 @@ export async function exportVideo(
         source.start(startedAt + offset, 0, Math.min(p.scene.seconds, p.audio.duration));
       }
       offset += p.scene.seconds;
+    }
+    for (const { track, audio } of extraAudio) {
+      const source = ac.createBufferSource();
+      sources.push(source);
+      source.buffer = audio;
+      const gain = ac.createGain();
+      const points = track.envelope.length ? track.envelope : [{ t: track.startAt, gain: 1 }];
+      gain.gain.setValueAtTime(points[0]!.gain, startedAt + intro + points[0]!.t);
+      for (const point of points.slice(1))
+        gain.gain.linearRampToValueAtTime(point.gain, startedAt + intro + point.t);
+      source.connect(gain);
+      gain.connect(dest);
+      source.start(
+        startedAt + intro + track.startAt,
+        track.offset,
+        Math.min(track.seconds, Math.max(0, audio.duration - track.offset)),
+      );
     }
     await new Promise<void>((resolve, reject) => {
       let frame = 0;

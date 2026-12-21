@@ -335,11 +335,24 @@ export function VeraAgent() {
           done.push("Studio set up prefilled — open it below");
         }
       }
+      // Timeline handoff: the approved script lands on the Captions track.
+      if (script) {
+        sessionStorage.setItem(
+          veraSetupKey(user.id),
+          JSON.stringify({
+            id: crypto.randomUUID(),
+            kind: "timeline",
+            script,
+            voice: plan.voices[0],
+            cast: {},
+          }),
+        );
+      }
       patchPlan(plan.id, {
         planState: "done",
         progress: undefined,
         result: done.join(". ") + ".",
-        actions: [veraAction(plan.tool), veraAction("/library")].filter(
+        actions: [veraAction(plan.tool), veraAction("/timeline"), veraAction("/library")].filter(
           (a, i, all) => all.findIndex((x) => x.route === a.route) === i,
         ),
       });

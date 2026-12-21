@@ -1,0 +1,469 @@
+import { buildCues, estimateWordTimes, type CaptionStyle, type Cue } from "./captions";
+import type { RenderScene } from "./video-export";
+
+/**
+ * Multitrack Timeline Studio model — pure, tested, no React/storage.
+ *
+ * Four fixed tracks (Video/B-roll, Voice, Music, Captions). Clips on the
+ * same track never overlap: moves and trims clamp against neighbours.
+ * Export flattens the timeline at every clip boundary into the existing
+ * exportVideo scene list (visuals + burned captions) plus scheduled extra
+ * audio (voice + music with gain/fades/ducking), so there is one exporter.
+ */
+
+export type TrackKind = "video" | "voice" | "music" | "captions";
+export type ClipKind = "image" | "video" | "audio" | "caption";
+
+export const TIMELINE_TRACKS: { kind: TrackKind; label: string; hint: string }[] = [
+  { kind: "video", label: "Video / B-roll", hint: "Images or video clips (visual only)" },
+  { kind: "voice", label: "Voice", hint: "Narration clips" },
+  { kind: "music", label: "Music", hint: "Background music, can duck under voice" },
+  { kind: "captions", label: "Captions", hint: "On-screen text, timed to the voice" },
+];
+
+export type TimelineClip = {
+  id: string;
+  track: TrackKind;
+  kind: ClipKind;
+  name: string;
+  /** Playable URL (signed/object/data). Refreshed on draft open when `path` is set. */
+  src?: string | undefined;
+  /** Private storage path in the clips bucket, for durable drafts. */
+  path?: string | undefined;
+  /** Timeline position, seconds. */
+  start: number;
+  /** On-timeline length, seconds. */
+  duration: number;
+  /** Source in-point, seconds (trim from the head). */
+  offset: number;
+  /** Full source length; Infinity-ish for stills (use a large number). */
+  sourceDuration: number;
+  volume: number; // 0..1.5
+  fadeIn: number; // seconds
+  fadeOut: number; // seconds
+  muted?: boolean | undefined;
+  /** Caption text, or the spoken text of a voice clip (for auto-captions). */
+  text?: string | undefined;
+};
+
+export type TrackSettings = { muted: boolean; solo: boolean };
+export type TimelineProject = {
+  title: string;
+  clips: TimelineClip[];
+  tracks: Record<TrackKind, TrackSettings>;
+  /** Music automatically dips under voice clips. */
+  duckMusic: boolean;
+};
+
+export const MIN_CLIP_SECONDS = 0.2;
+export const STILL_SOURCE_SECONDS = 3600;
+
+export function emptyProject(title = "Untitled timeline"): TimelineProject {
+  return {
+    title,
+    clips: [],
+    tracks: {
+      video: { muted: false, solo: false },
+      voice: { muted: false, solo: false },
+      music: { muted: false, solo: false },
+      captions: { muted: false, solo: false },
+    },
+    duckMusic: true,
+  };
+}
+
+const round3 = (n: number) => Math.round(n * 1000) / 1000;
+export const clipEnd = (c: TimelineClip) => c.start + c.duration;
+
+export function trackClips(project: TimelineProject, track: TrackKind): TimelineClip[] {
+  return project.clips.filter((c) => c.track === track).sort((a, b) => a.start - b.start);
+}
+
+export function projectDuration(project: TimelineProject): number {
+  return project.clips.reduce((max, c) => Math.max(max, clipEnd(c)), 0);
+}
+
+/** End of the last clip on a track (where the next appended clip lands). */
+export function trackEnd(project: TimelineProject, track: TrackKind): number {
+  return trackClips(project, track).reduce((max, c) => Math.max(max, clipEnd(c)), 0);
+}
+
+function neighbours(project: TimelineProject, clip: TimelineClip) {
+  const sibs = trackClips(project, clip.track).filter((c) => c.id !== clip.id);
+  const prev = [...sibs].reverse().find((c) => clipEnd(c) <= clip.start + 0.001);
+  const next = sibs.find((c) => c.start >= clipEnd(clip) - 0.001);
+  return { prev, next };
+}
+
+const replace = (project: TimelineProject, clip: TimelineClip): TimelineProject => ({
+  ...project,
+  clips: project.clips.map((c) => (c.id === clip.id ? clip : c)),
+});
+
+/** Append a clip at the end of its track (or at `start`, clamped to not overlap). */
+export function addClip(project: TimelineProject, clip: TimelineClip): TimelineProject {
+  const wanted = clip.start > 0 ? clip.start : trackEnd(project, clip.track);
+  const placed = { ...clip, start: round3(Math.max(0, wanted)) };
+  // Resolve overlap by sliding right past any clip it would cover.
+  for (const sib of trackClips(project, clip.track)) {
+    if (placed.start < clipEnd(sib) && clipEnd(placed) > sib.start)
+      placed.start = round3(clipEnd(sib));
+  }
+  return { ...project, clips: [...project.clips, placed] };
+}
+
+export function removeClip(project: TimelineProject, id: string): TimelineProject {
+  return { ...project, clips: project.clips.filter((c) => c.id !== id) };
+}
+
+export function duplicateClip(
+  project: TimelineProject,
+  id: string,
+  newId: string,
+): TimelineProject {
+  const clip = project.clips.find((c) => c.id === id);
+  if (!clip) return project;
+  return addClip(project, { ...clip, id: newId, name: `${clip.name} copy`, start: clipEnd(clip) });
+}
+
+/** Move a clip; clamps so it never overlaps its track neighbours or goes negative. */
+export function moveClip(project: TimelineProject, id: string, start: number): TimelineProject {
+  const clip = project.clips.find((c) => c.id === id);
+  if (!clip) return project;
+  const { prev, next } = neighbours(project, clip);
+  const lo = prev ? clipEnd(prev) : 0;
+  const hi = next ? next.start - clip.duration : Number.POSITIVE_INFINITY;
+  const clamped = Math.max(lo, Math.min(Math.max(lo, hi), start));
+  return replace(project, { ...clip, start: round3(clamped) });
+}
+
+/**
+ * Trim a clip. `edge: "start"` moves the in-point (and timeline start);
+ * `edge: "end"` changes the length. Both clamp to source bounds,
+ * neighbours, and MIN_CLIP_SECONDS.
+ */
+export function trimClip(
+  project: TimelineProject,
+  id: string,
+  edge: "start" | "end",
+  delta: number,
+): TimelineProject {
+  const clip = project.clips.find((c) => c.id === id);
+  if (!clip) return project;
+  const { prev, next } = neighbours(project, clip);
+  if (edge === "start") {
+    const lo = Math.max(prev ? clipEnd(prev) - clip.start : -clip.start, -clip.offset);
+    const hi = clip.duration - MIN_CLIP_SECONDS;
+    const d = Math.max(lo, Math.min(hi, delta));
+    return replace(project, {
+      ...clip,
+      start: round3(clip.start + d),
+      offset: round3(clip.offset + d),
+      duration: round3(clip.duration - d),
+    });
+  }
+  const maxDur = Math.min(
+    clip.sourceDuration - clip.offset,
+    next ? next.start - clip.start : Number.POSITIVE_INFINITY,
+  );
+  const duration = Math.max(MIN_CLIP_SECONDS, Math.min(maxDur, clip.duration + delta));
+  return replace(project, { ...clip, duration: round3(duration) });
+}
+
+/** Split a clip at a timeline time; returns the project unchanged outside the clip. */
+export function splitClip(
+  project: TimelineProject,
+  id: string,
+  at: number,
+  newId: string,
+): TimelineProject {
+  const clip = project.clips.find((c) => c.id === id);
+  if (!clip) return project;
+  const local = at - clip.start;
+  if (local < MIN_CLIP_SECONDS || clip.duration - local < MIN_CLIP_SECONDS) return project;
+  const left = { ...clip, duration: round3(local) };
+  const right: TimelineClip = {
+    ...clip,
+    id: newId,
+    name: `${clip.name} (2)`,
+    start: round3(at),
+    offset: round3(clip.offset + local),
+    duration: round3(clip.duration - local),
+    fadeIn: 0,
+  };
+  return {
+    ...project,
+    clips: project.clips.flatMap((c) => (c.id === id ? [left, right] : [c])),
+  };
+}
+
+export function patchClip(
+  project: TimelineProject,
+  id: string,
+  patch: Partial<TimelineClip>,
+): TimelineProject {
+  const clip = project.clips.find((c) => c.id === id);
+  if (!clip) return project;
+  const next = { ...clip, ...patch, id: clip.id, track: clip.track };
+  next.volume = Math.max(0, Math.min(1.5, next.volume));
+  next.fadeIn = Math.max(0, Math.min(next.duration, next.fadeIn));
+  next.fadeOut = Math.max(0, Math.min(next.duration, next.fadeOut));
+  return replace(project, next);
+}
+
+/** Clip active on a track at time t, or null (gap). */
+export function clipAt(project: TimelineProject, track: TrackKind, t: number): TimelineClip | null {
+  return trackClips(project, track).find((c) => t >= c.start && t < clipEnd(c)) ?? null;
+}
+
+/** Is a track audible given mute/solo? Solo wins: if any track solos, only soloed play. */
+export function trackAudible(project: TimelineProject, track: TrackKind): boolean {
+  const anySolo = TIMELINE_TRACKS.some(({ kind }) => project.tracks[kind].solo);
+  if (anySolo) return project.tracks[track].solo && !project.tracks[track].muted;
+  return !project.tracks[track].muted;
+}
+
+export type GainPoint = { t: number; gain: number };
+
+/**
+ * Music gain envelope: clip volume with fades, dipped to `duckLevel`
+ * (fraction of volume) while any voice clip is sounding, with short
+ * ramps so the dip is smooth. Pure so export + preview share it.
+ */
+export function musicGainEnvelope(
+  clip: TimelineClip,
+  voiceRanges: { start: number; end: number }[],
+  duck: boolean,
+  duckLevel = 0.25,
+): GainPoint[] {
+  const start = clip.start;
+  const end = clipEnd(clip);
+  const ramp = 0.35;
+  const levelAt = (t: number) => {
+    let g = clip.volume;
+    if (clip.fadeIn > 0) g *= Math.min(1, Math.max(0, (t - start) / clip.fadeIn));
+    if (clip.fadeOut > 0) g *= Math.min(1, Math.max(0, (end - t) / clip.fadeOut));
+    // Inclusive end so the envelope point at voice-end still holds the dip;
+    // the ramp back up runs from there to end+ramp.
+    if (duck && voiceRanges.some((r) => t >= r.start && t <= r.end)) g *= duckLevel;
+    return round3(g);
+  };
+  const times = new Set<number>([start, end]);
+  if (clip.fadeIn > 0) times.add(Math.min(end, start + clip.fadeIn));
+  if (clip.fadeOut > 0) times.add(Math.max(start, end - clip.fadeOut));
+  if (duck) {
+    for (const r of voiceRanges) {
+      for (const t of [r.start - ramp, r.start, r.end, r.end + ramp]) {
+        if (t > start && t < end) times.add(round3(t));
+      }
+    }
+  }
+  return [...times].sort((a, b) => a - b).map((t) => ({ t: round3(t), gain: levelAt(t) }));
+}
+
+/** Gain of an envelope at time t (linear between points) — preview + tests. */
+export function gainAt(points: GainPoint[], t: number): number {
+  if (!points.length) return 0;
+  if (t <= points[0]!.t) return points[0]!.gain;
+  for (let i = 1; i < points.length; i++) {
+    if (t <= points[i]!.t) {
+      const a = points[i - 1]!;
+      const b = points[i]!;
+      const span = b.t - a.t;
+      return span <= 0 ? b.gain : a.gain + ((b.gain - a.gain) * (t - a.t)) / span;
+    }
+  }
+  return points[points.length - 1]!.gain;
+}
+
+export type ExtraAudio = {
+  src: string;
+  /** Timeline time the audio starts. */
+  startAt: number;
+  /** Source in-point. */
+  offset: number;
+  seconds: number;
+  /** Absolute-time gain envelope. */
+  envelope: GainPoint[];
+};
+
+export type TimelineExportPlan = {
+  duration: number;
+  scenes: RenderScene[];
+  audio: ExtraAudio[];
+  cues: Cue[];
+};
+
+/** Caption cues for the whole project (SRT/VTT + burned-caption source). */
+export function timelineCues(project: TimelineProject, style: CaptionStyle): Cue[] {
+  const cues: Cue[] = [];
+  for (const clip of trackClips(project, "captions")) {
+    if (clip.muted || !clip.text?.trim()) continue;
+    const words = estimateWordTimes(clip.text, clip.duration, clip.start);
+    cues.push(...buildCues(words, style === "none" ? "subtitle" : style));
+  }
+  return cues.sort((a, b) => a.s - b.s);
+}
+
+/**
+ * Flatten to the existing exporter: split at every visual/caption boundary
+ * so each scene has one picture and at most one caption clip; voice and
+ * music ride as scheduled extra audio with envelopes. Gaps become black
+ * scenes so timing is preserved.
+ */
+export function timelineExportPlan(
+  project: TimelineProject,
+  captionStyle: CaptionStyle,
+): TimelineExportPlan {
+  const duration = projectDuration(project);
+  const bounds = new Set<number>([0, duration]);
+  for (const clip of project.clips) {
+    if (clip.track === "video" || clip.track === "captions") {
+      bounds.add(round3(clip.start));
+      bounds.add(round3(clipEnd(clip)));
+    }
+  }
+  const cuts = [...bounds].filter((t) => t >= 0 && t <= duration).sort((a, b) => a - b);
+  const scenes: RenderScene[] = [];
+  for (let i = 0; i + 1 < cuts.length; i++) {
+    const at = cuts[i]!;
+    const seconds = round3(cuts[i + 1]! - at);
+    if (seconds <= 0) continue;
+    const visual = clipAt(project, "video", at + seconds / 2);
+    const caption = clipAt(project, "captions", at + seconds / 2);
+    const scene: RenderScene = { seconds };
+    if (visual && !visual.muted && visual.src) {
+      if (visual.kind === "video") {
+        scene.video = visual.src;
+        scene.videoStart = round3(visual.offset + (at - visual.start));
+      } else {
+        scene.image = visual.src;
+      }
+    }
+    if (caption && !caption.muted && caption.text?.trim()) {
+      scene.text = caption.text;
+      // Word times relative to this scene, estimated over the caption clip.
+      scene.words = estimateWordTimes(caption.text, caption.duration, caption.start - at).map(
+        (w) => ({ ...w, s: Math.max(0, w.s), e: Math.max(0.01, w.e) }),
+      );
+    }
+    scenes.push(scene);
+  }
+  if (!scenes.length && duration > 0) scenes.push({ seconds: duration });
+
+  const voiceRanges = trackClips(project, "voice")
+    .filter((c) => !c.muted)
+    .map((c) => ({ start: c.start, end: clipEnd(c) }));
+  const audio: ExtraAudio[] = [];
+  for (const track of ["voice", "music"] as const) {
+    if (!trackAudible(project, track)) continue;
+    for (const clip of trackClips(project, track)) {
+      if (clip.muted || !clip.src) continue;
+      const envelope =
+        track === "music"
+          ? musicGainEnvelope(clip, voiceRanges, project.duckMusic)
+          : musicGainEnvelope(clip, [], false);
+      audio.push({
+        src: clip.src,
+        startAt: clip.start,
+        offset: clip.offset,
+        seconds: clip.duration,
+        envelope,
+      });
+    }
+  }
+  return { duration, scenes, audio, cues: timelineCues(project, captionStyle) };
+}
+
+/** Split script text into caption clips timed by reading speed (~15 chars/sec). */
+export function captionClipsFromText(
+  text: string,
+  startAt: number,
+  makeId: () => string,
+): TimelineClip[] {
+  const sentences = text
+    .replace(/\s+/g, " ")
+    .split(/(?<=[.!?])\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const clips: TimelineClip[] = [];
+  let at = startAt;
+  for (const sentence of sentences) {
+    // Long sentences split into caption-sized chunks.
+    const chunks: string[] = [];
+    let rest = sentence;
+    while (rest.length > 90) {
+      const cut = rest.lastIndexOf(" ", 90);
+      chunks.push(rest.slice(0, cut > 30 ? cut : 90).trim());
+      rest = rest.slice(cut > 30 ? cut : 90).trim();
+    }
+    if (rest) chunks.push(rest);
+    for (const chunk of chunks) {
+      const duration = Math.max(1.2, round3(chunk.length / 15));
+      clips.push({
+        id: makeId(),
+        track: "captions",
+        kind: "caption",
+        name: chunk.slice(0, 40),
+        start: round3(at),
+        duration,
+        offset: 0,
+        sourceDuration: STILL_SOURCE_SECONDS,
+        volume: 1,
+        fadeIn: 0,
+        fadeOut: 0,
+        text: chunk,
+      });
+      at += duration;
+    }
+  }
+  return clips;
+}
+
+/** Validate/normalise a stored project (draft JSON). Returns null when unusable. */
+export function parseTimelineProject(raw: unknown): TimelineProject | null {
+  if (!raw || typeof raw !== "object") return null;
+  const p = raw as Partial<TimelineProject>;
+  if (!Array.isArray(p.clips)) return null;
+  const base = emptyProject(typeof p.title === "string" ? p.title.slice(0, 80) : undefined);
+  const clips: TimelineClip[] = [];
+  for (const rawClip of p.clips.slice(0, 200)) {
+    if (!rawClip || typeof rawClip !== "object") continue;
+    const c = rawClip as Partial<TimelineClip>;
+    if (
+      typeof c.id !== "string" ||
+      !TIMELINE_TRACKS.some((t) => t.kind === c.track) ||
+      typeof c.start !== "number" ||
+      typeof c.duration !== "number" ||
+      !(c.duration > 0)
+    )
+      continue;
+    clips.push({
+      id: c.id,
+      track: c.track as TrackKind,
+      kind: (["image", "video", "audio", "caption"].includes(c.kind ?? "")
+        ? c.kind
+        : "audio") as ClipKind,
+      name: typeof c.name === "string" ? c.name.slice(0, 120) : "Clip",
+      src: typeof c.src === "string" ? c.src : undefined,
+      path: typeof c.path === "string" ? c.path : undefined,
+      start: Math.max(0, c.start),
+      duration: c.duration,
+      offset: Math.max(0, c.offset ?? 0),
+      sourceDuration: Math.max(c.duration, c.sourceDuration ?? c.duration),
+      volume: Math.max(0, Math.min(1.5, c.volume ?? 1)),
+      fadeIn: Math.max(0, c.fadeIn ?? 0),
+      fadeOut: Math.max(0, c.fadeOut ?? 0),
+      muted: c.muted === true,
+      text: typeof c.text === "string" ? c.text.slice(0, 5000) : undefined,
+    });
+  }
+  const tracks = { ...base.tracks };
+  if (p.tracks && typeof p.tracks === "object") {
+    for (const { kind } of TIMELINE_TRACKS) {
+      const t = (p.tracks as Record<string, unknown>)[kind] as Partial<TrackSettings> | undefined;
+      if (t) tracks[kind] = { muted: t.muted === true, solo: t.solo === true };
+    }
+  }
+  return { title: base.title, clips, tracks, duckMusic: p.duckMusic !== false };
+}

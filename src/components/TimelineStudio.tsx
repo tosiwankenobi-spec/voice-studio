@@ -1,0 +1,1032 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Captions,
+  Copy,
+  Download,
+  Film,
+  Library,
+  Loader2,
+  Music,
+  Pause,
+  Play,
+  Plus,
+  Save,
+  Scissors,
+  Trash2,
+  Undo2,
+  Upload,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useAuth } from "@/hooks/useAuth";
+import { useExportOptions } from "@/components/ExportOptions";
+import { download } from "@/lib/media-client";
+import { saveVideo } from "@/lib/library";
+import { toSrt, toVtt } from "@/lib/captions";
+import { exportVideo } from "@/lib/video-export";
+import { readVeraSetup, veraSetupKey } from "@/lib/vera-actions";
+import {
+  TIMELINE_TRACKS,
+  addClip,
+  captionClipsFromText,
+  clipAt,
+  clipEnd,
+  duplicateClip,
+  emptyProject,
+  gainAt,
+  moveClip,
+  musicGainEnvelope,
+  patchClip,
+  projectDuration,
+  removeClip,
+  splitClip,
+  timelineExportPlan,
+  trackAudible,
+  trackClips,
+  trackEnd,
+  trimClip,
+  STILL_SOURCE_SECONDS,
+  type TimelineClip,
+  type TimelineProject,
+  type TrackKind,
+} from "@/lib/timeline";
+import {
+  exportTimelineAudio,
+  listLibraryForTimeline,
+  listTimelineDrafts,
+  openTimelineDraft,
+  probeDuration,
+  saveTimelineDraft,
+  uploadTimelineFile,
+  type LibraryItem,
+  type TimelineDraftRow,
+} from "@/lib/timeline-media";
+
+const fmt = (s: number) =>
+  `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}.${Math.floor((s % 1) * 10)}`;
+const TRACK_ICONS = { video: Film, voice: Volume2, music: Music, captions: Captions } as const;
+const TRACK_COLORS: Record<TrackKind, string> = {
+  video: "bg-violet-500/80",
+  voice: "bg-cyan-500/80",
+  music: "bg-emerald-500/80",
+  captions: "bg-amber-500/80",
+};
+
+export function TimelineStudio() {
+  const { user, ready } = useAuth();
+  const [project, setProjectState] = useState<TimelineProject>(() => emptyProject());
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [playhead, setPlayhead] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [zoom, setZoom] = useState(28); // px per second
+  const [library, setLibrary] = useState<LibraryItem[] | null>(null);
+  const [showLibrary, setShowLibrary] = useState(false);
+  const [drafts, setDrafts] = useState<{ id: string; title: string }[]>([]);
+  const [current, setCurrent] = useState<TimelineDraftRow | null>(null);
+  const [saveStatus, setSaveStatus] = useState("");
+  const [busy, setBusy] = useState("");
+  const undoStack = useRef<TimelineProject[]>([]);
+  const audioEls = useRef(new Map<string, HTMLAudioElement>());
+  const videoEl = useRef<HTMLVideoElement | null>(null);
+  const rafRef = useRef(0);
+  const playState = useRef({ startedAt: 0, from: 0 });
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const exportOpts = useExportOptions({ captions: "subtitle" });
+
+  const duration = Math.max(projectDuration(project), 10);
+  const selected = project.clips.find((c) => c.id === selectedId) ?? null;
+  const activeVisual = clipAt(project, "video", playhead);
+  const activeCaption = clipAt(project, "captions", playhead);
+
+  const setProject = useCallback((next: TimelineProject, undoable = true) => {
+    setProjectState((prev) => {
+      if (undoable) {
+        undoStack.current.push(prev);
+        if (undoStack.current.length > 50) undoStack.current.shift();
+      }
+      return next;
+    });
+  }, []);
+
+  const undo = useCallback(() => {
+    const prev = undoStack.current.pop();
+    if (prev) setProjectState(prev);
+  }, []);
+
+  /* ---------- drafts: list, autosave, open ---------- */
+  useEffect(() => {
+    if (!user) return;
+    listTimelineDrafts(user.id)
+      .then(setDrafts)
+      .catch(() => undefined);
+  }, [user]);
+
+  const save = useCallback(
+    async (copy = false) => {
+      if (!user) {
+        toast.error("Sign in to save timeline projects.");
+        return;
+      }
+      setBusy("save");
+      try {
+        const row = await saveTimelineDraft(project, copy ? null : current);
+        setCurrent(row);
+        setSaveStatus(`Saved ${new Date(row.updated_at).toLocaleTimeString()}`);
+        setDrafts(await listTimelineDrafts(user.id));
+      } catch (e) {
+        setSaveStatus("Not saved — retry");
+        toast.error(e instanceof Error ? e.message : "Couldn't save.");
+      } finally {
+        setBusy("");
+      }
+    },
+    [user, project, current],
+  );
+
+  useEffect(() => {
+    if (!current || !user) return;
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => void save(), 1800);
+    return () => {
+      if (saveTimer.current) clearTimeout(saveTimer.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [project]);
+
+  async function openDraft(id: string) {
+    if (!user || !id) return;
+    setBusy("open");
+    try {
+      const { row, project: opened } = await openTimelineDraft(user.id, id);
+      undoStack.current = [];
+      setProjectState(opened);
+      setCurrent(row);
+      setSelectedId(null);
+      setPlayhead(0);
+      setSaveStatus("Project opened");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Couldn't open that project.");
+    } finally {
+      setBusy("");
+    }
+  }
+
+  /* ---------- Vera handoff: script becomes caption clips ---------- */
+  const handoffDone = useRef(false);
+  useEffect(() => {
+    if (!user || handoffDone.current) return;
+    handoffDone.current = true;
+    const seed = readVeraSetup(sessionStorage.getItem(veraSetupKey(user.id)), "timeline");
+    if (!seed) return;
+    sessionStorage.removeItem(veraSetupKey(user.id));
+    const captions = captionClipsFromText(seed.script, 0, () => crypto.randomUUID());
+    if (captions.length) {
+      setProjectState((prev) => ({
+        ...prev,
+        title: prev.clips.length ? prev.title : "Vera timeline",
+        clips: [...prev.clips, ...captions],
+      }));
+      toast.success("Vera's script is on the Captions track — add your voice clip from Library.");
+    }
+  }, [user]);
+
+  /* ---------- playback ---------- */
+  const stopAudio = useCallback(() => {
+    for (const el of audioEls.current.values()) el.pause();
+    videoEl.current?.pause();
+  }, []);
+
+  useEffect(() => {
+    if (!playing) {
+      cancelAnimationFrame(rafRef.current);
+      stopAudio();
+      return;
+    }
+    playState.current = { startedAt: performance.now(), from: playhead };
+    const voiceRanges = trackClips(project, "voice")
+      .filter((c) => !c.muted)
+      .map((c) => ({ start: c.start, end: clipEnd(c) }));
+    const tick = () => {
+      const t = playState.current.from + (performance.now() - playState.current.startedAt) / 1000;
+      if (t >= projectDuration(project)) {
+        setPlayhead(projectDuration(project));
+        setPlaying(false);
+        return;
+      }
+      setPlayhead(t);
+      for (const track of ["voice", "music"] as const) {
+        for (const clip of trackClips(project, track)) {
+          let el = audioEls.current.get(clip.id);
+          const active =
+            trackAudible(project, track) &&
+            !clip.muted &&
+            clip.src &&
+            t >= clip.start &&
+            t < clipEnd(clip);
+          if (active) {
+            if (!el) {
+              el = new Audio(clip.src);
+              audioEls.current.set(clip.id, el);
+            }
+            const want = clip.offset + (t - clip.start);
+            if (Math.abs(el.currentTime - want) > 0.35) el.currentTime = want;
+            el.volume = Math.min(
+              1,
+              gainAt(
+                musicGainEnvelope(
+                  clip,
+                  track === "music" ? voiceRanges : [],
+                  track === "music" && project.duckMusic,
+                ),
+                t,
+              ),
+            );
+            if (el.paused) void el.play().catch(() => undefined);
+          } else if (el && !el.paused) el.pause();
+        }
+      }
+      const visual = clipAt(project, "video", t);
+      const v = videoEl.current;
+      if (v && visual?.kind === "video" && visual.src) {
+        const want = visual.offset + (t - visual.start);
+        if (Math.abs(v.currentTime - want) > 0.4) v.currentTime = want;
+        if (v.paused) void v.play().catch(() => undefined);
+      }
+      rafRef.current = requestAnimationFrame(tick);
+    };
+    rafRef.current = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafRef.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playing]);
+
+  useEffect(() => () => stopAudio(), [stopAudio]);
+
+  /* ---------- adding media ---------- */
+  async function addFromLibrary(item: LibraryItem) {
+    if (item.kind === "script") {
+      const captions = captionClipsFromText(item.text ?? "", trackEnd(project, "captions"), () =>
+        crypto.randomUUID(),
+      );
+      if (!captions.length) {
+        toast.error("That script is empty.");
+        return;
+      }
+      setProject({ ...project, clips: [...project.clips, ...captions] });
+      toast.success("Script added as captions.");
+      return;
+    }
+    if (!item.url) {
+      toast.error("That file isn't available right now.");
+      return;
+    }
+    const track: TrackKind = item.kind === "voice" ? "voice" : "video";
+    const seconds =
+      item.kind === "image"
+        ? 4
+        : await probeDuration(item.url, item.kind === "video" ? "video" : "audio");
+    setProject(
+      addClip(project, {
+        id: crypto.randomUUID(),
+        track,
+        kind: item.kind === "voice" ? "audio" : item.kind,
+        name: item.name,
+        src: item.url,
+        path: item.path,
+        start: trackEnd(project, track),
+        duration: Math.max(0.5, seconds),
+        offset: 0,
+        sourceDuration: item.kind === "image" ? STILL_SOURCE_SECONDS : Math.max(seconds, 0.5),
+        volume: track === "voice" ? 1 : 0.8,
+        fadeIn: 0,
+        fadeOut: 0,
+        text: item.text,
+      }),
+    );
+  }
+
+  async function addUpload(track: TrackKind, file: File) {
+    const isVideo = file.type.startsWith("video/");
+    const isImage = file.type.startsWith("image/");
+    const isAudio = file.type.startsWith("audio/");
+    if (track === "video" && !isVideo && !isImage) {
+      toast.error("Video track takes image or video files.");
+      return;
+    }
+    if (track !== "video" && !isAudio) {
+      toast.error("That track takes audio files.");
+      return;
+    }
+    setBusy("upload");
+    try {
+      let src = URL.createObjectURL(file);
+      let path: string | undefined;
+      if (user) {
+        const up = await uploadTimelineFile(user.id, file);
+        src = up.url;
+        path = up.path;
+      }
+      const seconds = isImage ? 4 : await probeDuration(src, isVideo ? "video" : "audio");
+      setProject(
+        addClip(project, {
+          id: crypto.randomUUID(),
+          track,
+          kind: isImage ? "image" : isVideo ? "video" : "audio",
+          name: file.name.slice(0, 60),
+          src,
+          path,
+          start: trackEnd(project, track),
+          duration: Math.max(0.5, seconds),
+          offset: 0,
+          sourceDuration: isImage ? STILL_SOURCE_SECONDS : Math.max(seconds, 0.5),
+          volume: track === "music" ? 0.5 : 1,
+          fadeIn: track === "music" ? 1 : 0,
+          fadeOut: track === "music" ? 1 : 0,
+        }),
+      );
+      if (!user) toast("Uploaded for this session — sign in to save projects.");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Upload failed.");
+    } finally {
+      setBusy("");
+    }
+  }
+
+  function addCaption() {
+    const clip: TimelineClip = {
+      id: crypto.randomUUID(),
+      track: "captions",
+      kind: "caption",
+      name: "New caption",
+      start: Math.max(
+        playhead,
+        trackEnd(project, "captions") > playhead ? trackEnd(project, "captions") : playhead,
+      ),
+      duration: 3,
+      offset: 0,
+      sourceDuration: STILL_SOURCE_SECONDS,
+      volume: 1,
+      fadeIn: 0,
+      fadeOut: 0,
+      text: "New caption",
+    };
+    setProject(addClip(project, clip));
+    setSelectedId(clip.id);
+  }
+
+  function autoCaptions() {
+    const voice = trackClips(project, "voice").filter((c) => c.text?.trim());
+    if (!voice.length) {
+      toast.error("Add a voice clip from My Library first — its script becomes captions.");
+      return;
+    }
+    let next = { ...project, clips: project.clips.filter((c) => c.track !== "captions") };
+    for (const v of voice) {
+      for (const cap of captionClipsFromText(v.text!, v.start, () => crypto.randomUUID()))
+        next = addClip(next, cap);
+    }
+    setProject(next);
+    toast.success("Captions rebuilt from your voice clips.");
+  }
+
+  /* ---------- drag move / trim ---------- */
+  const dragRef = useRef<{
+    id: string;
+    mode: "move" | "start" | "end";
+    x0: number;
+    base: TimelineProject;
+  } | null>(null);
+  function onClipPointerDown(
+    e: React.PointerEvent,
+    clip: TimelineClip,
+    mode: "move" | "start" | "end",
+  ) {
+    e.preventDefault();
+    e.stopPropagation();
+    setSelectedId(clip.id);
+    dragRef.current = { id: clip.id, mode, x0: e.clientX, base: project };
+    undoStack.current.push(project);
+    const move = (ev: PointerEvent) => {
+      const drag = dragRef.current;
+      if (!drag) return;
+      const delta = (ev.clientX - drag.x0) / zoom;
+      const baseClip = drag.base.clips.find((c) => c.id === drag.id);
+      if (!baseClip) return;
+      setProjectState(
+        drag.mode === "move"
+          ? moveClip(drag.base, drag.id, baseClip.start + delta)
+          : trimClip(drag.base, drag.id, drag.mode, delta),
+      );
+    };
+    const up = () => {
+      dragRef.current = null;
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  }
+
+  /* ---------- keyboard ---------- */
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement;
+      if (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)
+        return;
+      if (e.code === "Space") {
+        e.preventDefault();
+        setPlaying((p) => !p);
+      } else if ((e.key === "s" || e.key === "S") && selectedId) {
+        setProject(splitClip(project, selectedId, playhead, crypto.randomUUID()));
+      } else if ((e.key === "Delete" || e.key === "Backspace") && selectedId) {
+        setProject(removeClip(project, selectedId));
+        setSelectedId(null);
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        undo();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [project, selectedId, playhead, setProject, undo]);
+
+  /* ---------- export ---------- */
+  async function exportMp4() {
+    const plan = timelineExportPlan(project, exportOpts.settings.captions);
+    if (!plan.scenes.length || plan.duration <= 0) {
+      toast.error("Add at least one clip first.");
+      return;
+    }
+    setBusy("export");
+    try {
+      const blob = await exportVideo(plan.scenes, () => undefined, {
+        ...exportOpts.options,
+        extraAudio: plan.audio,
+      });
+      const ext = blob.type.includes("mp4") ? "mp4" : "webm";
+      const url = URL.createObjectURL(blob);
+      download(url, `${project.title.replace(/[^\w-]+/g, "-") || "timeline"}.${ext}`);
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      if (user) {
+        await saveVideo(blob, project.title).catch(() => undefined);
+        toast.success("Exported and saved to My Library.");
+      } else toast.success("Exported.");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Export failed.");
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function exportAudio(format: "mp3" | "wav") {
+    setBusy("audio");
+    try {
+      const blob = await exportTimelineAudio(project, format);
+      const url = URL.createObjectURL(blob);
+      download(url, `${project.title.replace(/[^\w-]+/g, "-") || "timeline"}.${format}`);
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      toast.success(`Audio exported (${format.toUpperCase()}).`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Audio export failed.");
+    } finally {
+      setBusy("");
+    }
+  }
+
+  function exportCaptions(format: "srt" | "vtt") {
+    const plan = timelineExportPlan(project, exportOpts.settings.captions);
+    if (!plan.cues.length) {
+      toast.error("No caption clips yet.");
+      return;
+    }
+    const body = format === "vtt" ? toVtt(plan.cues) : toSrt(plan.cues);
+    const url = URL.createObjectURL(new Blob([body], { type: "text/plain" }));
+    download(url, `${project.title.replace(/[^\w-]+/g, "-") || "timeline"}.${format}`);
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  }
+
+  const rulerTicks = useMemo(() => {
+    const step = zoom >= 40 ? 1 : zoom >= 18 ? 2 : 5;
+    const ticks: number[] = [];
+    for (let t = 0; t <= duration; t += step) ticks.push(t);
+    return ticks;
+  }, [duration, zoom]);
+
+  const aspect =
+    exportOpts.settings.format === "9:16"
+      ? "aspect-[9/16] max-h-[420px]"
+      : exportOpts.settings.format === "1:1"
+        ? "aspect-square max-h-[420px]"
+        : "aspect-video";
+
+  return (
+    <div className="space-y-4">
+      {/* Header */}
+      <div className="flex flex-wrap items-center gap-2">
+        <Input
+          aria-label="Project title"
+          className="w-56 font-semibold"
+          value={project.title}
+          maxLength={80}
+          onChange={(e) => setProjectState({ ...project, title: e.target.value })}
+        />
+        <Button size="sm" variant="outline" onClick={undo} title="Undo (Ctrl+Z)">
+          <Undo2 className="h-4 w-4" /> Undo
+        </Button>
+        {user && drafts.length > 0 && (
+          <select
+            aria-label="Open timeline project"
+            className="h-9 rounded-md border bg-background px-2 text-sm"
+            value={current?.id ?? ""}
+            onChange={(e) => void openDraft(e.target.value)}
+          >
+            <option value="">Open saved project…</option>
+            {drafts.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.title}
+              </option>
+            ))}
+          </select>
+        )}
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => {
+            setProjectState(emptyProject());
+            setCurrent(null);
+            setSelectedId(null);
+            setPlayhead(0);
+            undoStack.current = [];
+          }}
+        >
+          <Plus className="h-4 w-4" /> New
+        </Button>
+        <Button size="sm" onClick={() => void save()} disabled={busy === "save" || !ready}>
+          {busy === "save" ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <Save className="h-4 w-4" />
+          )}
+          {current ? "Save" : "Save project"}
+        </Button>
+        {current && (
+          <Button size="sm" variant="outline" onClick={() => void save(true)}>
+            Save a copy
+          </Button>
+        )}
+        <span role="status" className="text-xs text-muted-foreground">
+          {saveStatus ||
+            (current
+              ? "Autosaves as you edit"
+              : user
+                ? "Save to keep editing on other devices"
+                : "Sign in to save projects")}
+        </span>
+      </div>
+
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+        {/* Preview */}
+        <section aria-label="Preview" className="rounded-2xl border bg-card p-3">
+          <div className={`relative mx-auto w-full overflow-hidden rounded-xl bg-black ${aspect}`}>
+            {activeVisual?.kind === "video" && activeVisual.src ? (
+              <video
+                key={activeVisual.id}
+                ref={videoEl}
+                src={activeVisual.src}
+                muted
+                playsInline
+                className="h-full w-full object-contain"
+              />
+            ) : activeVisual?.src ? (
+              <img
+                src={activeVisual.src}
+                alt={activeVisual.name}
+                className="h-full w-full object-contain"
+              />
+            ) : (
+              <div className="flex h-full items-center justify-center text-sm text-white/60">
+                Add a video or image clip to see it here
+              </div>
+            )}
+            {activeCaption?.text && !activeCaption.muted && (
+              <p className="absolute inset-x-4 bottom-4 rounded-lg bg-black/70 px-3 py-1.5 text-center text-sm font-semibold text-white">
+                {activeCaption.text}
+              </p>
+            )}
+          </div>
+          <div className="mt-3 flex items-center gap-3">
+            <Button
+              size="icon"
+              aria-label={playing ? "Pause" : "Play"}
+              onClick={() => {
+                if (!playing && playhead >= projectDuration(project)) setPlayhead(0);
+                setPlaying((p) => !p);
+              }}
+            >
+              {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+            </Button>
+            <span className="font-mono text-xs">
+              {fmt(playhead)} / {fmt(projectDuration(project))}
+            </span>
+            <input
+              aria-label="Scrub playhead"
+              type="range"
+              min={0}
+              max={Math.max(projectDuration(project), 0.1)}
+              step={0.05}
+              value={playhead}
+              className="min-w-0 flex-1"
+              onChange={(e) => {
+                setPlaying(false);
+                setPlayhead(Number(e.target.value));
+              }}
+            />
+          </div>
+          <p className="mt-2 text-[11px] text-muted-foreground">
+            Preview approximates the export — brand cards and the chosen caption style are applied
+            when you export. Video clips play muted; add sound on the Voice/Music tracks.
+          </p>
+        </section>
+
+        {/* Inspector / export */}
+        <aside className="space-y-4">
+          <section aria-label="Selected clip" className="rounded-2xl border bg-card p-3">
+            <h2 className="font-display text-sm font-semibold">Clip</h2>
+            {selected ? (
+              <div className="mt-2 space-y-2 text-sm">
+                <p className="truncate font-medium">{selected.name}</p>
+                <p className="text-xs text-muted-foreground">
+                  {selected.track} · starts {fmt(selected.start)} · {selected.duration.toFixed(1)}s
+                </p>
+                {selected.kind === "caption" && (
+                  <textarea
+                    aria-label="Caption text"
+                    className="w-full rounded-md border bg-background p-2 text-sm"
+                    rows={2}
+                    value={selected.text ?? ""}
+                    onChange={(e) =>
+                      setProjectState(
+                        patchClip(project, selected.id, {
+                          text: e.target.value,
+                          name: e.target.value.slice(0, 40),
+                        }),
+                      )
+                    }
+                  />
+                )}
+                {(selected.track === "voice" || selected.track === "music") && (
+                  <>
+                    <label className="block text-xs">
+                      Volume {Math.round(selected.volume * 100)}%
+                      <input
+                        aria-label="Clip volume"
+                        type="range"
+                        min={0}
+                        max={1.5}
+                        step={0.05}
+                        value={selected.volume}
+                        className="w-full"
+                        onChange={(e) =>
+                          setProjectState(
+                            patchClip(project, selected.id, { volume: Number(e.target.value) }),
+                          )
+                        }
+                      />
+                    </label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <label className="text-xs">
+                        Fade in (s)
+                        <Input
+                          type="number"
+                          min={0}
+                          step={0.5}
+                          value={selected.fadeIn}
+                          onChange={(e) =>
+                            setProjectState(
+                              patchClip(project, selected.id, {
+                                fadeIn: Number(e.target.value) || 0,
+                              }),
+                            )
+                          }
+                        />
+                      </label>
+                      <label className="text-xs">
+                        Fade out (s)
+                        <Input
+                          type="number"
+                          min={0}
+                          step={0.5}
+                          value={selected.fadeOut}
+                          onChange={(e) =>
+                            setProjectState(
+                              patchClip(project, selected.id, {
+                                fadeOut: Number(e.target.value) || 0,
+                              }),
+                            )
+                          }
+                        />
+                      </label>
+                    </div>
+                  </>
+                )}
+                <div className="flex flex-wrap gap-1.5">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() =>
+                      setProject(splitClip(project, selected.id, playhead, crypto.randomUUID()))
+                    }
+                  >
+                    <Scissors className="h-3.5 w-3.5" /> Split at playhead
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() =>
+                      setProject(duplicateClip(project, selected.id, crypto.randomUUID()))
+                    }
+                  >
+                    <Copy className="h-3.5 w-3.5" /> Duplicate
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() =>
+                      setProjectState(patchClip(project, selected.id, { muted: !selected.muted }))
+                    }
+                  >
+                    {selected.muted ? (
+                      <Volume2 className="h-3.5 w-3.5" />
+                    ) : (
+                      <VolumeX className="h-3.5 w-3.5" />
+                    )}
+                    {selected.muted ? "Unmute" : "Mute"}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="destructive"
+                    onClick={() => {
+                      setProject(removeClip(project, selected.id));
+                      setSelectedId(null);
+                    }}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" /> Delete
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <p className="mt-2 text-xs text-muted-foreground">
+                Select a clip to trim, split, set volume/fades, or edit caption text. Drag clips to
+                move them, drag their edges to trim. Keys: Space play, S split, Delete, Ctrl+Z undo.
+              </p>
+            )}
+          </section>
+
+          <section aria-label="Export" className="rounded-2xl border bg-card p-3">
+            <h2 className="font-display text-sm font-semibold">Export — free, no credits</h2>
+            <div className="mt-2">{exportOpts.panel}</div>
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              <Button size="sm" onClick={() => void exportMp4()} disabled={busy === "export"}>
+                {busy === "export" ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Download className="h-4 w-4" />
+                )}
+                Export video
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => void exportAudio("mp3")}
+                disabled={busy === "audio"}
+              >
+                MP3
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => void exportAudio("wav")}
+                disabled={busy === "audio"}
+              >
+                WAV
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => exportCaptions("srt")}>
+                .srt
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => exportCaptions("vtt")}>
+                .vtt
+              </Button>
+            </div>
+            <p className="mt-2 text-[11px] text-muted-foreground">
+              Rendering happens in your browser — keep this tab open while it exports.
+            </p>
+          </section>
+        </aside>
+      </div>
+
+      {/* Toolbar */}
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => {
+            setShowLibrary((s) => !s);
+            if (!library && user)
+              listLibraryForTimeline()
+                .then(setLibrary)
+                .catch(() => toast.error("Couldn't load your library."));
+          }}
+        >
+          <Library className="h-4 w-4" /> Add from My Library
+        </Button>
+        <Button size="sm" variant="outline" onClick={addCaption}>
+          <Captions className="h-4 w-4" /> Add caption
+        </Button>
+        <Button size="sm" variant="outline" onClick={autoCaptions}>
+          Auto-captions from voice
+        </Button>
+        <label className="flex items-center gap-2 text-xs">
+          <input
+            type="checkbox"
+            checked={project.duckMusic}
+            onChange={(e) => setProjectState({ ...project, duckMusic: e.target.checked })}
+          />
+          Duck music under voice
+        </label>
+        <label className="ml-auto flex items-center gap-2 text-xs">
+          Zoom
+          <input
+            aria-label="Timeline zoom"
+            type="range"
+            min={8}
+            max={80}
+            value={zoom}
+            onChange={(e) => setZoom(Number(e.target.value))}
+          />
+        </label>
+      </div>
+
+      {showLibrary && (
+        <section
+          aria-label="My Library"
+          className="max-h-64 overflow-y-auto rounded-2xl border bg-card p-3"
+        >
+          {!user ? (
+            <p className="text-sm text-muted-foreground">Sign in to add clips from My Library.</p>
+          ) : !library ? (
+            <p className="flex items-center gap-2 text-sm">
+              <Loader2 className="h-4 w-4 animate-spin" /> Loading your library…
+            </p>
+          ) : library.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              Nothing saved yet — generate a voice clip or image first, then add it here.
+            </p>
+          ) : (
+            <ul className="grid gap-1.5 sm:grid-cols-2">
+              {library.map((item) => (
+                <li
+                  key={`${item.kind}-${item.id}`}
+                  className="flex items-center gap-2 rounded-lg border px-2 py-1.5 text-sm"
+                >
+                  <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px] font-bold uppercase">
+                    {item.kind}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate">{item.name}</span>
+                  <Button size="sm" variant="outline" onClick={() => void addFromLibrary(item)}>
+                    <Plus className="h-3.5 w-3.5" /> Add
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      {/* Tracks */}
+      <section aria-label="Timeline tracks" className="overflow-x-auto rounded-2xl border bg-card">
+        <div style={{ minWidth: 160 + duration * zoom }}>
+          <div className="relative ml-40 h-6 border-b text-[10px] text-muted-foreground">
+            {rulerTicks.map((t) => (
+              <span key={t} className="absolute top-1 border-l pl-1" style={{ left: t * zoom }}>
+                {fmt(t)}
+              </span>
+            ))}
+          </div>
+          {TIMELINE_TRACKS.map(({ kind, label, hint }) => {
+            const Icon = TRACK_ICONS[kind];
+            const settings = project.tracks[kind];
+            return (
+              <div key={kind} className="flex border-b last:border-b-0">
+                <div className="w-40 shrink-0 space-y-1 border-r p-2">
+                  <p className="flex items-center gap-1.5 text-xs font-semibold">
+                    <Icon className="h-3.5 w-3.5 text-primary" /> {label}
+                  </p>
+                  <p className="hidden text-[10px] text-muted-foreground sm:block">{hint}</p>
+                  <div className="flex flex-wrap gap-1">
+                    <Button
+                      size="sm"
+                      variant={settings.muted ? "default" : "outline"}
+                      className="h-6 px-1.5 text-[10px]"
+                      aria-label={`Mute ${label} track`}
+                      onClick={() =>
+                        setProjectState({
+                          ...project,
+                          tracks: {
+                            ...project.tracks,
+                            [kind]: { ...settings, muted: !settings.muted },
+                          },
+                        })
+                      }
+                    >
+                      Mute
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant={settings.solo ? "default" : "outline"}
+                      className="h-6 px-1.5 text-[10px]"
+                      aria-label={`Solo ${label} track`}
+                      onClick={() =>
+                        setProjectState({
+                          ...project,
+                          tracks: {
+                            ...project.tracks,
+                            [kind]: { ...settings, solo: !settings.solo },
+                          },
+                        })
+                      }
+                    >
+                      Solo
+                    </Button>
+                    {kind !== "captions" && (
+                      <label className="inline-flex h-6 cursor-pointer items-center gap-1 rounded-md border px-1.5 text-[10px] font-medium hover:bg-secondary">
+                        <Upload className="h-3 w-3" /> Upload
+                        <input
+                          type="file"
+                          className="sr-only"
+                          aria-label={`Upload to ${label} track`}
+                          accept={kind === "video" ? "image/*,video/*" : "audio/*"}
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) void addUpload(kind, file);
+                            e.target.value = "";
+                          }}
+                        />
+                      </label>
+                    )}
+                  </div>
+                </div>
+                <div
+                  className="relative h-16 flex-1 cursor-pointer bg-muted/20"
+                  role="presentation"
+                  onClick={(e) => {
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    setPlaying(false);
+                    setPlayhead(Math.max(0, (e.clientX - rect.left) / zoom));
+                  }}
+                >
+                  {trackClips(project, kind).map((clip) => (
+                    <div
+                      key={clip.id}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`${clip.name}, ${clip.duration.toFixed(1)} seconds`}
+                      className={`absolute top-2 flex h-12 touch-none select-none items-center overflow-hidden rounded-lg px-2 text-[11px] font-semibold text-white shadow ${TRACK_COLORS[kind]} ${clip.muted ? "opacity-40" : ""} ${selectedId === clip.id ? "ring-2 ring-foreground" : ""}`}
+                      style={{ left: clip.start * zoom, width: Math.max(18, clip.duration * zoom) }}
+                      onPointerDown={(e) => onClipPointerDown(e, clip, "move")}
+                      onClick={(e) => e.stopPropagation()}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") setSelectedId(clip.id);
+                      }}
+                    >
+                      <span
+                        className="absolute inset-y-0 left-0 w-2 cursor-ew-resize bg-black/25"
+                        onPointerDown={(e) => onClipPointerDown(e, clip, "start")}
+                      />
+                      <span className="min-w-0 flex-1 truncate px-1">
+                        {clip.kind === "caption" ? clip.text : clip.name}
+                      </span>
+                      <span
+                        className="absolute inset-y-0 right-0 w-2 cursor-ew-resize bg-black/25"
+                        onPointerDown={(e) => onClipPointerDown(e, clip, "end")}
+                      />
+                    </div>
+                  ))}
+                  <div
+                    className="pointer-events-none absolute inset-y-0 w-0.5 bg-red-500"
+                    style={{ left: playhead * zoom }}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+      <p className="text-[11px] text-muted-foreground">
+        Timeline editing and export are free — no credits. Generating new voices/images in the other
+        studios still uses credits as shown there.
+      </p>
+    </div>
+  );
+}

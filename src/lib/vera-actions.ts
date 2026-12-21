@@ -562,7 +562,7 @@ export function consumeApproval(
 
 export const veraSetupSchema = z.object({
   id: z.string().uuid(),
-  kind: z.enum(["voice", "dialogue"]),
+  kind: z.enum(["voice", "dialogue", "timeline"]),
   script: z.string().max(60000),
   voice: z.enum(VERA_STOCK_VOICES).default("Kore"),
   cast: z.record(z.string().max(40), z.enum(VERA_STOCK_VOICES)).default({}),

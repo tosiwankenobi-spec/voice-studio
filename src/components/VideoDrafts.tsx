@@ -16,9 +16,10 @@ export function VideoDrafts({ userId, content, working, onOpen, initialDraftId }
   const client = useQueryClient();
   const key = ["video-drafts",userId];
   const list = useQuery({ queryKey:key, queryFn:async()=>{
-    const {data,error}=await supabase.from("video_drafts").select("id,title,updated_at,revision").eq("user_id",userId).order("updated_at",{ascending:false});
+    const {data,error}=await supabase.from("video_drafts").select("id,title,updated_at,revision,look").eq("user_id",userId).order("updated_at",{ascending:false});
     if(error) throw error;
-    return data;
+    // Timeline Studio projects share this table with a marker — keep them out.
+    return data.filter((d)=>d.look!=="__timeline__");
   }});
   const [current,setCurrent]=useState<{id:string;revision:number;updated_at:string}|null>(null);
   const [title,setTitle]=useState("Untitled video");

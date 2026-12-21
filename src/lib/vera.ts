@@ -32,6 +32,7 @@ export const VERA_ROUTES = {
   "/dialogue": "Open Multi-voice",
   "/editor": "Open Recording Editor",
   "/video": "Open Video Studio",
+  "/timeline": "Open Timeline Studio",
   "/ad": "Open Product Ad",
   "/avatar": "Open Talking Avatar",
   "/images": "Open Image Studio",
@@ -163,6 +164,18 @@ export const VERA_PAGES: Record<VeraRoute, VeraPage> = {
       "How do video drafts and draft links work?",
       "Which export size and captions should I pick?",
       "How do I dub my video?",
+    ],
+  },
+  "/timeline": {
+    route: "/timeline",
+    label: "Timeline Studio",
+    greeting:
+      "You're in Timeline Studio. Ask me about tracks, trimming, ducking music under your voice, captions or exporting.",
+    suggestions: [
+      "How does the multitrack timeline work?",
+      "How do I add music under my voice?",
+      "How do I trim or split a clip?",
+      "How do I export from the timeline?",
     ],
   },
   "/ad": {
@@ -309,6 +322,8 @@ export const VERA_NUDGES: Record<VeraRoute, string> = {
   "/editor":
     "Tip: Clean up audio is free and undoable; captions export as .srt/.vtt when you're done.",
   "/video": "Tip: drafts autosave, and exporting is free — keep the tab open while scenes record.",
+  "/timeline":
+    "Tip: timeline editing and export are free — duck music under voice so narration stays clear.",
   "/ad": "Tip: reading your product page is free; the ad script is 2 credits.",
   "/avatar": "Tip: mouth sync comes from word timings, so a clear script makes a better presenter.",
   "/images": "Tip: still images work on the free trial; animated motion clips are Creator.",
@@ -1018,6 +1033,29 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/voice", "/voices"],
   },
   {
+    id: "timeline-studio",
+    title: "Timeline Studio (multitrack)",
+    keywords: [
+      "timeline",
+      "multitrack",
+      "multi-track",
+      "tracks",
+      "b-roll",
+      "broll",
+      "background music",
+      "music under",
+      "duck music",
+      "trim clip",
+      "split clip",
+      "layer video",
+      "descript style",
+      "edit like descript",
+    ],
+    answer:
+      "Timeline Studio (/timeline) is the multitrack editor: Video/B-roll, Voice, Music and Captions tracks. Add clips from My Library or upload files, drag to move, drag edges to trim, split at the playhead (S key), duplicate, mute/solo tracks, set per-clip volume and fades. Music can duck automatically under voice clips. Captions can be typed, added from a saved script, or auto-built from your voice clips' text. Projects save to your account and autosave. Export is free: MP4/WebM video (16:9, 9:16, 1:1) with burned captions, brand kit and AI label, plus MP3/WAV audio and .srt/.vtt caption files — rendering happens in your browser, so keep the tab open. Video clips on the timeline play muted; put sound on the Voice/Music tracks. Timeline editing itself costs no credits.",
+    actions: ["/timeline", "/library"],
+  },
+  {
     id: "vera-help",
     title: "About Vera",
     keywords: ["vera", "who are you", "help agent", "assistant", "chatbot", "ask vera"],
@@ -1046,9 +1084,10 @@ export const VERA_PLANS: VeraPlan[] = [
       "Clean up audio: shorten pauses, remove fillers, reduce noise, set loudness. Free and undoable.",
       "Edit like text: cut mistakes on the transcript; patch any wrong word by re-speaking it in your saved or a stock voice.",
       "Optional: Social clips → Suggest moments → export captioned clips to promote the episode.",
+      "Optional final assembly in Timeline Studio: layer intro music (ducked under voice), clips and captions on tracks.",
       "Export/save the finished episode to My Library; download MP3/WAV and .srt/.vtt captions where offered.",
     ],
-    actions: ["/editor", "/library"],
+    actions: ["/editor", "/timeline", "/library"],
   },
   {
     id: "audiobook",
@@ -1085,8 +1124,9 @@ export const VERA_PLANS: VeraPlan[] = [
       "Make all scenes (images 4 credits each + narration at speech rate); draft autosaves as you go.",
       "Choose format (16:9 YouTube, 9:16 Shorts/Reels, 1:1 square), captions, brand, AI label.",
       "Export video — free — it downloads and saves to My Library; send a client review link if needed.",
+      "Optional: finish in Timeline Studio — add B-roll, music ducked under narration, and caption clips on tracks, then export.",
     ],
-    actions: ["/video", "/library"],
+    actions: ["/video", "/timeline", "/library"],
   },
   {
     id: "dub-video",

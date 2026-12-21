@@ -6,6 +6,7 @@
   <url><loc>https://vocalis.verolane.ca/dialogue</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://vocalis.verolane.ca/editor</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://vocalis.verolane.ca/video</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://vocalis.verolane.ca/timeline</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://vocalis.verolane.ca/avatar</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://vocalis.verolane.ca/ad</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://vocalis.verolane.ca/images</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
