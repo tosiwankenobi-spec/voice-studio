@@ -18,6 +18,7 @@ import {
   Repeat2,
   Wand2,
   LayoutTemplate,
+  FolderOpen,
   ScanFace,
   Users,
 } from "lucide-react";
@@ -47,6 +48,7 @@ const CREATE = [
   { to: "/images", label: "Image Studio", icon: Image },
 ] as const;
 const LIBRARY = [
+  { to: "/projects", label: "Projects", icon: FolderOpen },
   { to: "/library", label: "My Library", icon: Library },
   { to: "/voices", label: "My Voices", icon: Mic2 },
   { to: "/pronunciation", label: "Pronunciation", icon: Languages, search: { term: "" } },
@@ -290,7 +292,7 @@ export function SiteHeader() {
         aria-label="Mobile app navigation"
       >
         {[
-          { to: "/", label: "Projects", icon: Home },
+          { to: "/projects", label: "Projects", icon: FolderOpen },
           { to: "/voice", label: "Voice", icon: AudioLines },
           { to: "/dialogue", label: "Dialogue", icon: Users },
           { to: "/library", label: "Library", icon: Library },

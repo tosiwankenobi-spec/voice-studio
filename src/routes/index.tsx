@@ -175,9 +175,16 @@ const QUICK = [
   { label: "Dub into French", idea: "", to: "/dubbing" },
 ] as const;
 
-type Recent = { id: string; title: string; studio: string; date: string };
+type Recent = {
+  id: string;
+  title: string;
+  studio: string;
+  date: string;
+  to: "/timeline" | "/voice" | "/library";
+  search?: { draft: string } | { script: string };
+};
 async function loadRecent(): Promise<Recent[]> {
-  const [scripts, clips, media, ads] = await Promise.all([
+  const [scripts, clips, media, timelines, ads] = await Promise.all([
     supabase
       .from("scripts")
       .select("id,title,updated_at")
@@ -194,36 +201,56 @@ async function loadRecent(): Promise<Recent[]> {
       .order("created_at", { ascending: false })
       .limit(5),
     supabase
+      .from("video_drafts")
+      .select("id,title,updated_at")
+      .eq("look", "__timeline__")
+      .order("updated_at", { ascending: false })
+      .limit(5),
+    supabase
       .from("ad_projects")
       .select("id,product,updated_at")
       .order("updated_at", { ascending: false })
       .limit(5),
   ]);
-  for (const result of [scripts, clips, media, ads]) if (result.error) throw result.error;
+  for (const result of [scripts, clips, media, ads, timelines])
+    if (result.error) throw result.error;
   return [
+    ...(timelines.data ?? []).map((x) => ({
+      id: `t-${x.id}`,
+      title: x.title,
+      studio: "Timeline · Resume",
+      date: x.updated_at,
+      to: "/timeline" as const,
+      search: { draft: x.id },
+    })),
     ...(scripts.data ?? []).map((x) => ({
       id: `s-${x.id}`,
       title: x.title,
       studio: "Voice",
       date: x.updated_at,
+      to: "/voice" as const,
+      search: { script: x.id },
     })),
     ...(clips.data ?? []).map((x) => ({
       id: `c-${x.id}`,
       title: x.text.slice(0, 70) || "Voice clip",
       studio: x.voice,
       date: x.created_at,
+      to: "/library" as const,
     })),
     ...(media.data ?? []).map((x) => ({
       id: `m-${x.id}`,
       title: x.prompt || `Saved ${x.kind}`,
       studio: x.kind === "video" ? "Video" : "Image",
       date: x.created_at,
+      to: "/library" as const,
     })),
     ...(ads.data ?? []).map((x) => ({
       id: `a-${x.id}`,
       title: (x.product as { title?: string })?.title || "Product ad",
       studio: "Product Ad",
       date: x.updated_at,
+      to: "/library" as const,
     })),
   ]
     .sort((a, b) => b.date.localeCompare(a.date))
@@ -497,14 +524,14 @@ function HomePage() {
                   Pick up where you left off
                 </p>
                 <h2 className="mt-2 font-display text-2xl font-semibold tracking-[-0.035em]">
-                  Recent work
+                  Continue where you left off
                 </h2>
               </div>
               <Link
-                to="/library"
+                to="/projects"
                 className="flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
               >
-                Open library
+                Open Projects
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
@@ -512,7 +539,8 @@ function HomePage() {
               {user &&
                 filteredRecent.map((item) => (
                   <Link
-                    to="/library"
+                    to={item.to}
+                    search={item.search ?? {}}
                     key={item.id}
                     className="group flex items-center gap-4 border-b p-4 last:border-0 hover:bg-secondary/60"
                   >

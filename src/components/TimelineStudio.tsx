@@ -143,7 +143,7 @@ const TRACK_COLORS: Record<TrackKind, string> = {
   captions: "bg-amber-500/80",
 };
 
-export function TimelineStudio() {
+export function TimelineStudio({ initialDraftId }: { initialDraftId?: string | undefined } = {}) {
   const { user, ready } = useAuth();
   const [project, setProjectState] = useState<TimelineProject>(() => emptyProject());
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -295,6 +295,15 @@ export function TimelineStudio() {
       setBusy("");
     }
   }
+
+  /* ---------- Projects hub deep link: ?draft=<id> resumes that project ---------- */
+  const initialDraftDone = useRef(false);
+  useEffect(() => {
+    if (!user || !initialDraftId || initialDraftDone.current) return;
+    initialDraftDone.current = true;
+    void openDraft(initialDraftId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, initialDraftId]);
 
   /* ---------- Vera handoff: script becomes caption clips ---------- */
   const handoffDone = useRef(false);

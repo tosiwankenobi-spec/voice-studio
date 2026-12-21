@@ -4,8 +4,13 @@ import { TimelineStudio } from "@/components/TimelineStudio";
 import { AISignIn } from "@/components/AISignIn";
 import { useAuth } from "@/hooks/useAuth";
 import { publicSeoHead } from "@/lib/seo";
+import { validDraftId } from "@/lib/projects";
 
 export const Route = createFileRoute("/timeline")({
+  validateSearch: (s: Record<string, unknown>): { draft?: string } => {
+    const draft = validDraftId(s["draft"]);
+    return draft ? { draft } : {};
+  },
   head: () =>
     publicSeoHead({
       title: "Timeline Studio — Vocalis by Verolane",
@@ -18,6 +23,7 @@ export const Route = createFileRoute("/timeline")({
 
 function TimelinePage() {
   const { user, ready } = useAuth();
+  const search = Route.useSearch();
   return (
     <>
       <SiteHeader />
@@ -29,7 +35,7 @@ function TimelinePage() {
         </p>
         {ready && !user && <AISignIn />}
         <div className="mt-5">
-          <TimelineStudio />
+          <TimelineStudio initialDraftId={search.draft} />
         </div>
       </main>
     </>

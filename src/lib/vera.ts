@@ -41,6 +41,7 @@ export const VERA_ROUTES = {
   "/ad": "Open Product Ad",
   "/avatar": "Open Talking Avatar",
   "/images": "Open Image Studio",
+  "/projects": "Open Projects",
   "/library": "Open My Library",
   "/voices": "Open My Voices",
   "/pronunciation": "Open Pronunciation dictionary",
@@ -280,6 +281,17 @@ export const VERA_PAGES: Record<VeraRoute, VeraPage> = {
       "Where do my saved images go?",
     ],
   },
+  "/projects": {
+    route: "/projects",
+    label: "Projects",
+    greeting:
+      "You're in Projects — everything you've made in one place. Ask me about finding, resuming or tidying your work.",
+    suggestions: [
+      "Where do I find everything I've made?",
+      "How do I resume a timeline project?",
+      "How many credits do I have left?",
+    ],
+  },
   "/library": {
     route: "/library",
     label: "My Library",
@@ -403,6 +415,8 @@ export const VERA_NUDGES: Record<VeraRoute, string> = {
   "/ad": "Tip: reading your product page is free; the ad script is 2 credits.",
   "/avatar": "Tip: mouth sync comes from word timings, so a clear script makes a better presenter.",
   "/images": "Tip: still images work on the free trial; animated motion clips are Creator.",
+  "/projects":
+    "Tip: search across titles and text — try a language or a client name to find a clip fast.",
   "/library":
     "Tip: scripts and clips here are private to your account; share files, not private links.",
   "/voices": "Tip: copying your voice needs the spoken consent sentence and the Creator plan.",
@@ -1256,6 +1270,23 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/voice-changer", "/library", "/timeline"],
   },
   {
+    id: "projects-hub",
+    title: "Projects hub (everything in one place)",
+    keywords: [
+      "projects",
+      "my projects",
+      "find my",
+      "where is my",
+      "recent work",
+      "resume",
+      "everything in one place",
+      "dashboard",
+    ],
+    answer:
+      "Projects (/projects) gathers everything you've made in one place: timeline projects, scripts, voice clips and templates (built-in plus your own), with a recent-activity feed, search across titles and text, filters, and your credits remaining, clip/script/project counts and dictionary size at a glance — all from your real account data. Resume opens that exact timeline draft, Open in Voice loads that script, clips play and download in place, and templates start with their usual free setup. You can rename timelines and scripts inline, and delete scripts, clips or your own templates with a confirmation. Signed out, the hub explains itself and prompts sign-in — it never shows sample data. The homepage Continue strip deep-links the same way.",
+    actions: ["/projects", "/library", "/timeline"],
+  },
+  {
     id: "studio-sound",
     title: "Studio Sound (audio enhance)",
     keywords: [
@@ -1760,6 +1791,14 @@ export function instantAnswer(
     !/\b(make|create|narrate|record|produce)\b/.test(norm)
   ) {
     return topicInstant(topicById("batch-audiobook"));
+  }
+  // Projects hub cues: "where are my projects", "find my recent work".
+  if (
+    /\b(my projects|projects hub|recent (work|activity|projects)|where (is|are) my (projects|work|scripts|clips)|find my (project|script|clip))\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("projects-hub"));
   }
   // Studio Sound cues: "enhance my recording", "remove background noise", "normalize loudness".
   if (

@@ -21,6 +21,7 @@ import { Route as EditorRouteImport } from './routes/editor'
 import { Route as EnhanceRouteImport } from './routes/enhance'
 import { Route as ImagesRouteImport } from './routes/images'
 import { Route as PricingRouteImport } from './routes/pricing'
+import { Route as ProjectsRouteImport } from './routes/projects'
 import { Route as PronunciationRouteImport } from './routes/pronunciation'
 import { Route as ResponsibleUseRouteImport } from './routes/responsible-use'
 import { Route as TemplatesRouteImport } from './routes/templates'
@@ -95,6 +96,11 @@ const ImagesRoute = ImagesRouteImport.update({
 const PricingRoute = PricingRouteImport.update({
   id: '/pricing',
   path: '/pricing',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProjectsRoute = ProjectsRouteImport.update({
+  id: '/projects',
+  path: '/projects',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PronunciationRoute = PronunciationRouteImport.update({
@@ -191,6 +197,7 @@ export interface FileRoutesByFullPath {
   '/enhance': typeof EnhanceRoute
   '/images': typeof ImagesRoute
   '/pricing': typeof PricingRoute
+  '/projects': typeof ProjectsRoute
   '/pronunciation': typeof PronunciationRoute
   '/responsible-use': typeof ResponsibleUseRoute
   '/templates': typeof TemplatesRoute
@@ -220,6 +227,7 @@ export interface FileRoutesByTo {
   '/enhance': typeof EnhanceRoute
   '/images': typeof ImagesRoute
   '/pricing': typeof PricingRoute
+  '/projects': typeof ProjectsRoute
   '/pronunciation': typeof PronunciationRoute
   '/responsible-use': typeof ResponsibleUseRoute
   '/templates': typeof TemplatesRoute
@@ -251,6 +259,7 @@ export interface FileRoutesById {
   '/enhance': typeof EnhanceRoute
   '/images': typeof ImagesRoute
   '/pricing': typeof PricingRoute
+  '/projects': typeof ProjectsRoute
   '/pronunciation': typeof PronunciationRoute
   '/responsible-use': typeof ResponsibleUseRoute
   '/templates': typeof TemplatesRoute
@@ -282,6 +291,7 @@ export interface FileRouteTypes {
     | '/enhance'
     | '/images'
     | '/pricing'
+    | '/projects'
     | '/pronunciation'
     | '/responsible-use'
     | '/templates'
@@ -311,6 +321,7 @@ export interface FileRouteTypes {
     | '/enhance'
     | '/images'
     | '/pricing'
+    | '/projects'
     | '/pronunciation'
     | '/responsible-use'
     | '/templates'
@@ -341,6 +352,7 @@ export interface FileRouteTypes {
     | '/enhance'
     | '/images'
     | '/pricing'
+    | '/projects'
     | '/pronunciation'
     | '/responsible-use'
     | '/templates'
@@ -372,6 +384,7 @@ export interface RootRouteChildren {
   EnhanceRoute: typeof EnhanceRoute
   ImagesRoute: typeof ImagesRoute
   PricingRoute: typeof PricingRoute
+  ProjectsRoute: typeof ProjectsRoute
   PronunciationRoute: typeof PronunciationRoute
   ResponsibleUseRoute: typeof ResponsibleUseRoute
   TemplatesRoute: typeof TemplatesRoute
@@ -469,6 +482,13 @@ declare module '@tanstack/react-router' {
       path: '/pricing'
       fullPath: '/pricing'
       preLoaderRoute: typeof PricingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/projects': {
+      id: '/projects'
+      path: '/projects'
+      fullPath: '/projects'
+      preLoaderRoute: typeof ProjectsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/pronunciation': {
@@ -618,6 +638,7 @@ const rootRouteChildren: RootRouteChildren = {
   EnhanceRoute: EnhanceRoute,
   ImagesRoute: ImagesRoute,
   PricingRoute: PricingRoute,
+  ProjectsRoute: ProjectsRoute,
   PronunciationRoute: PronunciationRoute,
   ResponsibleUseRoute: ResponsibleUseRoute,
   TemplatesRoute: TemplatesRoute,
