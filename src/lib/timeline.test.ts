@@ -388,6 +388,17 @@ describe("keyboard shortcuts and error messages", () => {
     );
     expect(errorMessage({}, "fallback")).toBe("fallback");
     expect(errorMessage(null, "fallback")).toBe("fallback");
+    // Messageless PostgREST-style objects must still surface diagnostics,
+    // never collapse to the bare fallback (live "Couldn't save." bug).
+    expect(
+      errorMessage(
+        { code: "23514", details: "Failing row contains scenes", hint: "check scenes" },
+        "Couldn't save.",
+      ),
+    ).toBe("Failing row contains scenes — check scenes (23514)");
+    expect(errorMessage({ code: "42501" }, "Couldn't save.")).toBe("Couldn't save. (42501)");
+    expect(errorMessage("plain string failure", "fallback")).toBe("plain string failure");
+    expect(errorMessage({ status: 403 }, "Couldn't save.")).toBe("Couldn't save. (403)");
   });
 
   it("image-only timeline with a transition plans full-length scenes, no audio", () => {

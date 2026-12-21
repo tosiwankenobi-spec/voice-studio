@@ -1,7 +1,44 @@
 // @vitest-environment node
-import { describe, expect, it, vi } from "vitest";
-vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
-import { parseTimelineDraftScenes, timelineDraftScenes } from "./timeline-media";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const db = vi.hoisted(() => ({
+  writes: [] as Record<string, unknown>[],
+  writeResults: [] as { data: unknown; error: unknown }[],
+  listRows: [] as { id: string; title: string; updated_at: string; revision: number }[],
+}));
+vi.mock("@/integrations/supabase/client", () => ({
+  supabase: {
+    from: () => {
+      const builder: {
+        insert: (values: Record<string, unknown>) => unknown;
+        update: (values: Record<string, unknown>) => unknown;
+        select: () => unknown;
+        eq: () => unknown;
+        order: () => Promise<unknown>;
+        maybeSingle: () => Promise<unknown>;
+        then: (resolve: (v: unknown) => void) => void;
+      } = {} as never;
+      const chain = () => builder;
+      builder.insert = (values: Record<string, unknown>) => {
+        db.writes.push(values);
+        return builder;
+      };
+      builder.update = (values: Record<string, unknown>) => {
+        db.writes.push(values);
+        return builder;
+      };
+      builder.select = chain;
+      builder.eq = chain;
+      builder.order = () => Promise.resolve({ data: db.listRows, error: null });
+      builder.maybeSingle = () =>
+        Promise.resolve(db.writeResults.shift() ?? { data: null, error: null });
+      builder.then = (resolve: (v: unknown) => void) =>
+        resolve(db.writeResults.shift() ?? { data: null, error: null });
+      return builder;
+    },
+  },
+}));
+import { parseTimelineDraftScenes, saveTimelineDraft, timelineDraftScenes } from "./timeline-media";
 import { emptyProject, type TimelineClip } from "./timeline";
 
 const imageClip: TimelineClip = {
@@ -49,5 +86,58 @@ describe("timeline draft storage shape", () => {
     expect(parseTimelineDraftScenes([])).toBeNull();
     expect(parseTimelineDraftScenes(null)).toBeNull();
     expect(parseTimelineDraftScenes("nope")).toBeNull();
+  });
+});
+
+describe("saveTimelineDraft", () => {
+  beforeEach(() => {
+    db.writes = [];
+    db.writeResults = [];
+    db.listRows = [];
+  });
+
+  it("sends explicit user_id and array scenes, returns the row", async () => {
+    db.writeResults = [
+      { data: { id: "d1", revision: 1, updated_at: new Date().toISOString() }, error: null },
+    ];
+    const row = await saveTimelineDraft(emptyProject("Mine"), null, "user-1");
+    expect(row.id).toBe("d1");
+    expect(db.writes[0]).toMatchObject({ user_id: "user-1", look: "__timeline__", revision: 1 });
+    expect(Array.isArray(db.writes[0]!["scenes"])).toBe(true);
+  });
+
+  it("adopts a landed row when the write response errors, without duplicating", async () => {
+    db.writeResults = [{ data: null, error: { code: "XX000" } }];
+    db.listRows = [{ id: "d2", title: "Mine", updated_at: new Date().toISOString(), revision: 1 }];
+    const row = await saveTimelineDraft(emptyProject("Mine"), null, "user-1");
+    expect(row.id).toBe("d2");
+    expect(db.writes).toHaveLength(1);
+  });
+
+  it("retries without return=representation, then confirms by listing", async () => {
+    db.writeResults = [
+      { data: null, error: { code: "PGRST000" } },
+      { data: null, error: null },
+    ];
+    // First list (recovery) sees nothing; second list (confirm) sees the row.
+    let lists = 0;
+    const rows = [{ id: "d3", title: "Mine", updated_at: new Date().toISOString(), revision: 1 }];
+    Object.defineProperty(db, "listRows", {
+      get: () => (++lists > 1 ? rows : []),
+      configurable: true,
+    });
+    const row = await saveTimelineDraft(emptyProject("Mine"), null, "user-1");
+    expect(row.id).toBe("d3");
+    expect(db.writes).toHaveLength(2);
+    Object.defineProperty(db, "listRows", { value: [], writable: true, configurable: true });
+  });
+
+  it("throws the original error when nothing lands", async () => {
+    const failure = { code: "42501", message: "row-level security" };
+    db.writeResults = [
+      { data: null, error: failure },
+      { data: null, error: failure },
+    ];
+    await expect(saveTimelineDraft(emptyProject("Mine"), null, "user-1")).rejects.toBe(failure);
   });
 });

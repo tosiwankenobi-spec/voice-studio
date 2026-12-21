@@ -40,11 +40,45 @@ export function isShortcutBlockedTarget(
   );
 }
 
-/** Human message from Error or Supabase/PostgREST plain-object errors. */
+/**
+ * Human message from Error or Supabase/PostgREST plain-object errors.
+ * A live save failure once surfaced only the generic fallback because the
+ * thrown object carried no usable `message`; extract every diagnostic
+ * field (code/details/hint/name) and string errors so the real cause is
+ * always visible in the toast instead of "Couldn't save."
+ */
 export function errorMessage(error: unknown, fallback: string): string {
+  if (typeof error === "string" && error.trim()) return error;
   if (error instanceof Error && error.message) return error.message;
-  const message = (error as { message?: unknown } | null)?.message;
-  return typeof message === "string" && message ? message : fallback;
+  const e = error as {
+    message?: unknown;
+    code?: unknown;
+    details?: unknown;
+    hint?: unknown;
+    name?: unknown;
+    status?: unknown;
+  } | null;
+  const parts = [e?.message, e?.details, e?.hint]
+    .filter((v): v is string => typeof v === "string" && !!v.trim())
+    .map((v) => v.trim());
+  const code =
+    typeof e?.code === "string" && e.code
+      ? e.code
+      : typeof e?.status === "number"
+        ? String(e.status)
+        : "";
+  if (parts.length) return code ? `${parts.join(" — ")} (${code})` : parts.join(" — ");
+  if (code) return `${fallback} (${code})`;
+  if (typeof e?.name === "string" && e.name && e.name !== "Error") return `${fallback} (${e.name})`;
+  if (error && typeof error === "object") {
+    try {
+      const json = JSON.stringify(error);
+      if (json && json !== "{}") return `${fallback} ${json.slice(0, 240)}`;
+    } catch {
+      /* circular — fall through */
+    }
+  }
+  return fallback;
 }
 
 export type TrackKind = "video" | "voice" | "music" | "effects" | "captions";

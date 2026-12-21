@@ -156,9 +156,14 @@ function durableProject(project: TimelineProject): TimelineProject {
 export async function saveTimelineDraft(
   project: TimelineProject,
   current: { id: string; revision: number } | null,
+  userId?: string,
 ): Promise<TimelineDraftRow> {
+  const title = project.title.trim().slice(0, 80) || "Untitled timeline";
   const values = {
-    title: project.title.trim().slice(0, 80) || "Untitled timeline",
+    // Explicit owner: relying on the auth.uid() column default alone made
+    // live saves fail opaquely while other tables saved fine.
+    ...(userId ? { user_id: userId } : {}),
+    title,
     script: "",
     look: TIMELINE_MARKER,
     voice: "",
@@ -166,20 +171,51 @@ export async function saveTimelineDraft(
     settings: {} as NonNullable<Json>,
     revision: (current?.revision ?? 0) + 1,
   };
-  const query = current
-    ? supabase
-        .from("video_drafts")
-        .update(values)
-        .eq("id", current.id)
-        .eq("revision", current.revision)
-    : supabase.from("video_drafts").insert(values);
-  const { data, error } = await query.select("id,revision,updated_at").maybeSingle();
-  if (error) throw error;
-  if (!data)
+  const write = (returnRow: boolean) => {
+    const query = current
+      ? supabase
+          .from("video_drafts")
+          .update(values)
+          .eq("id", current.id)
+          .eq("revision", current.revision)
+      : supabase.from("video_drafts").insert(values);
+    return returnRow ? query.select("id,revision,updated_at").maybeSingle() : query;
+  };
+  // A write whose response is lost may still have landed; adopt the fresh
+  // row instead of duplicating or reporting failure.
+  const recover = async (): Promise<TimelineDraftRow | null> => {
+    if (!userId) return null;
+    try {
+      const rows = await listTimelineDrafts(userId);
+      const fresh = rows.find(
+        (r) =>
+          r.title === title &&
+          Date.now() - new Date(r.updated_at).getTime() < 180_000 &&
+          (!current || r.id === current.id),
+      );
+      return fresh
+        ? { id: fresh.id, revision: fresh.revision, updated_at: fresh.updated_at }
+        : null;
+    } catch {
+      return null;
+    }
+  };
+  const { data, error } = await write(true);
+  if (!error && data) return data;
+  if (!error && !data)
     throw new Error(
       "This timeline changed on another device. Open the latest version or save a copy.",
     );
-  return data;
+  const landed = await recover();
+  if (landed) return landed;
+  // Retry once without return=representation (the read-back is the part
+  // that can fail independently), then confirm by listing.
+  const retry = await write(false);
+  if (!retry.error) {
+    const confirmed = await recover();
+    if (confirmed) return confirmed;
+  }
+  throw error;
 }
 
 export async function openTimelineDraft(

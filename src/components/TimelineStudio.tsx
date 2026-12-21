@@ -179,11 +179,16 @@ export function TimelineStudio() {
       }
       setBusy("save");
       try {
-        const row = await saveTimelineDraft(project, copy ? null : current);
+        const row = await saveTimelineDraft(project, copy ? null : current, user.id);
         setCurrent(row);
         setSaveStatus(`Saved ${new Date(row.updated_at).toLocaleTimeString()}`);
-        setDrafts(await listTimelineDrafts(user.id));
+        // Refreshing the drafts list must never flip a successful save to
+        // "Not saved".
+        listTimelineDrafts(user.id)
+          .then(setDrafts)
+          .catch(() => undefined);
       } catch (e) {
+        console.error("Timeline save failed", e);
         setSaveStatus("Not saved — retry");
         toast.error(errorMessage(e, "Couldn't save."));
       } finally {

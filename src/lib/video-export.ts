@@ -676,6 +676,8 @@ export async function exportVideo(
       let frame = 0;
       let watchdog: ReturnType<typeof setInterval> | undefined;
       let finished = false;
+      let rafPending = false;
+      let lastTickAt = 0;
       const finish = (error?: unknown) => {
         if (finished) return;
         finished = true;
@@ -688,6 +690,7 @@ export async function exportVideo(
       const abort = () => finish(new DOMException("Export cancelled.", "AbortError"));
       const tick = () => {
         if (finished) return;
+        lastTickAt = performance.now();
         try {
           if (opts.signal?.aborted) return abort();
           if (recorderError) return finish(recorderError);
@@ -704,13 +707,24 @@ export async function exportVideo(
           draw(Math.min(time, duration));
           videoTrack?.requestFrame?.();
           if (time >= duration) finish();
-          else frame = requestAnimationFrame(tick);
+          else if (!rafPending) {
+            rafPending = true;
+            frame = requestAnimationFrame(() => {
+              rafPending = false;
+              tick();
+            });
+          }
         } catch (error) {
           finish(error);
         }
       };
       opts.signal?.addEventListener("abort", abort, { once: true });
-      watchdog = setInterval(tick, 200);
+      // Watchdog only draws when rAF has stalled (background tab); calling
+      // tick unconditionally multiplied rAF chains and saturated the CPU,
+      // collapsing the recorded timestamps.
+      watchdog = setInterval(() => {
+        if (performance.now() - lastTickAt > 250) tick();
+      }, 200);
       tick();
     });
     rec.stop();
