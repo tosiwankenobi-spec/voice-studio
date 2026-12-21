@@ -17,6 +17,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { RecordStudio } from "@/components/RecordStudio";
+import { ClipTrim } from "@/components/ClipTrim";
 import { SilenceTrim } from "@/components/SilenceTrim";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -643,6 +644,7 @@ export function StudioSound() {
         </section>
       </div>
       <SilenceTrim source={source} />
+      <ClipTrim source={source} />
     </div>
   );
 }

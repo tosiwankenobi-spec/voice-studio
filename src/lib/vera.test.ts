@@ -177,6 +177,16 @@ describe("Vera instant answers", () => {
     );
   });
 
+  it("routes clip-cutting and fade questions to the clip trimmer", () => {
+    expect(instantAnswer("How do I trim my clip?", "/")?.topicId).toBe("clip-trim");
+    expect(instantAnswer("Cut off the start of my recording", "/enhance")?.topicId).toBe(
+      "clip-trim",
+    );
+    expect(instantAnswer("Add a fade out to my audio", "/")?.topicId).toBe("clip-trim");
+    // Pause-tightening still goes to the silence trimmer.
+    expect(instantAnswer("How do I trim the long pauses?", "/")?.topicId).toBe("silence-trim");
+  });
+
   it("search ranks the right topic first", () => {
     expect(searchKnowledge("pronunciation dictionary say it as", "/")[0]?.topic.id).toBe(
       "pronunciations",

@@ -1506,6 +1506,25 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
+    id: "clip-trim",
+    title: "Clip trimmer (cut start/end, fades)",
+    keywords: [
+      "clip trimmer",
+      "trim clip",
+      "trim recording",
+      "cut start",
+      "cut end",
+      "cut off beginning",
+      "fade in",
+      "fade out",
+      "shorten clip",
+      "crop audio",
+    ],
+    answer:
+      "The Clip trimmer on the Studio Sound page (/enhance) cuts a recording down to the part you want, free and entirely in your browser — nothing leaves your device until you tap Save, and the original is never overwritten. Load a recording the same way as Studio Sound (upload, record, or My Library clip), drag the waveform handles or type start/end times (seconds or m:ss, with ±0.1s/±1s nudge buttons), and add equal-power fade in/out up to 5 seconds each. It shows the original length, the kept selection and how much comes off the head and tail; Play selection (with optional loop) checks the cut, and Preview trimmed + faded plays the exact rendered result. Then save to My Library labelled Trimmed with the kept range, download WAV/MP3, or send it to Timeline. Signed out you can trim and download; saving needs sign-in. For long pauses inside a recording, the Silence trimmer on the same page is the right tool instead.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
     id: "vera-help",
     title: "About Vera",
     keywords: ["vera", "who are you", "help agent", "assistant", "chatbot", "ask vera"],
@@ -2001,6 +2020,15 @@ export function instantAnswer(
     )
   ) {
     return topicInstant(topicById("projects-hub"));
+  }
+  // Clip-trim cues: "trim my clip", "cut off the start", "fade out".
+  // Before silence-trim/transitions so fades on a recording land here.
+  if (
+    /\b(clip trimmer|trim (the|my|a|this) (clip|recording|audio)|cut (off )?(the )?(start|end|beginning)|crop (the |my )?(audio|clip|recording)|fade (in|out)( (my|the|a|this))?( (clip|recording|audio))?|add a fade)\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("clip-trim"));
   }
   // Silence-trim cues: "trim the long pauses", "remove dead air".
   if (
