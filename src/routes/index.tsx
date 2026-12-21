@@ -18,6 +18,8 @@ import {
   Sparkles,
   Users,
   Layers,
+  LayoutTemplate,
+  Repeat2,
   BookOpen as BookOpenIcon,
 } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -43,7 +45,17 @@ export const Route = createFileRoute("/")({
 });
 
 const STUDIOS: ReadonlyArray<{
-  to: "/voice" | "/editor" | "/ad" | "/dialogue" | "/video" | "/avatar" | "/timeline" | "/batch";
+  to:
+    | "/voice"
+    | "/editor"
+    | "/ad"
+    | "/dialogue"
+    | "/video"
+    | "/avatar"
+    | "/timeline"
+    | "/batch"
+    | "/voice-changer"
+    | "/templates";
   title: string;
   description: string;
   icon: typeof AudioLines;
@@ -102,7 +114,7 @@ const STUDIOS: ReadonlyArray<{
     to: "/timeline",
     title: "Timeline",
     description:
-      "Five tracks — video, voice, music, effects, captions — with transitions and free export.",
+      "Multicam angles, transitions, karaoke captions, music beds — five-plus tracks, free export.",
     icon: Layers,
     art: "video",
     eyebrow: "Edit + finish",
@@ -115,6 +127,24 @@ const STUDIOS: ReadonlyArray<{
     icon: BookOpenIcon,
     art: "voice",
     eyebrow: "Audiobooks + queues",
+  },
+  {
+    to: "/voice-changer",
+    title: "Voice Changer",
+    description:
+      "Record or upload a performance, re-voice it with a premium or copied voice, A/B the result.",
+    icon: Repeat2,
+    art: "voice",
+    eyebrow: "Speech to speech",
+  },
+  {
+    to: "/templates",
+    title: "Templates",
+    description:
+      "One-click setups — podcast, audiobook, product ad, narrated Short, dialogue, multicam tutorial.",
+    icon: LayoutTemplate,
+    art: "video",
+    eyebrow: "Start finished",
   },
 ];
 const QUICK = [

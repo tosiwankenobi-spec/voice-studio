@@ -41,6 +41,7 @@ import { listVoices } from "@/lib/voices";
 import { STOCK_VOICE_PROFILES } from "@/lib/voice-design";
 import { errorMessage } from "@/lib/timeline";
 import { readVeraSetup, veraSetupKey } from "@/lib/vera-actions";
+import { readTemplateSetup, templateSetupKey } from "@/lib/templates";
 import {
   MAX_BATCH_ITEMS,
   batchFileNames,
@@ -143,6 +144,29 @@ export function BatchStudio() {
       if (raw) {
         const parsed = JSON.parse(raw) as BatchItem[];
         if (Array.isArray(parsed)) update(restoreQueue(parsed).slice(0, MAX_BATCH_ITEMS));
+      }
+      // Template handoff: audiobook template lands pre-split into chapters.
+      if (user) {
+        const setup = readTemplateSetup(sessionStorage.getItem(templateSetupKey(user.id)), "batch");
+        if (setup?.batchText) {
+          sessionStorage.removeItem(templateSetupKey(user.id));
+          const pieces = splitBatchText(setup.batchText, "auto");
+          if (pieces.length) {
+            update(
+              pieces.map((p) => ({
+                id: crypto.randomUUID(),
+                title: p.title,
+                text: p.text,
+                voice: { kind: "stock", voice: "Kore", name: "Kore" },
+                included: true,
+                status: "queued" as const,
+              })),
+            );
+            toast.success(
+              `${setup.name} template is split into chapters — replace the sample text, check the estimate, then approve.`,
+            );
+          }
+        }
       }
       // Vera handoff: an approved audiobook plan lands here as chapters.
       if (user) {

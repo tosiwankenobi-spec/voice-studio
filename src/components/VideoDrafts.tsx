@@ -19,7 +19,7 @@ export function VideoDrafts({ userId, content, working, onOpen, initialDraftId }
     const {data,error}=await supabase.from("video_drafts").select("id,title,updated_at,revision,look").eq("user_id",userId).order("updated_at",{ascending:false});
     if(error) throw error;
     // Timeline Studio projects share this table with a marker — keep them out.
-    return data.filter((d)=>d.look!=="__timeline__");
+    return data.filter((d)=>d.look!=="__timeline__"&&d.look!=="__template__");
   }});
   const [current,setCurrent]=useState<{id:string;revision:number;updated_at:string}|null>(null);
   const [title,setTitle]=useState("Untitled video");

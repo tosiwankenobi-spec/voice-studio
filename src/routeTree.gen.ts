@@ -20,6 +20,7 @@ import { Route as EditorRouteImport } from './routes/editor'
 import { Route as ImagesRouteImport } from './routes/images'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as ResponsibleUseRouteImport } from './routes/responsible-use'
+import { Route as TemplatesRouteImport } from './routes/templates'
 import { Route as TimelineRouteImport } from './routes/timeline'
 import { Route as VideoRouteImport } from './routes/video'
 import { Route as VoiceRouteImport } from './routes/voice'
@@ -86,6 +87,11 @@ const PricingRoute = PricingRouteImport.update({
 const ResponsibleUseRoute = ResponsibleUseRouteImport.update({
   id: '/responsible-use',
   path: '/responsible-use',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TemplatesRoute = TemplatesRouteImport.update({
+  id: '/templates',
+  path: '/templates',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TimelineRoute = TimelineRouteImport.update({
@@ -166,6 +172,7 @@ export interface FileRoutesByFullPath {
   '/images': typeof ImagesRoute
   '/pricing': typeof PricingRoute
   '/responsible-use': typeof ResponsibleUseRoute
+  '/templates': typeof TemplatesRoute
   '/timeline': typeof TimelineRoute
   '/video': typeof VideoRoute
   '/voice': typeof VoiceRoute
@@ -191,6 +198,7 @@ export interface FileRoutesByTo {
   '/images': typeof ImagesRoute
   '/pricing': typeof PricingRoute
   '/responsible-use': typeof ResponsibleUseRoute
+  '/templates': typeof TemplatesRoute
   '/timeline': typeof TimelineRoute
   '/video': typeof VideoRoute
   '/voice': typeof VoiceRoute
@@ -218,6 +226,7 @@ export interface FileRoutesById {
   '/images': typeof ImagesRoute
   '/pricing': typeof PricingRoute
   '/responsible-use': typeof ResponsibleUseRoute
+  '/templates': typeof TemplatesRoute
   '/timeline': typeof TimelineRoute
   '/video': typeof VideoRoute
   '/voice': typeof VoiceRoute
@@ -245,6 +254,7 @@ export interface FileRouteTypes {
     | '/images'
     | '/pricing'
     | '/responsible-use'
+    | '/templates'
     | '/timeline'
     | '/video'
     | '/voice'
@@ -270,6 +280,7 @@ export interface FileRouteTypes {
     | '/images'
     | '/pricing'
     | '/responsible-use'
+    | '/templates'
     | '/timeline'
     | '/video'
     | '/voice'
@@ -296,6 +307,7 @@ export interface FileRouteTypes {
     | '/images'
     | '/pricing'
     | '/responsible-use'
+    | '/templates'
     | '/timeline'
     | '/video'
     | '/voice'
@@ -323,6 +335,7 @@ export interface RootRouteChildren {
   ImagesRoute: typeof ImagesRoute
   PricingRoute: typeof PricingRoute
   ResponsibleUseRoute: typeof ResponsibleUseRoute
+  TemplatesRoute: typeof TemplatesRoute
   TimelineRoute: typeof TimelineRoute
   VideoRoute: typeof VideoRoute
   VoiceRoute: typeof VoiceRoute
@@ -410,6 +423,13 @@ declare module '@tanstack/react-router' {
       path: '/responsible-use'
       fullPath: '/responsible-use'
       preLoaderRoute: typeof ResponsibleUseRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/templates': {
+      id: '/templates'
+      path: '/templates'
+      fullPath: '/templates'
+      preLoaderRoute: typeof TemplatesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/timeline': {
@@ -537,6 +557,7 @@ const rootRouteChildren: RootRouteChildren = {
   ImagesRoute: ImagesRoute,
   PricingRoute: PricingRoute,
   ResponsibleUseRoute: ResponsibleUseRoute,
+  TemplatesRoute: TemplatesRoute,
   TimelineRoute: TimelineRoute,
   VideoRoute: VideoRoute,
   VoiceRoute: VoiceRoute,

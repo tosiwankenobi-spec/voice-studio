@@ -16,6 +16,7 @@ import {
   Palette,
   PencilLine,
   Repeat2,
+  LayoutTemplate,
   ScanFace,
   Users,
 } from "lucide-react";
@@ -37,6 +38,7 @@ const CREATE = [
   { to: "/timeline", label: "Timeline", icon: Layers },
   { to: "/batch", label: "Batch", icon: BookOpen },
   { to: "/voice-changer", label: "Voice changer", icon: Repeat2 },
+  { to: "/templates", label: "Templates", icon: LayoutTemplate },
   { to: "/ad", label: "Product Ad", icon: Megaphone },
   { to: "/avatar", label: "Talking Avatar", icon: ScanFace },
   { to: "/images", label: "Image Studio", icon: Image },

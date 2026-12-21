@@ -54,6 +54,9 @@ import {
 import { exportVideo } from "@/lib/video-export";
 import { readVeraSetup, veraSetupKey } from "@/lib/vera-actions";
 import { batchTimelineKey, readBatchTimelineHandoff } from "@/lib/batch";
+import { capturePersonalTemplate, readTemplateSetup, templateSetupKey } from "@/lib/templates";
+import { savePersonalTemplate } from "@/lib/template-store";
+import { renderSoundWav, soundById } from "@/lib/sounds";
 import { supabase } from "@/integrations/supabase/client";
 import {
   ANGLE_TRACKS,
@@ -336,6 +339,82 @@ export function TimelineStudio() {
       );
     })();
   }, [user]);
+
+  /* ---------- Template handoff: one-click studio setup ---------- */
+  const templateHandoffDone = useRef(false);
+  useEffect(() => {
+    if (!user || templateHandoffDone.current) return;
+    templateHandoffDone.current = true;
+    const setup = readTemplateSetup(sessionStorage.getItem(templateSetupKey(user.id)), "timeline");
+    if (!setup?.project) return;
+    sessionStorage.removeItem(templateSetupKey(user.id));
+    let next = setup.project;
+    for (const placement of setup.sounds) {
+      const sound = soundById(placement.soundId);
+      if (!sound) continue;
+      const url = URL.createObjectURL(
+        renderSoundWav(sound.id, sound.loopable ? placement.duration : undefined),
+      );
+      next = addClip(next, {
+        id: crypto.randomUUID(),
+        track: placement.track,
+        kind: "audio",
+        name: sound.name,
+        src: url,
+        start: placement.start,
+        duration: placement.duration,
+        offset: 0,
+        sourceDuration: placement.duration,
+        volume: placement.volume,
+        fadeIn: placement.track === "music" ? 1 : 0,
+        fadeOut: placement.track === "music" ? 2 : 0,
+      });
+    }
+    undoStack.current = [];
+    setProjectState(next);
+    setCurrent(null);
+    setSelectedId(null);
+    setPlayhead(0);
+    setShowAngles(setup.showAngles);
+    exportOpts.restore({
+      format: setup.aspect,
+      captions: exportOpts.settings.captions,
+      useBrand: true,
+      aiLabel: true,
+    });
+    setSaveStatus(`Template ready — ${setup.name}. Replace the marked placeholders.`);
+    toast.success(
+      `${setup.name} template is set up (${setup.aspect}). Replace the [Replace] placeholders — nothing has spent.`,
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
+
+  async function saveAsTemplate() {
+    if (!user) {
+      toast.error("Sign in to save your own templates.");
+      return;
+    }
+    const name = window.prompt("Template name", project.title)?.trim();
+    if (!name) return;
+    const includeText = window.confirm(
+      "Include your caption/script text in this template? Cancel keeps structure only — no media, no words.",
+    );
+    try {
+      const template = capturePersonalTemplate(
+        project,
+        name,
+        exportOpts.settings.format,
+        anglesInUse,
+        includeText,
+      );
+      await savePersonalTemplate(template, user.id);
+      toast.success(
+        `Template “${template.name}” saved${includeText ? " with your text" : " (structure only)"} — find it under Templates.`,
+      );
+    } catch (e) {
+      toast.error(errorMessage(e, "Couldn't save that template."));
+    }
+  }
 
   /* ---------- playback ---------- */
   const stopAudio = useCallback(() => {
@@ -875,6 +954,9 @@ export function TimelineStudio() {
             Save a copy
           </Button>
         )}
+        <Button size="sm" variant="outline" onClick={() => void saveAsTemplate()}>
+          Save as template
+        </Button>
         <span role="status" className="text-xs text-muted-foreground">
           {saveStatus ||
             (current

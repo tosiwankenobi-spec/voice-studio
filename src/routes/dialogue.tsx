@@ -14,7 +14,12 @@ import { spokenChars } from "@/lib/emotion-tags";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/hooks/useAuth";
-import { VOICES, generateSpeech, speakWithLibraryVoice, speakWithMyVoice } from "@/lib/studio.functions";
+import {
+  VOICES,
+  generateSpeech,
+  speakWithLibraryVoice,
+  speakWithMyVoice,
+} from "@/lib/studio.functions";
 import { useVoiceLibrary } from "@/components/VoiceLibrary";
 import { elevenIdOf, elevenSelection, isElevenSelection } from "@/lib/voice-library";
 import { listVoices } from "@/lib/voices";
@@ -28,9 +33,16 @@ import { taggedDownloadUrl } from "@/lib/ai-tag";
 import { download } from "@/lib/media-client";
 import { notifyVocalisCompletion } from "@/lib/push-client";
 import { readVeraSetup, veraSetupKey } from "@/lib/vera-actions";
+import { readTemplateSetup, templateSetupKey } from "@/lib/templates";
 
 export const Route = createFileRoute("/dialogue")({
-  head: () => publicSeoHead({ title: "Multi-Voice Dialogue — Vocalis by Verolane", description: "Give every speaker a distinct AI voice for podcasts and dialogue in Vocalis by Verolane.", path: "/dialogue" }),
+  head: () =>
+    publicSeoHead({
+      title: "Multi-Voice Dialogue — Vocalis by Verolane",
+      description:
+        "Give every speaker a distinct AI voice for podcasts and dialogue in Vocalis by Verolane.",
+      path: "/dialogue",
+    }),
   component: Dialogue,
 });
 
@@ -74,6 +86,18 @@ function Dialogue() {
       el.setSelectionRange(pos, pos);
     });
   }
+
+  // Template setup: pre-cast scene, consumed once.
+  useEffect(() => {
+    if (!user) return;
+    const setup = readTemplateSetup(sessionStorage.getItem(templateSetupKey(user.id)), "dialogue");
+    if (!setup) return;
+    sessionStorage.removeItem(templateSetupKey(user.id));
+    if (setup.dialogueScript) setScript(setup.dialogueScript);
+    if (setup.cast && Object.keys(setup.cast).length) setCast(setup.cast);
+    toast.success(`${setup.name} template is cast — replace the sample lines, then generate.`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
 
   // Vera action-mode setup: cast + speaker-tagged lines, consumed once.
   useEffect(() => {
@@ -144,7 +168,14 @@ function Dialogue() {
       let at = 0;
       for (let i = 0; i < lines.length; i++) {
         const secs = await clipSeconds(urls[i]!).catch(() => 0);
-        words.push(...captionWords({ text: lines[i]!.text, seconds: secs, words: freshWords[keyOf(i)] ?? clipWords[keyOf(i)], offset: at }));
+        words.push(
+          ...captionWords({
+            text: lines[i]!.text,
+            seconds: secs,
+            words: freshWords[keyOf(i)] ?? clipWords[keyOf(i)],
+            offset: at,
+          }),
+        );
         at += secs + gapAfter(lines, i);
       }
       setMixWords(words);
@@ -181,7 +212,9 @@ function Dialogue() {
 
   const missing = lines.map((l, i) => (clips[keyOf(i)] ? null : l)).filter(Boolean) as typeof lines;
   const stockChars = missing
-    .filter((l) => !castFor(l.speaker).startsWith("saved:") && !isElevenSelection(castFor(l.speaker)))
+    .filter(
+      (l) => !castFor(l.speaker).startsWith("saved:") && !isElevenSelection(castFor(l.speaker)),
+    )
     .map((l) => spokenChars(l.text));
   const minechars = missing
     .filter((l) => castFor(l.speaker).startsWith("saved:") || isElevenSelection(castFor(l.speaker)))
@@ -264,7 +297,11 @@ function Dialogue() {
                   ))}
                 </select>
                 {clips[keyOf(i)] && (
-                  <audio src={clips[keyOf(i)]} controls className="h-10 w-full min-w-0 sm:h-7 sm:w-36 sm:shrink-0" />
+                  <audio
+                    src={clips[keyOf(i)]}
+                    controls
+                    className="h-10 w-full min-w-0 sm:h-7 sm:w-36 sm:shrink-0"
+                  />
                 )}
                 <Button
                   size="icon"
@@ -388,11 +425,21 @@ function Dialogue() {
                   Save to library
                 </Button>
                 {(["srt", "vtt"] as const).map((f) => (
-                  <Button key={f} size="sm" variant="outline" disabled={!mixWords.length} onClick={() => {
-                    const url = URL.createObjectURL(new Blob([captionsFromWords(mixWords, f)], { type: f === "vtt" ? "text/vtt" : "application/x-subrip" }));
-                    download(url, `vocalis-conversation-captions.${f}`);
-                    setTimeout(() => URL.revokeObjectURL(url), 5000);
-                  }}>
+                  <Button
+                    key={f}
+                    size="sm"
+                    variant="outline"
+                    disabled={!mixWords.length}
+                    onClick={() => {
+                      const url = URL.createObjectURL(
+                        new Blob([captionsFromWords(mixWords, f)], {
+                          type: f === "vtt" ? "text/vtt" : "application/x-subrip",
+                        }),
+                      );
+                      download(url, `vocalis-conversation-captions.${f}`);
+                      setTimeout(() => URL.revokeObjectURL(url), 5000);
+                    }}
+                  >
                     {f.toUpperCase()}
                   </Button>
                 ))}

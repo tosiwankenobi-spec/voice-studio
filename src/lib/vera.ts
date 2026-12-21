@@ -35,6 +35,7 @@ export const VERA_ROUTES = {
   "/timeline": "Open Timeline Studio",
   "/batch": "Open Batch Studio",
   "/voice-changer": "Open Voice changer",
+  "/templates": "Open Templates",
   "/ad": "Open Product Ad",
   "/avatar": "Open Talking Avatar",
   "/images": "Open Image Studio",
@@ -205,6 +206,18 @@ export const VERA_PAGES: Record<VeraRoute, VeraPage> = {
       "What are the voice changer limits?",
     ],
   },
+  "/templates": {
+    route: "/templates",
+    label: "Templates",
+    greeting:
+      "You're in Templates. One click builds a real studio setup — podcast, audiobook, ad, Short, dialogue or multicam — ask me which fits your project.",
+    suggestions: [
+      "Which template should I start with?",
+      "How do project templates work?",
+      "Can I save my own template?",
+      "What does a template cost?",
+    ],
+  },
   "/ad": {
     route: "/ad",
     label: "Product Ad studio",
@@ -355,6 +368,8 @@ export const VERA_NUDGES: Record<VeraRoute, string> = {
     "Tip: the estimate is exact before you approve — an over-budget batch blocks with a trim option, never a surprise partial spend.",
   "/voice-changer":
     "Tip: perform expressively — the conversion keeps your timing and emotion, so give it a performance worth keeping.",
+  "/templates":
+    "Tip: template setup is free — generation still shows its exact estimate and waits for your approval.",
   "/ad": "Tip: reading your product page is free; the ad script is 2 credits.",
   "/avatar": "Tip: mouth sync comes from word timings, so a clear script makes a better presenter.",
   "/images": "Tip: still images work on the free trial; animated motion clips are Creator.",
@@ -1209,6 +1224,25 @@ export const VERA_TOPICS: VeraTopic[] = [
     answer:
       "The Voice changer (/voice-changer) re-voices a performance you already gave: record with the mic, upload audio, or pick a clip from My Library (up to 5 minutes and 25 MB), choose a premium library voice or one of your own copied voices as the target, and the conversion keeps your timing, emotion and delivery — only the voice changes. Stock voices are text-to-speech only, so they can't be targets. Cost is exact before you approve: 2 credits per minute of audio, minimum 1, and it also counts toward your monthly premium-voice allowance (about 1,000 characters per minute). Optional background-noise removal is included. Afterwards A/B the original against the conversion, save it to My Library, download the MP3, or send it to Timeline Studio's Voice track. Converted audio is AI-generated and labelled that way in My Library — only convert voices you have the right to use.",
     actions: ["/voice-changer", "/library", "/timeline"],
+  },
+  {
+    id: "project-templates",
+    title: "Project templates (one-click setups)",
+    keywords: [
+      "template",
+      "templates",
+      "project template",
+      "starter",
+      "start a podcast",
+      "start from",
+      "preset project",
+      "save my setup",
+      "my own template",
+      "one click setup",
+    ],
+    answer:
+      "Project Templates (/templates) build a real studio setup in one click — setup is free, nothing spends. Podcast episode, Product ad (9:16), Narrated Short (karaoke captions) and Multicam tutorial open Timeline with tracks arranged, caption style and aspect set, a built-in music bed placed where it fits, and placeholder captions clearly marked [Replace]; Audiobook chapter opens Batch Studio pre-split into sample chapters; Dialogue scene opens Multi-voice with Host and Guest pre-cast and emotion-tagged sample lines. Each card shows exactly what it creates and the sample's credit cost from the real price list (stock voice 1 credit per 1,000 spoken characters, rounded per chapter/line); your own script is estimated exactly in the studio before you approve anything. You can also save your own: in Timeline choose 'Save as template' — it keeps structure only (tracks, caption look, aspect, multicam cuts, built-in sound choices), never your private media or words unless you explicitly include text. Your templates live in the gallery to start or delete. Starting a template needs sign-in; browsing is free.",
+    actions: ["/templates", "/timeline", "/batch"],
   },
   {
     id: "vera-help",
