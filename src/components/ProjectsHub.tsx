@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { DeliverMedia } from "@/components/DeliverMedia";
+import { ShareClip } from "@/components/ShareClip";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useMonthUsage } from "@/hooks/useMonthUsage";
@@ -602,6 +603,7 @@ function ItemCard({
             <Play className="h-3.5 w-3.5" /> Start
           </Button>
         )}
+        {item.kind === "clip" && <ShareClip clipId={item.id} clipLabel={item.title} />}
         {item.kind === "clip" && clipFile && (
           <DeliverMedia path={clipFile.path} title={item.title} />
         )}

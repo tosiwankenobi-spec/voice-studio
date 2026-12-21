@@ -1287,6 +1287,23 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/projects", "/library", "/timeline"],
   },
   {
+    id: "share-links",
+    title: "Share links (send a clip to anyone)",
+    keywords: [
+      "share link",
+      "share a clip",
+      "share my clip",
+      "send a clip",
+      "send my clip",
+      "share audio",
+      "public link",
+      "anyone with the link",
+    ],
+    answer:
+      "Share links send one voice clip to anyone — no account needed on their end. In My Library or Projects, tap the share icon on a clip, choose how long the link lasts (1 day, 7 days, 30 days or never), whether downloading is allowed, and an optional note, then copy the link — it's secret and shown once, so copy it before closing. Whoever opens it can listen on a simple page (the AI-generated label stays on AI clips); they can't see your library or account. Back in the same dialog you can see each link's views and revoke it — revoking stops it instantly, and expired or revoked links show the same plain unavailable page as a wrong link. Sharing is free and costs no credits.",
+    actions: ["/library", "/projects"],
+  },
+  {
     id: "studio-sound",
     title: "Studio Sound (audio enhance)",
     keywords: [
@@ -1791,6 +1808,14 @@ export function instantAnswer(
     !/\b(make|create|narrate|record|produce)\b/.test(norm)
   ) {
     return topicInstant(topicById("batch-audiobook"));
+  }
+  // Share-link cues: "share a clip", "send my clip to a client".
+  if (
+    /\b(share (a|my|the|this) (clip|audio|recording)|share link|send (a|my|the|this) clip|anyone with the link)\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("share-links"));
   }
   // Projects hub cues: "where are my projects", "find my recent work".
   if (

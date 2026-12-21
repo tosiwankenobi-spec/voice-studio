@@ -7,6 +7,7 @@ Disallow: /checkout/
 Disallow: /library
 Disallow: /pronunciations
 Disallow: /review/
+Disallow: /share/
 Disallow: /usage
 Disallow: /voices
 

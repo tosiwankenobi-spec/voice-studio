@@ -37,6 +37,7 @@ import { Route as AuthenticatedVoicesRouteImport } from './routes/_authenticated
 import { Route as ApiGenerateImageRouteImport } from './routes/api/generate-image'
 import { Route as CheckoutSuccessRouteImport } from './routes/checkout/success'
 import { Route as ReviewTokenRouteImport } from './routes/review.$token'
+import { Route as ShareTokenRouteImport } from './routes/share.$token'
 import { Route as ApiPublicStripeWebhookRouteImport } from './routes/api/public/stripe-webhook'
 
 const IndexRoute = IndexRouteImport.update({
@@ -179,6 +180,11 @@ const ReviewTokenRoute = ReviewTokenRouteImport.update({
   path: '/review/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ShareTokenRoute = ShareTokenRouteImport.update({
+  id: '/share/$token',
+  path: '/share/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicStripeWebhookRoute = ApiPublicStripeWebhookRouteImport.update({
   id: '/api/public/stripe-webhook',
   path: '/api/public/stripe-webhook',
@@ -213,6 +219,7 @@ export interface FileRoutesByFullPath {
   '/api/generate-image': typeof ApiGenerateImageRoute
   '/checkout/success': typeof CheckoutSuccessRoute
   '/review/$token': typeof ReviewTokenRoute
+  '/share/$token': typeof ShareTokenRoute
   '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
 }
 export interface FileRoutesByTo {
@@ -243,6 +250,7 @@ export interface FileRoutesByTo {
   '/api/generate-image': typeof ApiGenerateImageRoute
   '/checkout/success': typeof CheckoutSuccessRoute
   '/review/$token': typeof ReviewTokenRoute
+  '/share/$token': typeof ShareTokenRoute
   '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
 }
 export interface FileRoutesById {
@@ -275,6 +283,7 @@ export interface FileRoutesById {
   '/api/generate-image': typeof ApiGenerateImageRoute
   '/checkout/success': typeof CheckoutSuccessRoute
   '/review/$token': typeof ReviewTokenRoute
+  '/share/$token': typeof ShareTokenRoute
   '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
 }
 export interface FileRouteTypes {
@@ -307,6 +316,7 @@ export interface FileRouteTypes {
     | '/api/generate-image'
     | '/checkout/success'
     | '/review/$token'
+    | '/share/$token'
     | '/api/public/stripe-webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -337,6 +347,7 @@ export interface FileRouteTypes {
     | '/api/generate-image'
     | '/checkout/success'
     | '/review/$token'
+    | '/share/$token'
     | '/api/public/stripe-webhook'
   id:
     | '__root__'
@@ -368,6 +379,7 @@ export interface FileRouteTypes {
     | '/api/generate-image'
     | '/checkout/success'
     | '/review/$token'
+    | '/share/$token'
     | '/api/public/stripe-webhook'
   fileRoutesById: FileRoutesById
 }
@@ -395,6 +407,7 @@ export interface RootRouteChildren {
   ApiGenerateImageRoute: typeof ApiGenerateImageRoute
   CheckoutSuccessRoute: typeof CheckoutSuccessRoute
   ReviewTokenRoute: typeof ReviewTokenRoute
+  ShareTokenRoute: typeof ShareTokenRoute
   ApiPublicStripeWebhookRoute: typeof ApiPublicStripeWebhookRoute
 }
 
@@ -596,6 +609,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReviewTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/share/$token': {
+      id: '/share/$token'
+      path: '/share/$token'
+      fullPath: '/share/$token'
+      preLoaderRoute: typeof ShareTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/stripe-webhook': {
       id: '/api/public/stripe-webhook'
       path: '/api/public/stripe-webhook'
@@ -649,6 +669,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiGenerateImageRoute: ApiGenerateImageRoute,
   CheckoutSuccessRoute: CheckoutSuccessRoute,
   ReviewTokenRoute: ReviewTokenRoute,
+  ShareTokenRoute: ShareTokenRoute,
   ApiPublicStripeWebhookRoute: ApiPublicStripeWebhookRoute,
 }
 export const routeTree = rootRouteImport

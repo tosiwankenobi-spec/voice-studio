@@ -31,11 +31,12 @@ export const PROJECT_MARKERS = {
   timeline: "__timeline__",
   template: "__template__",
   pronunciation: "__pronunciation__",
+  share: "__share__",
 } as const;
 
 /** Marker rows that are internal settings, never projects. */
 export function isInternalDraftLook(look: string | null | undefined): boolean {
-  return look === PROJECT_MARKERS.pronunciation;
+  return look === PROJECT_MARKERS.pronunciation || look === PROJECT_MARKERS.share;
 }
 
 export type DraftRowLike = {
@@ -85,7 +86,7 @@ export function draftItems(rows: DraftRowLike[]): ProjectItem[] {
         updatedAt: row.updated_at,
       });
     }
-    // __pronunciation__ settings and ordinary video drafts: not projects.
+    // __pronunciation__/__share__ settings and ordinary video drafts: not projects.
   }
   return items;
 }
