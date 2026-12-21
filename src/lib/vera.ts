@@ -1450,6 +1450,24 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/voice", "/dialogue"],
   },
   {
+    id: "script-version-history",
+    title: "Script version history",
+    keywords: [
+      "version history",
+      "earlier draft",
+      "previous version",
+      "undo edit",
+      "restore script",
+      "lost my script",
+      "deleted my script",
+      "old draft",
+      "recover text",
+    ],
+    answer:
+      "Vocalis keeps earlier drafts of your saved scripts automatically. In the Voice studio, the Version history panel under the script editor lists snapshots taken as you edit — material changes, at most every 30 seconds, and a big deletion always snapshots first, so a bad paste never ends a good draft. Each version shows when it was saved, its word/character count and how it compares in length to your current text. View shows the full text or a word-by-word diff against current (added words highlighted, removed words struck through; very long scripts show counts instead). Restore loads that version into the editor — your current text is snapshotted first, so you can undo the restore from the same list — and normal autosave then keeps it. You can also copy or delete a version. It keeps the last 20 versions per script across your 30 most recently edited scripts, it's free (no credits), and history starts after a script's first save, so you need to be signed in.",
+    actions: ["/voice"],
+  },
+  {
     id: "vera-help",
     title: "About Vera",
     keywords: ["vera", "who are you", "help agent", "assistant", "chatbot", "ask vera"],

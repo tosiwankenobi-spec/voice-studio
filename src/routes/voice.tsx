@@ -38,6 +38,9 @@ import { readVeraSetup, veraSetupKey } from "@/lib/vera-actions";
 import { useVoiceFavs } from "@/hooks/useVoiceFavs";
 import { isFavourite, voiceKindOf, type VoiceRef } from "@/lib/voice-favs";
 import { VoiceCompare } from "@/components/VoiceCompare";
+import { ScriptHistory } from "@/components/ScriptHistory";
+import { useScriptVersions } from "@/hooks/useScriptVersions";
+import { restorePlan, shouldSnapshot, type ScriptVersion } from "@/lib/script-versions";
 
 export const Route = createFileRoute("/voice")({
   validateSearch: (s: Record<string, unknown>): { script?: string; idea?: string } => ({
@@ -152,19 +155,47 @@ function Studio() {
   }
   const saving = useRef<Promise<string> | null>(null);
   const scriptIdRef = useRef<string | null>(null);
+  // Version history: snapshot the previous saved text before autosave
+  // overwrites it (material edits, throttled; big deletions always).
+  const scriptVersions = useScriptVersions(user?.id);
+  const lastSavedTextRef = useRef<string | null>(null);
+  const lastSnapshotRef = useRef<{ atMs: number; text: string } | null>(null);
   async function ensureScript() {
     if (saving.current) return saving.current;
-    const promise = saveScript(text, scriptIdRef.current);
+    const existingId = scriptIdRef.current;
+    if (
+      existingId &&
+      shouldSnapshot({
+        previousSaved: lastSavedTextRef.current,
+        nextText: text,
+        lastSnapshotAtMs: lastSnapshotRef.current?.atMs ?? null,
+        lastSnapshotText: lastSnapshotRef.current?.text ?? null,
+        nowMs: Date.now(),
+      })
+    ) {
+      scriptVersions.snapshot(existingId, lastSavedTextRef.current!, "autosave");
+      lastSnapshotRef.current = { atMs: Date.now(), text: lastSavedTextRef.current! };
+    }
+    const promise = saveScript(text, existingId);
     saving.current = promise;
     try {
       const id = await promise;
       scriptIdRef.current = id;
       setScriptId(id);
+      lastSavedTextRef.current = text;
       setSaveState("saved");
       return id;
     } finally {
       saving.current = null;
     }
+  }
+
+  function restoreVersion(version: ScriptVersion) {
+    const plan = restorePlan(text, version.text);
+    // Snapshot current editor text first so the restore is undoable.
+    if (plan.snapshotCurrent) scriptVersions.snapshot(scriptIdRef.current, text, "restore");
+    setText(plan.nextText);
+    toast.success("Version restored into the editor. Your previous text is in the history list.");
   }
 
   // Vera action-mode setup: account-scoped session handoff, consumed once.
@@ -194,6 +225,7 @@ function Studio() {
           loaded.current = true;
           setScriptId(data.id);
           scriptIdRef.current = data.id;
+          lastSavedTextRef.current = data.content;
           setText(data.content);
           setSaveState("saved");
         }
@@ -463,6 +495,15 @@ function Studio() {
               signedIn={!!user}
               disabled={!!busy}
               onVoiceChange={setVoice}
+            />
+            <ScriptHistory
+              signedIn={!!user}
+              scriptId={scriptId}
+              currentText={text}
+              versions={scriptVersions.forScript(scriptId)}
+              error={scriptVersions.error}
+              onRestore={restoreVersion}
+              onDelete={(v) => scriptId && scriptVersions.remove(scriptId, v.id)}
             />
           </div>
           <aside className="flex min-w-0 flex-col gap-5">

@@ -55,7 +55,8 @@ export function VideoDrafts({
           d.look !== "__pronunciation__" &&
           d.look !== "__share__" &&
           d.look !== "__apikeys__" &&
-          d.look !== "__voicefavs__",
+          d.look !== "__voicefavs__" &&
+          d.look !== "__scriptversions__",
       );
     },
   });
