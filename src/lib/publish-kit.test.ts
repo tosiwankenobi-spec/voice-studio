@@ -9,9 +9,13 @@ import {
   packageText,
   parseAiTitles,
   parseChapters,
+  estimateThumbTextWidth,
   thumbFontSize,
+  thumbLayout,
   thumbLines,
+  thumbLogoRect,
   thumbSafeZone,
+  type ThumbFormat,
   titleOptions,
   type PublishInput,
 } from "./publish-kit";
@@ -33,7 +37,10 @@ describe("platform rules", () => {
   });
 
   it("warns when the caption exceeds platform guidance", () => {
-    const pkg = buildPackage({ ...input, link: `https://example.com/${"x".repeat(2300)}` }, "tiktok");
+    const pkg = buildPackage(
+      { ...input, link: `https://example.com/${"x".repeat(2300)}` },
+      "tiktok",
+    );
     expect(pkg.warnings.some((w) => w.includes("2,200"))).toBe(true);
   });
 });
@@ -139,5 +146,48 @@ describe("thumbnail maths", () => {
       thumbFontSize("EXTRAORDINARY CLAIMS", "16:9"),
     );
     expect(thumbFontSize("EXACT COSTS", "9:16")).toBeLessThanOrEqual(150);
+  });
+
+  // Regression (live 2026-12-21): "EXACT COSTS. NO SURPRISES." at 1280×720
+  // ran to the edge and "NO" sat under the top-right logo. Every line must
+  // fit its logo-aware allowed width and clear the reserved logo rect.
+  it.each(["16:9", "9:16"] as ThumbFormat[])(
+    "keeps 'EXACT COSTS. NO SURPRISES.' clear of the logo at %s",
+    (format) => {
+      const layout = thumbLayout("EXACT COSTS. NO SURPRISES.", format);
+      const logo = thumbLogoRect(format);
+      expect(layout.logo).toEqual(logo);
+      expect(layout.lines.length).toBeGreaterThan(1);
+      for (const line of layout.lines) {
+        expect(line.width).toBeLessThanOrEqual(line.maxWidth);
+        expect(line.width).toBeCloseTo(estimateThumbTextWidth(line.text, layout.size));
+        // Inside the safe zone with margin from the canvas edge.
+        expect(line.x).toBeGreaterThanOrEqual(layout.zone.x);
+        expect(line.x + line.width).toBeLessThanOrEqual(layout.zone.x + layout.zone.width);
+        // No overlap with the reserved logo corner.
+        const overlapsLogo =
+          line.x < logo.x + logo.width &&
+          line.x + line.width > logo.x &&
+          line.y < logo.y + logo.height &&
+          line.y + layout.size > logo.y;
+        expect(overlapsLogo).toBe(false);
+      }
+      expect(layout.block.y + layout.block.height).toBeLessThanOrEqual(
+        layout.zone.y + layout.zone.height,
+      );
+    },
+  );
+
+  it("shrinks and hard-splits very long words instead of clipping", () => {
+    for (const format of ["16:9", "9:16"] as ThumbFormat[]) {
+      const layout = thumbLayout("EXTRAORDINARYCHARACTERISTICS SURPRISES", format);
+      for (const line of layout.lines) {
+        expect(line.width).toBeLessThanOrEqual(line.maxWidth);
+        expect(line.x + line.width).toBeLessThanOrEqual(layout.zone.x + layout.zone.width);
+      }
+    }
+    const many = thumbLayout("ONE TWO THREE FOUR FIVE SIX SEVEN EIGHT", "16:9");
+    for (const line of many.lines) expect(line.width).toBeLessThanOrEqual(line.maxWidth);
+    expect(thumbLayout("", "16:9").lines[0]?.text).toContain("YOUR");
   });
 });

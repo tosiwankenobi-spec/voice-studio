@@ -17,9 +17,7 @@ import {
   chaptersToSrt,
   packageText,
   parseAiTitles,
-  thumbFontSize,
-  thumbLines,
-  thumbSafeZone,
+  thumbLayout,
   type PublishPlatform,
   type ThumbFormat,
 } from "@/lib/publish-kit";
@@ -181,38 +179,45 @@ export function PublishKit() {
     }
     ctx.fillStyle = thumbAccent;
     ctx.fillRect(0, 0, width, thumbFormat === "9:16" ? 18 : 14);
-    const zone = thumbSafeZone(thumbFormat);
-    const perLine = thumbFormat === "9:16" ? 2 : 3;
-    const lines = thumbLines(effectiveThumbText.toUpperCase(), perLine);
-    const size = thumbFontSize(effectiveThumbText.toUpperCase(), thumbFormat);
-    ctx.font = `800 ${size}px ${brand?.font ?? "Arial"}, sans-serif`;
+    // Measured layout: real canvas widths, wrapped/shrunk to fit the safe
+    // zone with the top-right logo corner reserved — text never underlaps
+    // the logo and never squashes to the edge (no fillText maxWidth).
+    const fontFamily = `${brand?.font ?? "Arial"}, sans-serif`;
+    const layout = thumbLayout(effectiveThumbText.toUpperCase(), thumbFormat, (text, size) => {
+      ctx.font = `800 ${size}px ${fontFamily}`;
+      return ctx.measureText(text).width;
+    });
+    const { zone, logo, size } = layout;
+    ctx.font = `800 ${size}px ${fontFamily}`;
     ctx.textBaseline = "top";
-    const lineH = size * 1.12;
-    let y = zone.y + Math.max(0, (zone.height - lines.length * lineH) / 2);
-    for (const line of lines) {
+    for (const line of layout.lines) {
       ctx.fillStyle = thumbAccent;
-      ctx.fillRect(zone.x, y + size * 0.92, Math.min(zone.width, ctx.measureText(line).width), 8);
+      ctx.fillRect(line.x, line.y + size * 0.92, line.width, 8);
       ctx.fillStyle = thumbImage ? "#ffffff" : contrastText(thumbBg);
-      ctx.fillText(line, zone.x, y, zone.width);
-      y += lineH;
+      ctx.fillText(line.text, line.x, line.y);
     }
-    if (logoUrl) {
-      const img = new Image();
-      img.crossOrigin = "anonymous";
-      img.onload = () => {
-        const lw = thumbFormat === "9:16" ? 180 : 220;
-        const lh = (img.height / img.width) * lw;
-        ctx.drawImage(img, width - lw - 48, 48, lw, lh);
-      };
-      img.src = logoUrl;
-    }
-    if (showSafe) {
+    const drawSafeGuide = () => {
       ctx.strokeStyle = "rgba(255,80,80,0.9)";
       ctx.lineWidth = 4;
       ctx.setLineDash([18, 14]);
       ctx.strokeRect(zone.x, zone.y, zone.width, zone.height);
+      ctx.strokeRect(logo.x, logo.y, logo.width, logo.height);
       ctx.setLineDash([]);
+    };
+    if (logoUrl) {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => {
+        // Contain-fit inside the reserved corner the layout kept clear.
+        const scale = Math.min(logo.width / img.width, logo.height / img.height);
+        const lw = img.width * scale;
+        const lh = img.height * scale;
+        ctx.drawImage(img, logo.x + logo.width - lw, logo.y, lw, lh);
+        if (showSafe) drawSafeGuide();
+      };
+      img.src = logoUrl;
     }
+    if (showSafe) drawSafeGuide();
   }, [thumbFormat, effectiveThumbText, thumbBg, thumbAccent, thumbImage, showSafe, brand, logoUrl]);
 
   async function generateAiTitles() {

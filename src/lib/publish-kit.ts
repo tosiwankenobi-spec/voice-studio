@@ -369,14 +369,178 @@ export function thumbLines(text: string, perLine = 2): string[] {
   return lines;
 }
 
+export interface ThumbRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * Reserved top-right logo corner. The logo is drawn contain-fit inside
+ * this rect and thumbnail text never underlaps it.
+ */
+export function thumbLogoRect(format: ThumbFormat): ThumbRect {
+  const { width } = THUMB_SIZES[format];
+  return format === "9:16"
+    ? { x: width - 48 - 180, y: 48, width: 180, height: 130 }
+    : { x: width - 48 - 220, y: 48, width: 220, height: 150 };
+}
+
+export interface ThumbLine {
+  text: string;
+  x: number;
+  y: number;
+  /** Measured width at the layout font size. */
+  width: number;
+  /** Width this line was allowed (logo-aware). */
+  maxWidth: number;
+}
+
+export interface ThumbLayout {
+  size: number;
+  lineHeight: number;
+  lines: ThumbLine[];
+  block: ThumbRect;
+  zone: ThumbRect;
+  logo: ThumbRect;
+}
+
+/** Conservative caps-width estimator when no canvas measure is available. */
+export function estimateThumbTextWidth(text: string, size: number): number {
+  return text.length * size * 0.78;
+}
+
+const LOGO_GAP = 28;
+
+/**
+ * Measured thumbnail text layout. Wraps by real measured width (the caller
+ * passes canvas measureText; tests pass a conservative estimator), shrinks
+ * the font until every line fits its logo-aware allowed width and the block
+ * fits the safe zone height. Lines whose vertical span reaches the reserved
+ * logo corner get a reduced width ending LOGO_GAP before it, so text can
+ * never run under the logo or to the canvas edge. A single word longer than
+ * the allowed width at the minimum size is hard-split rather than clipped.
+ */
+export function thumbLayout(
+  text: string,
+  format: ThumbFormat,
+  measure: (text: string, size: number) => number = estimateThumbTextWidth,
+): ThumbLayout {
+  const zone = thumbSafeZone(format);
+  const logo = thumbLogoRect(format);
+  const words = String(text ?? "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 8);
+  const safeWords = words.length ? words : ["YOUR TITLE HERE"];
+  const maxSize = format === "9:16" ? 150 : 130;
+  const minSize = 28;
+  const maxLines = format === "9:16" ? 6 : 4;
+
+  // Width allowed for a line whose top is at `top` (block top-anchored at
+  // zone.y while wrapping; centring afterwards only moves lines down, away
+  // from the logo, so top-anchored widths stay safe).
+  const allowedWidth = (top: number, size: number) =>
+    top < logo.y + logo.height + LOGO_GAP && top + size > logo.y - LOGO_GAP
+      ? Math.max(120, logo.x - LOGO_GAP - zone.x)
+      : zone.width;
+
+  const wrap = (size: number, limits = true): string[] | null => {
+    const lineHeight = size * 1.12;
+    const lines: string[] = [];
+    let current = "";
+    const pushCurrent = () => {
+      if (current) lines.push(current);
+      current = "";
+    };
+    for (const word of safeWords) {
+      // Shrink before splitting: a word too wide alone fails this size;
+      // hard-split only once already at the minimum size.
+      if (
+        size > minSize &&
+        measure(word, size) > allowedWidth(zone.y + lines.length * lineHeight, size)
+      ) {
+        return null;
+      }
+      // Hard-split a word that cannot fit alone even at this size.
+      const pieces: string[] = [];
+      let rest = word;
+      while (measure(rest, size) > allowedWidth(zone.y + lines.length * lineHeight, size)) {
+        let cut = rest.length - 1;
+        while (
+          cut > 1 &&
+          measure(rest.slice(0, cut), size) >
+            allowedWidth(zone.y + (lines.length + pieces.length) * lineHeight, size)
+        ) {
+          cut -= 1;
+        }
+        if (cut <= 1) return null;
+        pieces.push(rest.slice(0, cut));
+        rest = rest.slice(cut);
+      }
+      pieces.push(rest);
+      for (const piece of pieces) {
+        const candidate = current ? `${current} ${piece}` : piece;
+        const top = zone.y + lines.length * lineHeight;
+        if (measure(candidate, size) <= allowedWidth(top, size)) {
+          current = candidate;
+        } else {
+          pushCurrent();
+          if (measure(piece, size) > allowedWidth(zone.y + lines.length * lineHeight, size)) {
+            return null;
+          }
+          current = piece;
+        }
+      }
+      if (limits && lines.length > maxLines) return null;
+    }
+    pushCurrent();
+    if (!lines.length || (limits && lines.length > maxLines)) return null;
+    if (limits && lines.length * lineHeight > zone.height) return null;
+    return lines;
+  };
+
+  let size = maxSize;
+  let wrapped = wrap(size);
+  while (!wrapped && size > minSize) {
+    size = Math.max(minSize, size - 4);
+    wrapped = wrap(size);
+  }
+  const finalLines = wrapped ?? wrap(minSize, false) ?? safeWords;
+  const lineHeight = size * 1.12;
+  const blockHeight = finalLines.length * lineHeight;
+  const blockTop = zone.y + Math.max(0, (zone.height - blockHeight) / 2);
+  const lines: ThumbLine[] = finalLines.map((line, i) => {
+    const topAnchored = zone.y + i * lineHeight;
+    return {
+      text: line,
+      x: zone.x,
+      y: blockTop + i * lineHeight,
+      width: measure(line, size),
+      maxWidth: allowedWidth(topAnchored, size),
+    };
+  });
+  return {
+    size,
+    lineHeight,
+    lines,
+    block: {
+      x: zone.x,
+      y: blockTop,
+      width: Math.max(0, ...lines.map((l) => l.width)),
+      height: blockHeight,
+    },
+    zone,
+    logo,
+  };
+}
+
 /** Font size that fits the longest line inside the safe zone (approx). */
 export function thumbFontSize(text: string, format: ThumbFormat): number {
-  const zone = thumbSafeZone(format);
-  const lines = thumbLines(text, format === "9:16" ? 2 : 3);
-  const longest = Math.max(1, ...lines.map((l) => l.length));
-  const byWidth = zone.width / (longest * 0.62);
-  const byHeight = zone.height / Math.max(1, lines.length) / 1.15;
-  return Math.round(Math.min(format === "9:16" ? 150 : 130, byWidth, byHeight));
+  return thumbLayout(text, format).size;
 }
 
 /** Instruction for the optional AI titles (askClaude, 1 credit). */
