@@ -1694,6 +1694,22 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
+    id: "compressor",
+    title: "Compressor",
+    keywords: [
+      "compressor",
+      "compression settings",
+      "even out levels",
+      "dynamics",
+      "gain reduction",
+      "makeup gain",
+      "threshold ratio attack release",
+    ],
+    answer:
+      "The Compressor on the Studio Sound page (/enhance, under the Vocal remover) evens out loud and quiet parts, free and entirely in your browser — nothing leaves your device until you tap Save, and the original is never overwritten. Load the recording the same way as Studio Sound (upload, record, or My Library clip), then start from a preset — Gentle levelling, Podcast voice, Punchy, Limiter-ish or Glue — or set threshold, ratio (1:1 to 20:1), attack, release, soft knee and makeup gain yourself (auto makeup adds half the reduction a full-scale peak would get, capped at +12 dB). The panel measures this clip: maximum and average gain reduction, a reduction-over-time graph, and loudness in LUFS before and after rendering. That last one matters — makeup makes B louder and louder sounds better in an A/B even when it isn't, so compare at matched loudness. A/B the original against the render, then save to My Library labelled like 'Compressed · Podcast voice', download WAV/MP3, or send it to Timeline; renders are limited to a -1 dB ceiling. Honest limits: peak detection with no lookahead, so very fast attacks can dull consonants and heavy settings pump — the graph warns past about 12 dB of reduction. Signed out you can render and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
     id: "vera-help",
     title: "About Vera",
     keywords: ["vera", "who are you", "help agent", "assistant", "chatbot", "ask vera"],
@@ -2197,6 +2213,17 @@ export function instantAnswer(
     )
   ) {
     return topicInstant(topicById("audiogram"));
+  }
+  // Compressor cues: "compress my podcast voice", "even out the
+  // levels", "gain reduction" — before vocal-remover neighbours.
+  // "compress the file size" is not dynamics and must not land here.
+  if (
+    /\b(compressor|compress (my|the|this|a) (recording|clip|audio|voice|podcast|vocal|vocals|mix)|compression (settings|for (my|a) (voice|podcast|recording))|even out (the )?(levels|volume|dynamics)|gain reduction|makeup gain|threshold (and|&) ratio|dynamics (processing|control))\b/.test(
+      norm,
+    ) &&
+    !/\b(file size|zip|smaller file)\b/.test(norm)
+  ) {
+    return topicInstant(topicById("compressor"));
   }
   // Vocal remover cues: "remove the vocals", "karaoke backing",
   // "extract the vocal" — before stereo-tools neighbours.

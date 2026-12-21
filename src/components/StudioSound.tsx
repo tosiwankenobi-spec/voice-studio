@@ -27,6 +27,7 @@ import { ReverseLoop } from "@/components/ReverseLoop";
 import { SpeedChange } from "@/components/SpeedChange";
 import { StereoTools } from "@/components/StereoTools";
 import { VocalRemover } from "@/components/VocalRemover";
+import { Compressor } from "@/components/Compressor";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { encodeWav } from "@/lib/audio";
@@ -662,6 +663,7 @@ export function StudioSound() {
       <ReverseLoop source={source} />
       <StereoTools source={source} />
       <VocalRemover source={source} />
+      <Compressor source={source} />
     </div>
   );
 }

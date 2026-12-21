@@ -286,6 +286,13 @@ describe("Vera instant answers", () => {
       "vocal-remover",
     );
     expect(instantAnswer("How do I widen the stereo image?", "/")?.topicId).toBe("stereo-tools");
+    expect(instantAnswer("How do I compress my podcast voice?", "/")?.topicId).toBe("compressor");
+    expect(instantAnswer("How do I even out the levels in my recording?", "/")?.topicId).toBe(
+      "compressor",
+    );
+    expect(instantAnswer("What is gain reduction and makeup gain?", "/")?.topicId).toBe(
+      "compressor",
+    );
     expect(instantAnswer("Can I swap the channels on my recording?", "/")?.topicId).toBe(
       "stereo-tools",
     );
