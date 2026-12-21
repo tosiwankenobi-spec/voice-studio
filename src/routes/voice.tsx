@@ -27,6 +27,7 @@ import { PronunciationHints } from "@/components/PronunciationHints";
 import { VoicePresets } from "@/components/VoicePresets";
 import { captionFile, type CharacterAlignment, type TimedWord } from "@/lib/captions";
 import { notifyVocalisCompletion } from "@/lib/push-client";
+import { readVeraSetup, veraSetupKey } from "@/lib/vera-actions";
 
 export const Route = createFileRoute("/voice")({
   validateSearch: (s: Record<string, unknown>): { script?: string; idea?: string } => ({
@@ -101,6 +102,19 @@ function Studio() {
       saving.current = null;
     }
   }
+
+  // Vera action-mode setup: account-scoped session handoff, consumed once.
+  const veraApplied = useRef(false);
+  useEffect(() => {
+    if (!user || veraApplied.current) return;
+    const seed = readVeraSetup(sessionStorage.getItem(veraSetupKey(user.id)), "voice");
+    if (!seed) return;
+    veraApplied.current = true;
+    sessionStorage.removeItem(veraSetupKey(user.id));
+    if (seed.script) setText(seed.script);
+    setVoice(seed.voice);
+    toast.success("Vera set this up for you — review, then generate when ready");
+  }, [user]);
 
   // Open a saved script from the library
   useEffect(() => {

@@ -10,6 +10,7 @@ import {
   type VeraAction,
   type VeraHistoryItem,
 } from "@/lib/vera";
+import { buildVeraPlanPrompt, validateVeraPlan, type VeraPlan } from "@/lib/vera-actions";
 
 /**
  * Vera's deeper answers: signed-in only (house rule — no anonymous AI
@@ -40,3 +41,40 @@ export const askVera = createServerFn({ method: "POST" })
       return { text, actions, chips };
     },
   );
+
+/**
+ * Structured action plan for a free-form make goal. Signed-in, 0-credit
+ * agent_help like askVera. The model only PROPOSES a plan; it is validated
+ * against the action/tool/voice allowlists in vera-actions.ts (estimate
+ * recomputed server-side) and nothing executes or spends until the user
+ * taps Approve in the panel.
+ */
+export const planWithVera = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { question: string }) => {
+    const question = String(d?.question ?? "").trim();
+    if (!question) throw new Error("Tell Vera what to make first.");
+    if (question.length > VERA_LIMITS.questionMax)
+      throw new Error(`Keep requests under ${VERA_LIMITS.questionMax} characters.`);
+    return { question };
+  })
+  .handler(async ({ data, context }): Promise<{ plan: VeraPlan | null }> => {
+    await recordAIUsage(context, "agent_help", 1);
+    const { callClaude, parseJsonReply } = await import("./claude.server");
+    const reply = await callClaude({
+      system: buildVeraPlanPrompt(),
+      user: data.question,
+      maxTokens: 800,
+    });
+    let raw: unknown;
+    try {
+      raw = parseJsonReply(reply, "object");
+    } catch {
+      return { plan: null };
+    }
+    const candidate = {
+      ...(raw as Record<string, unknown>),
+      id: `vera-plan-ai-${Date.now().toString(36)}`,
+    };
+    return { plan: validateVeraPlan(candidate) };
+  });

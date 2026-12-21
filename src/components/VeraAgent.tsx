@@ -1,10 +1,38 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowRight, Loader2, MessageCircleHeart, Send, Sparkles, Trash2, X } from "lucide-react";
+import {
+  ArrowRight,
+  Check,
+  Loader2,
+  MessageCircleHeart,
+  Play,
+  Send,
+  Sparkles,
+  Trash2,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
-import { askVera } from "@/lib/vera.functions";
+import { askVera, planWithVera } from "@/lib/vera.functions";
+import { askClaude, generateSpeech } from "@/lib/studio.functions";
+import { saveClip, saveScript } from "@/lib/library";
+import { firstProjectKey, firstProjectSchema } from "@/lib/first-project";
+import {
+  VERA_SPEECH_MAX_CHARS,
+  VERA_STOCK_VOICES,
+  approvePlan,
+  consumeApproval,
+  estimateFromQuestion,
+  planFromQuestion,
+  scriptInstruction,
+  validateVeraPlan,
+  veraSetupKey,
+  withEstimate,
+  type VeraApproval,
+  type VeraPlan,
+  type VeraStockVoice,
+} from "@/lib/vera-actions";
 import {
   VERA_NAME,
   VERA_NUDGES,
@@ -22,6 +50,10 @@ type VeraMessage = {
   content: string;
   actions?: VeraAction[];
   chips?: string[];
+  plan?: VeraPlan | undefined;
+  planState?: "proposed" | "cancelled" | "running" | "done" | "failed" | undefined;
+  progress?: string | undefined;
+  result?: string | undefined;
 };
 
 const STORAGE_KEY = "vera-chat-v1";
@@ -34,7 +66,15 @@ function loadMessages(): VeraMessage[] {
     if (!Array.isArray(parsed)) return [];
     return parsed.flatMap((item) => {
       if (!item || typeof item !== "object") return [];
-      const m = item as { role?: unknown; content?: unknown; actions?: unknown; chips?: unknown };
+      const m = item as {
+        role?: unknown;
+        content?: unknown;
+        actions?: unknown;
+        chips?: unknown;
+        plan?: unknown;
+        planState?: unknown;
+        result?: unknown;
+      };
       if ((m.role !== "user" && m.role !== "assistant") || typeof m.content !== "string") return [];
       const actions = Array.isArray(m.actions)
         ? m.actions.flatMap((a) => {
@@ -45,7 +85,25 @@ function loadMessages(): VeraMessage[] {
       const chips = Array.isArray(m.chips)
         ? m.chips.filter((c): c is string => typeof c === "string").slice(0, 3)
         : [];
-      return [{ role: m.role, content: m.content.slice(0, 8000), actions, chips }];
+      const plan = validateVeraPlan(m.plan) ?? undefined;
+      const planState =
+        plan &&
+        (m.planState === "proposed" || m.planState === "done" || m.planState === "cancelled")
+          ? m.planState
+          : plan
+            ? "proposed"
+            : undefined;
+      return [
+        {
+          role: m.role,
+          content: m.content.slice(0, 8000),
+          actions,
+          chips,
+          plan,
+          planState,
+          result: typeof m.result === "string" ? m.result.slice(0, 2000) : undefined,
+        },
+      ];
     });
   } catch {
     return [];
@@ -64,6 +122,13 @@ export function VeraAgent() {
   const navigate = useNavigate();
   const { user, ready } = useAuth();
   const ask = useServerFn(askVera);
+  const planFn = useServerFn(planWithVera);
+  const claudeFn = useServerFn(askClaude);
+  const speakFn = useServerFn(generateSpeech);
+  const approvals = useRef(new Map<string, VeraApproval>());
+  const [clipUrls, setClipUrls] = useState<Record<string, string>>({});
+  const [editingPlan, setEditingPlan] = useState<string | null>(null);
+  const [editBrief, setEditBrief] = useState("");
   const page = pageForPath(location.pathname);
 
   const [open, setOpen] = useState(false);
@@ -131,6 +196,154 @@ export function VeraAgent() {
     } as never);
   }
 
+  function patchPlan(planId: string, patch: Partial<VeraMessage>) {
+    setMessages((prev) => prev.map((m) => (m.plan?.id === planId ? { ...m, ...patch } : m)));
+  }
+
+  function proposePlan(plan: VeraPlan) {
+    setMessages((prev) => [
+      ...prev,
+      {
+        role: "assistant",
+        content: user
+          ? `Here's my plan — nothing spends until you approve.`
+          : `Here's my plan. Sign in to run it — nothing spends until you approve.`,
+        plan,
+        planState: "proposed",
+        actions: user ? [] : [veraAction("/auth")],
+      },
+    ]);
+  }
+
+  /**
+   * Execute an approved plan. The approval gate is the only way in:
+   * single-use, fingerprint-checked (edits invalidate), signed-in only.
+   * Spend goes through the existing askClaude/generateSpeech server
+   * functions, so usage recording and trial/credit gates are unchanged.
+   * Failures stop the plan plainly — no silent retry spend.
+   */
+  async function executePlan(plan: VeraPlan) {
+    if (!user) return;
+    const consumed = consumeApproval(
+      approvals.current.get(plan.id) ?? approvePlan(plan),
+      plan,
+      true,
+    );
+    if (!consumed) {
+      patchPlan(plan.id, {
+        planState: "failed",
+        progress: undefined,
+        result:
+          "That approval was already used or the plan changed. Ask me again for a fresh plan.",
+      });
+      return;
+    }
+    approvals.current.set(plan.id, consumed);
+    patchPlan(plan.id, { planState: "running", progress: "Starting…", result: undefined });
+    let script = plan.scriptText.trim();
+    let scriptId: string | null = null;
+    const done: string[] = [];
+    try {
+      for (const step of plan.steps) {
+        if (step.type === "write_script") {
+          patchPlan(plan.id, { progress: "Writing your script…" });
+          const r = await claudeFn({
+            data: { text: script, instruction: scriptInstruction(plan) },
+          });
+          script = r.text.trim();
+          done.push("Script written");
+        } else if (step.type === "save_script") {
+          if (!script) continue;
+          patchPlan(plan.id, { progress: "Saving to My Library…" });
+          scriptId = await saveScript(script);
+          done.push("Script saved to My Library");
+        } else if (step.type === "generate_speech") {
+          if (!script) throw new Error("No script to speak yet.");
+          if (script.length > VERA_SPEECH_MAX_CHARS) {
+            done.push(
+              `Script is ${script.length.toLocaleString()} characters — over my ${VERA_SPEECH_MAX_CHARS.toLocaleString()} in-panel limit, so I set it up in Voice studio instead of generating here`,
+            );
+            continue;
+          }
+          patchPlan(plan.id, { progress: `Generating speech (${plan.voices[0]})…` });
+          const r = await speakFn({ data: { text: script, voice: plan.voices[0]! } });
+          const url = `data:${r.mime};base64,${r.audio}`;
+          setClipUrls((prev) => ({ ...prev, [plan.id]: url }));
+          await saveClip({
+            dataUrl: url,
+            voice: plan.voices[0]!,
+            text: script,
+            scriptId,
+            alignment: r.alignment,
+          });
+          done.push("Clip generated and saved to My Library");
+        } else if (step.type === "setup_dialogue") {
+          patchPlan(plan.id, { progress: "Casting voices…" });
+          const speakers = [
+            ...new Set([...script.matchAll(/^([A-Z][A-Za-z ]{0,20}):/gm)].map((m) => m[1]!.trim())),
+          ];
+          const cast: Record<string, VeraStockVoice> = {};
+          speakers.forEach((sp, i) => {
+            cast[sp] = plan.voices[i % plan.voices.length]!;
+          });
+          sessionStorage.setItem(
+            veraSetupKey(user.id),
+            JSON.stringify({
+              id: crypto.randomUUID(),
+              kind: "dialogue",
+              script,
+              voice: plan.voices[0],
+              cast,
+            }),
+          );
+          done.push(
+            `Cast ${speakers.join(" + ") || "two speakers"} — Multi-voice is ready to generate`,
+          );
+        } else if (step.type === "setup_studio") {
+          patchPlan(plan.id, { progress: "Setting up the studio…" });
+          if (plan.tool === "/video" || plan.tool === "/ad") {
+            const seed = firstProjectSchema.parse({
+              id: crypto.randomUUID(),
+              kind: plan.tool === "/video" ? "video" : "ad",
+              script: plan.tool === "/video" ? script || plan.brief : "",
+              title: plan.tool === "/ad" ? plan.title : "",
+              description: plan.tool === "/ad" ? plan.brief : "",
+            });
+            sessionStorage.setItem(firstProjectKey(user.id), JSON.stringify(seed));
+          } else if (plan.tool === "/voice") {
+            sessionStorage.setItem(
+              veraSetupKey(user.id),
+              JSON.stringify({
+                id: crypto.randomUUID(),
+                kind: "voice",
+                script,
+                voice: plan.voices[0],
+                cast: {},
+              }),
+            );
+          }
+          done.push("Studio set up prefilled — open it below");
+        }
+      }
+      patchPlan(plan.id, {
+        planState: "done",
+        progress: undefined,
+        result: done.join(". ") + ".",
+        actions: [veraAction(plan.tool), veraAction("/library")].filter(
+          (a, i, all) => all.findIndex((x) => x.route === a.route) === i,
+        ),
+      });
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : "Something went wrong.";
+      patchPlan(plan.id, {
+        planState: "failed",
+        progress: undefined,
+        result: `${done.length ? done.join(". ") + ". Then it stopped: " : "It stopped: "}${reason} Nothing was retried automatically.`,
+        actions: [veraAction(plan.tool)],
+      });
+    }
+  }
+
   async function send(raw: string) {
     const question = raw.trim();
     if (!question || busy) return;
@@ -148,6 +361,41 @@ export function VeraAgent() {
         go(target);
         return;
       }
+    }
+
+    // Cost maths first: exact credits, no spend.
+    const estimate = estimateFromQuestion(question);
+    if (estimate) {
+      setMessages((prev) => [
+        ...prev,
+        { role: "assistant", content: estimate.text, actions: [veraAction("/usage")] },
+      ]);
+      return;
+    }
+
+    // Action mode: "make me…" becomes a plan card. Templates are instant;
+    // free-form goals ask the signed-in planner for structured JSON, which
+    // is validated before it can ever be approved. Nothing spends here.
+    const templatePlan = planFromQuestion(question);
+    if (templatePlan && templatePlan.kind !== "custom") {
+      proposePlan(templatePlan);
+      return;
+    }
+    if (templatePlan?.kind === "custom") {
+      if (!user) {
+        proposePlan(templatePlan);
+        return;
+      }
+      setBusy(true);
+      try {
+        const { plan } = await planFn({ data: { question } });
+        proposePlan(plan ?? templatePlan);
+      } catch {
+        proposePlan(templatePlan);
+      } finally {
+        setBusy(false);
+      }
+      return;
     }
 
     const instant = instantAnswer(question, location.pathname, history);
@@ -168,7 +416,7 @@ export function VeraAgent() {
       const signIn = veraAction("/auth");
       const base = instant
         ? `${instant.text}\n\nSign in for a deeper, tailored answer — asking ${VERA_NAME} never costs credits.`
-        : `I don't have an instant answer for that one. Sign in and I can dig deeper — asking ${VERA_NAME} never costs credits, and I never read your scripts or projects.`;
+        : `I don't have an instant answer for that one. Sign in and I can dig deeper — asking ${VERA_NAME} never costs credits. I only use text you give me here, and only for actions you approve.`;
       const actions = [...(instant?.actions ?? []), signIn].filter(
         (a, i, all) => all.findIndex((x) => x.route === a.route) === i,
       );
@@ -242,7 +490,7 @@ export function VeraAgent() {
                 <span className="text-sm font-medium text-muted-foreground">— {VERA_TAGLINE}</span>
               </p>
               <p className="truncate text-xs text-muted-foreground">
-                Helping with {page.label} · instant answers free · never costs credits
+                Helping with {page.label} · ask free · approve before any spend
               </p>
             </div>
             {messages.length > 0 && (
@@ -309,6 +557,174 @@ export function VeraAgent() {
                   }
                 >
                   <p className="whitespace-pre-wrap">{m.content}</p>
+                  {m.plan && (
+                    <div
+                      data-testid="vera-plan"
+                      className="mt-3 rounded-2xl border border-primary/30 bg-background p-3 text-left"
+                    >
+                      <p className="font-display text-sm font-bold">{m.plan.title}</p>
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        {veraAction(m.plan.tool).label.replace(/^Open /, "")} · voice
+                        {m.plan.voices.length > 1 ? "s" : ""} {m.plan.voices.join(" + ")} · script{" "}
+                        {m.plan.scriptSource === "ai" ? "written by AI" : "from you"}
+                      </p>
+                      <ol className="mt-2 list-decimal space-y-1 pl-5 text-xs leading-5">
+                        {m.plan.steps.map((s) => (
+                          <li key={s.type}>{s.label}</li>
+                        ))}
+                      </ol>
+                      <p className="mt-2 text-xs font-semibold">
+                        {m.plan.estimateCredits === 0
+                          ? "Free to set up"
+                          : `≈ ${m.plan.estimateCredits} credit${m.plan.estimateCredits === 1 ? "" : "s"}`}{" "}
+                        <span className="font-normal text-muted-foreground">
+                          ({m.plan.estimateNote})
+                        </span>
+                      </p>
+
+                      {m.planState === "proposed" && editingPlan !== m.plan.id && (
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          {user ? (
+                            <button
+                              type="button"
+                              onClick={() => void executePlan(m.plan!)}
+                              className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                              <Check className="h-3.5 w-3.5" aria-hidden />
+                              Approve &amp; do it
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => go(veraAction("/auth"))}
+                              className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                              Sign in to run this
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingPlan(m.plan!.id);
+                              setEditBrief(m.plan!.brief);
+                            }}
+                            className="min-h-9 rounded-full border border-primary/40 px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => patchPlan(m.plan!.id, { planState: "cancelled" })}
+                            className="min-h-9 rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      )}
+
+                      {m.planState === "proposed" && editingPlan === m.plan.id && (
+                        <div className="mt-3 space-y-2">
+                          <label
+                            className="block text-xs font-semibold"
+                            htmlFor={`vera-edit-${m.plan.id}`}
+                          >
+                            What should Vera make?
+                          </label>
+                          <textarea
+                            id={`vera-edit-${m.plan.id}`}
+                            value={editBrief}
+                            onChange={(e) => setEditBrief(e.target.value)}
+                            rows={3}
+                            maxLength={1000}
+                            className="w-full rounded-xl border border-input bg-background px-3 py-2 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          />
+                          <label
+                            className="block text-xs font-semibold"
+                            htmlFor={`vera-voice-${m.plan.id}`}
+                          >
+                            Voice
+                          </label>
+                          <select
+                            id={`vera-voice-${m.plan.id}`}
+                            value={m.plan.voices[0]}
+                            onChange={(e) => {
+                              const voice = e.target.value as VeraStockVoice;
+                              const voices = [voice, ...m.plan!.voices.slice(1)];
+                              patchPlan(m.plan!.id, {
+                                plan: withEstimate({ ...m.plan!, voices }),
+                              });
+                              approvals.current.delete(m.plan!.id);
+                            }}
+                            className="h-9 w-full rounded-xl border border-input bg-background px-3 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          >
+                            {VERA_STOCK_VOICES.map((v) => (
+                              <option key={v} value={v}>
+                                {v}
+                              </option>
+                            ))}
+                          </select>
+                          <div className="flex flex-wrap gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                patchPlan(m.plan!.id, {
+                                  plan: withEstimate({
+                                    ...m.plan!,
+                                    brief: editBrief.trim() || m.plan!.brief,
+                                    goal: editBrief.trim() || m.plan!.goal,
+                                  }),
+                                });
+                                approvals.current.delete(m.plan!.id);
+                                setEditingPlan(null);
+                              }}
+                              className="min-h-9 rounded-full bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                              Save edit — approve again to run
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingPlan(null)}
+                              className="min-h-9 rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                              Back
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      {m.planState === "cancelled" && (
+                        <p className="mt-2 text-xs text-muted-foreground">
+                          Cancelled — nothing spent.
+                        </p>
+                      )}
+                      {m.planState === "running" && (
+                        <p
+                          role="status"
+                          className="mt-2 flex items-center gap-2 text-xs font-semibold"
+                        >
+                          <Loader2
+                            className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none"
+                            aria-hidden
+                          />
+                          {m.progress ?? "Working…"}
+                        </p>
+                      )}
+                      {(m.planState === "done" || m.planState === "failed") && m.result && (
+                        <p className="mt-2 text-xs leading-5">{m.result}</p>
+                      )}
+                      {clipUrls[m.plan.id] && (
+                        <div className="mt-2 flex items-center gap-2">
+                          <Play className="h-4 w-4 shrink-0 text-primary" aria-hidden />
+                          <audio
+                            controls
+                            src={clipUrls[m.plan.id]}
+                            className="h-9 w-full"
+                            aria-label="Generated clip"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  )}
                   {m.role === "assistant" &&
                     filterVeraActions(m.actions ?? [], Boolean(user)).length > 0 && (
                       <div className="mt-3 flex flex-wrap gap-2">
@@ -365,7 +781,7 @@ export function VeraAgent() {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 maxLength={1000}
-                placeholder={`Ask ${VERA_NAME} anything about Vocalis…`}
+                placeholder={`Ask ${VERA_NAME}, or say "make my podcast intro"…`}
                 aria-label={`Ask ${VERA_NAME} a question`}
                 className="h-11 min-w-0 flex-1 rounded-full border border-input bg-background px-4 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               />
@@ -385,7 +801,7 @@ export function VeraAgent() {
             </div>
             <p className="mt-2 text-[11px] leading-4 text-muted-foreground">
               {user
-                ? "Deeper answers use AI and cost no credits. Vera doesn't read your scripts or projects."
+                ? "Asking Vera is free. She only uses text you give her here, and nothing spends credits until you approve a plan."
                 : "Instant answers work signed out. Sign in for deeper answers — still no credits."}
             </p>
           </form>

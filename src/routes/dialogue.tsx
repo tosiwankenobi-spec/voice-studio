@@ -25,6 +25,7 @@ import { saveClip } from "@/lib/library";
 import { taggedDownloadUrl } from "@/lib/ai-tag";
 import { download } from "@/lib/media-client";
 import { notifyVocalisCompletion } from "@/lib/push-client";
+import { readVeraSetup, veraSetupKey } from "@/lib/vera-actions";
 
 export const Route = createFileRoute("/dialogue")({
   head: () => publicSeoHead({ title: "Multi-Voice Dialogue — Vocalis by Verolane", description: "Give every speaker a distinct AI voice for podcasts and dialogue in Vocalis by Verolane.", path: "/dialogue" }),
@@ -52,6 +53,18 @@ function Dialogue() {
   const [mix, setMix] = useState<string | null>(null);
   const [directions, setDirections] = useState<Record<number, Delivery>>({});
   const [format, setFormat] = useState<ExportFormat>("mp3");
+
+  // Vera action-mode setup: cast + speaker-tagged lines, consumed once.
+  useEffect(() => {
+    if (!user) return;
+    const seed = readVeraSetup(sessionStorage.getItem(veraSetupKey(user.id)), "dialogue");
+    if (!seed) return;
+    sessionStorage.removeItem(veraSetupKey(user.id));
+    if (seed.script) setScript(seed.script);
+    if (Object.keys(seed.cast).length) setCast(seed.cast);
+    toast.success("Vera cast this scene — review the lines, then generate when ready");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
 
   useEffect(
     () => () => {

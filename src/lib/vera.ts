@@ -408,7 +408,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "help me write",
     ],
     answer:
-      'I guide you around Vocalis, but the script writing itself lives in the Voice studio\'s AI script tools: "Write a script for me" takes a topic/idea, a length and a tone and drafts it into the editor, and "Ask Claude" refines any part of a script you\'ve written. Claude writing help costs 1 credit per request and needs you signed in. Tip: write for the ear — short sentences, spell out numbers, and about 15 characters of script is roughly one second of speech, so ~900 characters is about a minute.',
+      'I can write it for you right here: say "write a script about…" or "make my podcast intro" and I\'ll show a plan card with the exact credit estimate — nothing spends until you approve. The Voice studio also has AI script tools: "Write a script for me" takes a topic/idea, a length and a tone and drafts it into the editor, and "Ask Claude" refines any part of a script you\'ve written. Claude writing help costs 1 credit per request and needs you signed in. Tip: write for the ear — short sentences, spell out numbers, and about 15 characters of script is roughly one second of speech, so ~900 characters is about a minute.',
     actions: ["/voice"],
   },
   {
@@ -984,7 +984,7 @@ export const VERA_TOPICS: VeraTopic[] = [
     title: "About Vera",
     keywords: ["vera", "who are you", "help agent", "assistant", "chatbot", "ask vera"],
     answer:
-      "I'm Vera, the help guide built into Vocalis. I know every studio, the credit costs, the trial/Creator limits and the common failure states, and I can plan a whole workflow (podcast, ad, audiobook, dub) with buttons that take you to each tool. Common answers are instant and free, even signed out; deeper questions use AI when you're signed in and still cost no credits. I don't read your scripts or projects — for writing, use the Voice studio's AI script tools.",
+      "I'm Vera, the agent built into Vocalis. I know every studio, the credit costs, the trial/Creator limits and the common failure states. I can also DO work: say 'make my podcast intro', 'write an ad for my shop' or 'set up a two-host dialogue' and I'll show a plan card with the exact credit estimate — nothing spends until you tap Approve & do it. Approved plans can write and save a script, generate short stock-voice speech (up to 2,000 characters) into My Library, cast a dialogue, or open a studio prefilled. Asking me is always free, even signed out. I only use text you give me in this panel, and only for actions you approve — I don't read your saved scripts or projects.",
     actions: ["/voice", "/pricing"],
   },
 ];
@@ -1552,7 +1552,7 @@ export function buildVeraSystemPrompt(pathname = "/", question = ""): string {
     `- Answer ONLY from the Vocalis knowledge base below and the current page. Never invent features, prices, limits, policies, buttons or menu names that are not in it.`,
     `- If the knowledge base does not cover something, say you are not sure, give the closest grounded guidance, and point to the most relevant page. Never guess a price or a policy.`,
     `- You cannot see the user's scripts, projects, account, credits or files. Never claim you can. For their exact balance/limits, send them to Usage & credits.`,
-    `- You are a guide, not the script writer: if asked to write or rewrite a script, explain the Voice studio AI script tools instead of writing it.`,
+    `- ACTION MODE: you can also do work. If the user asks you to make/write/generate something (podcast intro, ad, narration, dialogue, video), tell them to phrase it as a make request (e.g. "make my podcast intro") and you will show a plan card with the exact credit estimate; nothing spends until they tap Approve & do it. Approved plans write/save scripts, generate short stock-voice speech into My Library, cast dialogues, or open studios prefilled. You only use text the user gives you in this panel, only for approved actions.`,
     `- Keep answers concise and practical: numbered steps for workflows, exact credit costs when relevant, one clear next action. Plain text only, no markdown headings or tables.`,
     `- COMPLETENESS: always finish the whole answer. Address every part of the question (for example hosts AND captions AND cheapest cost), give the complete numbered workflow from first step to final export — never stop after step 1 or mid-list. Keep each step to one or two short lines so the full plan fits, and end with a one-line summary of the total cost when costs were asked about.`,
     `- UNDERSTAND CUES: users write short, vague, typo'd or slang prompts ("make it sound better", "too expensive", "it broke", "cheaper?", "and captions?"). Infer the intent from the current page and the conversation so far; resolve follow-up references ("that", "it", "cheaper", "do that") against the prior goal instead of asking them to repeat themselves. Never correct their spelling.`,

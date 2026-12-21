@@ -247,7 +247,8 @@ describe("Vera input validation and prompt grounding", () => {
     expect(prompt).toContain("Never invent features, prices, limits, policies");
     expect(prompt).toContain("CA$39/month + tax");
     expect(prompt).toContain("[[open:/pricing]]");
-    expect(prompt).toContain("not the script writer");
+    expect(prompt).toContain("ACTION MODE");
+    expect(prompt).toContain("nothing spends until they tap Approve");
     expect(prompt).not.toContain("https://");
   });
 
