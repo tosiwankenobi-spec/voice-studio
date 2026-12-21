@@ -263,6 +263,22 @@ describe("Vera instant answers", () => {
     );
   });
 
+  it("routes EQ questions to the 5-band EQ, neighbours unchanged", () => {
+    expect(instantAnswer("How do I equalize my recording?", "/")?.topicId).toBe("eq");
+    expect(instantAnswer("Can I boost the bass on this clip?", "/")?.topicId).toBe("eq");
+    expect(instantAnswer("My recording has too much mud, how do I cut it?", "/")?.topicId).toBe(
+      "eq",
+    );
+    // Reverb, pitch and identity questions still go to their own tools.
+    expect(instantAnswer("How do I add reverb to my recording?", "/")?.topicId).toBe(
+      "effects-rack",
+    );
+    expect(instantAnswer("Make it sound like an old radio", "/")?.topicId).toBe("effects-rack");
+    expect(instantAnswer("How do I shift the pitch of my recording?", "/")?.topicId).toBe(
+      "pitch-shift",
+    );
+  });
+
   it("search ranks the right topic first", () => {
     expect(searchKnowledge("pronunciation dictionary say it as", "/")[0]?.topic.id).toBe(
       "pronunciations",

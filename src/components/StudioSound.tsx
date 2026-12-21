@@ -21,6 +21,7 @@ import { ChapterSplitter } from "@/components/ChapterSplitter";
 import { ClipTrim } from "@/components/ClipTrim";
 import { SilenceTrim } from "@/components/SilenceTrim";
 import { EffectsRack } from "@/components/EffectsRack";
+import { Equalizer } from "@/components/Equalizer";
 import { PitchShift } from "@/components/PitchShift";
 import { SpeedChange } from "@/components/SpeedChange";
 import { useAuth } from "@/hooks/useAuth";
@@ -653,6 +654,7 @@ export function StudioSound() {
       <SpeedChange source={source} />
       <PitchShift source={source} />
       <EffectsRack source={source} />
+      <Equalizer source={source} />
     </div>
   );
 }

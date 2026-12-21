@@ -25,8 +25,8 @@ function EnhancePage() {
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
           Make a rough recording sound finished — noise cleanup, clarity, even levels, proper
           loudness, a silence trimmer for long pauses, a clip trimmer with fades, a chapter splitter
-          for long recordings, a speed changer, a pitch shifter and an effects rack (reverb, echo,
-          old radio), all on this device, free, no credits.
+          for long recordings, a speed changer, a pitch shifter, an effects rack (reverb, echo, old
+          radio) and a 5-band EQ, all on this device, free, no credits.
         </p>
         <div className="mt-5">
           <StudioSound />

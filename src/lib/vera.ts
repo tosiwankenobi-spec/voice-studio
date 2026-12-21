@@ -1630,6 +1630,25 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
+    id: "eq",
+    title: "5-band EQ (tone shaping)",
+    keywords: [
+      "equalizer",
+      "5-band eq",
+      "eq my recording",
+      "boost the bass",
+      "cut the mud",
+      "too much bass",
+      "too much treble",
+      "tone controls",
+      "warm narrator eq",
+      "voice clarity eq",
+    ],
+    answer:
+      "The 5-band EQ on the Studio Sound page (/enhance, under the Effects rack) shapes a recording's tone, free and entirely in your browser — nothing leaves your device until you tap Save, and the original is never overwritten. Load the recording the same way as Studio Sound (upload, record, or My Library clip), then move five sliders — Low 100 Hz (bass weight), Low-mid 300 Hz (mud), Mid 1 kHz (voice body), High-mid 3.5 kHz (clarity) and High 10 kHz (air) — from -12 to +12 dB each, or start from a preset: Flat, Voice clarity, Warm narrator, Bright/airy, Bass boost, De-mud or Podcast. The graph shows the real computed response curve. A/B the original against the render, then save to My Library labelled like 'EQ · Voice clarity' (or 'EQ · custom'), download WAV/MP3, or send it to Timeline. Honest limits: boosts raise the level and can clip, so the render is limited to a -1 dB ceiling and heavy boosts sound squashed rather than distorted — cutting is often cleaner than boosting. Flat is an exact copy. Signed out you can render and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
     id: "vera-help",
     title: "About Vera",
     keywords: ["vera", "who are you", "help agent", "assistant", "chatbot", "ask vera"],
@@ -2133,6 +2152,16 @@ export function instantAnswer(
     )
   ) {
     return topicInstant(topicById("audiogram"));
+  }
+  // EQ cues: "equalize my recording", "boost the bass", "cut the
+  // mud" — before effects-rack so tone words land here ("old radio"
+  // stays effects-rack; it isn't an EQ cue).
+  if (
+    /\b(equali[sz]er|equali[sz]e|5[- ]band eq|eq (my|the|this|a) (recording|clip|audio|voice|podcast)|boost (the )?bass|bass boost|cut (the )?mud|de[- ]mud|too much (bass|treble|mud)|more (bass|treble|air|warmth) (in|on)|tone controls?|warm(er)? (narrator|voice) (eq|sound|tone))\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("eq"));
   }
   // Effects-rack cues: "add reverb", "cave echo", "sound like a
   // cathedral" — before pitch/speed so space words land here.
