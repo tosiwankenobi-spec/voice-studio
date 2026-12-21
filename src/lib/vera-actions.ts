@@ -436,7 +436,18 @@ export function planFromQuestion(question: string): VeraPlan | null {
   // Voice-design and emotion-tag direction are guidance, not make plans:
   // "find me a warm narrator voice", "make it whisper the last line".
   if (/\b(find|pick|choose|cast|design|recommend|suggest)\b[^.]*\bvoice\b/i.test(q)) return null;
-  if (/\b(whisper|whispers|pause|excited|calm)\b[^.]*\b(last line|first line|ending|beginning)\b/i.test(q))
+  if (
+    /\b(whisper|whispers|pause|excited|calm)\b[^.]*\b(last line|first line|ending|beginning)\b/i.test(
+      q,
+    )
+  )
+    return null;
+  // Built-in sounds are guidance (free panel in Timeline), not make plans —
+  // unless the goal itself is a make request like a podcast intro.
+  if (
+    /\b(sound effects?|sfx|music beds?|whoosh|applause|background music)\b/i.test(q) &&
+    !/\b(podcast intro|intro for|ad for|narration|audiobook)\b/i.test(q)
+  )
     return null;
   const userText = quotedText(q);
   const hit = TEMPLATES.find((t) => t.match.test(q));

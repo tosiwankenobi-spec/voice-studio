@@ -27,6 +27,7 @@ import { PronunciationHints } from "@/components/PronunciationHints";
 import { VoicePresets } from "@/components/VoicePresets";
 import { EmotionTagPicker } from "@/components/EmotionTagPicker";
 import { VoiceDesign } from "@/components/VoiceDesign";
+import { SoundsPanel } from "@/components/SoundsPanel";
 import { previewSlice, spokenChars, spokenText } from "@/lib/emotion-tags";
 import { captionFile, type CharacterAlignment, type TimedWord } from "@/lib/captions";
 import { notifyVocalisCompletion } from "@/lib/push-client";
@@ -394,6 +395,13 @@ function Studio() {
               </div>
             </section>
           </aside>
+        </div>
+        <div className="mt-4">
+          <SoundsPanel signedIn={!!user} />
+          <p className="mt-2 text-[11px] text-muted-foreground">
+            Save a bed or effect here, then layer it under your voice in Timeline Studio — music
+            ducks automatically while narration plays.
+          </p>
         </div>
       </main>
     </div>

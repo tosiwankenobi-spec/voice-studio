@@ -71,6 +71,22 @@ export async function saveRecording(blob: Blob, name: string) {
   }
 }
 
+/** Saves a built-in sound/music bed (free, procedurally rendered WAV) to My Library. */
+export async function saveSound(blob: Blob, name: string) {
+  const { data: u } = await supabase.auth.getUser();
+  if (!u.user) throw new Error("Sign in to save sounds.");
+  const path = `${u.user.id}/sounds/${crypto.randomUUID()}.wav`;
+  const up = await supabase.storage.from("clips").upload(path, blob, { contentType: "audio/wav" });
+  if (up.error) throw up.error;
+  const { error } = await supabase
+    .from("clips")
+    .insert({ voice: "Built-in sound", text: name.slice(0, 5000), storage_path: path });
+  if (error) {
+    await supabase.storage.from("clips").remove([path]);
+    throw error;
+  }
+}
+
 /** Saves an exported video without blocking its download if storage is unavailable. */
 export async function saveVideo(blob: Blob, prompt: string) {
   const { data: u } = await supabase.auth.getUser();

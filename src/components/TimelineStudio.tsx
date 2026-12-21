@@ -26,6 +26,8 @@ import { useExportOptions } from "@/components/ExportOptions";
 import { download } from "@/lib/media-client";
 import { saveVideo } from "@/lib/library";
 import { RecordStudio } from "@/components/RecordStudio";
+import { SoundsPanel } from "@/components/SoundsPanel";
+import { soundFileName, type BuiltInSound } from "@/lib/sounds";
 import type { RecordMode } from "@/lib/recording";
 import { toSrt, toVtt } from "@/lib/captions";
 import { exportVideo } from "@/lib/video-export";
@@ -87,6 +89,7 @@ export function TimelineStudio() {
   const [library, setLibrary] = useState<LibraryItem[] | null>(null);
   const [showLibrary, setShowLibrary] = useState(false);
   const [showRecord, setShowRecord] = useState(false);
+  const [showSounds, setShowSounds] = useState(false);
   const [drafts, setDrafts] = useState<{ id: string; title: string }[]>([]);
   const [current, setCurrent] = useState<TimelineDraftRow | null>(null);
   const [saveStatus, setSaveStatus] = useState("");
@@ -418,6 +421,47 @@ export function TimelineStudio() {
       );
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Couldn't add recording");
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function addSound(sound: BuiltInSound, blob: Blob, seconds: number) {
+    setBusy("upload");
+    try {
+      const file = new File([blob], soundFileName(sound, seconds), { type: "audio/wav" });
+      let src = URL.createObjectURL(file);
+      let path: string | undefined;
+      if (user) {
+        const up = await uploadTimelineFile(user.id, file);
+        src = up.url;
+        path = up.path;
+      }
+      const clip: TimelineClip = {
+        id: crypto.randomUUID(),
+        track: "music",
+        kind: "audio",
+        name: sound.name,
+        src,
+        path,
+        start: playhead,
+        duration: Math.max(0.2, seconds),
+        offset: 0,
+        sourceDuration: Math.max(0.2, seconds),
+        volume: sound.kind === "music" ? 0.35 : 0.8,
+        fadeIn: sound.kind === "music" ? Math.min(1, seconds / 4) : 0,
+        fadeOut: sound.kind === "music" ? Math.min(1.5, seconds / 4) : 0,
+        text: `${sound.name} (built-in sound, free)`,
+      };
+      setProject(addClip(project, clip));
+      setSelectedId(clip.id);
+      toast.success(
+        sound.kind === "music"
+          ? `${sound.name} added on the Music track — it ducks under voice.`
+          : `${sound.name} added at the playhead.`,
+      );
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Couldn't add that sound.");
     } finally {
       setBusy("");
     }
@@ -913,6 +957,9 @@ export function TimelineStudio() {
         <Button size="sm" variant="outline" onClick={() => setShowRecord((v) => !v)}>
           Record screen / camera / mic
         </Button>
+        <Button size="sm" variant="outline" onClick={() => setShowSounds((v) => !v)}>
+          <Music className="h-4 w-4" /> Sounds &amp; music beds — free
+        </Button>
         <Button size="sm" variant="outline" onClick={addCaption}>
           <Captions className="h-4 w-4" /> Add caption
         </Button>
@@ -939,6 +986,14 @@ export function TimelineStudio() {
           />
         </label>
       </div>
+
+      {showSounds && (
+        <SoundsPanel
+          signedIn={!!user}
+          projectSeconds={projectDuration(project)}
+          onAdd={addSound}
+        />
+      )}
 
       {showRecord && (
         <RecordStudio

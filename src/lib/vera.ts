@@ -174,6 +174,7 @@ export const VERA_PAGES: Record<VeraRoute, VeraPage> = {
     suggestions: [
       "How does the multitrack timeline work?",
       "How do I add music under my voice?",
+      "Where are the free sound effects and music beds?",
       "How do I trim or split a clip?",
       "How do I export from the timeline?",
     ],
@@ -1071,8 +1072,30 @@ export const VERA_TOPICS: VeraTopic[] = [
       "edit like descript",
     ],
     answer:
-      "Timeline Studio (/timeline) is the multitrack editor: Video/B-roll, Voice, Music and Captions tracks. Add clips from My Library or upload files, drag to move, drag edges to trim, split at the playhead (S key), duplicate, mute/solo tracks, set per-clip volume and fades. Music can duck automatically under voice clips. Captions can be typed, added from a saved script, or auto-built from your voice clips' text. Projects save to your account and autosave. Export is free: MP4/WebM video (16:9, 9:16, 1:1) with burned captions, brand kit and AI label, plus MP3/WAV audio and .srt/.vtt caption files — rendering happens in your browser, so keep the tab open. Video clips on the timeline play muted; put sound on the Voice/Music tracks. Timeline editing itself costs no credits.",
+      "Timeline Studio (/timeline) is the multitrack editor: Video/B-roll, Voice, Music and Captions tracks. Add clips from My Library or upload files, drag to move, drag edges to trim, split at the playhead (S key), duplicate, mute/solo tracks, set per-clip volume and fades. Music can duck automatically under voice clips, and the free built-in Sounds & music beds panel adds royalty-free beds and effects at the playhead. Captions can be typed, added from a saved script, or auto-built from your voice clips' text. Projects save to your account and autosave. Export is free: MP4/WebM video (16:9, 9:16, 1:1) with burned captions, brand kit and AI label, plus MP3/WAV audio and .srt/.vtt caption files — rendering happens in your browser, so keep the tab open. Video clips on the timeline play muted; put sound on the Voice/Music tracks. Timeline editing itself costs no credits.",
     actions: ["/timeline", "/library"],
+  },
+  {
+    id: "sounds-music-beds",
+    title: "Built-in sound effects & music beds",
+    keywords: [
+      "sound effects",
+      "sfx",
+      "music bed",
+      "music beds",
+      "background music",
+      "royalty free music",
+      "free music",
+      "whoosh",
+      "applause sound",
+      "rain sound",
+      "intro music",
+      "add music",
+      "sound library",
+    ],
+    answer:
+      "Vocalis has built-in sounds and music beds — free, no credits, royalty-free for your projects. In Timeline Studio tap 'Sounds & music beds — free': preview any sound, then Add at playhead puts it on the Music track (beds loop seamlessly, can fit your project length, and duck under voice automatically; set per-clip volume/fades in the inspector). Beds include Calm Piano, Corporate Pulse, Lo-fi Chill, Cinematic Pad, Upbeat Pop and Ambient Drift; effects cover whoosh/riser/impact transitions, ding/notification/success UI sounds, rain/wind/birds ambience, applause and room tone. The same panel in the Voice studio previews, downloads WAV, or saves to My Library. These are built-in sounds rendered in your browser — not AI-generated audio — so they cost nothing and work signed out for preview/download.",
+    actions: ["/timeline", "/voice"],
   },
   {
     id: "vera-help",
@@ -1103,7 +1126,7 @@ export const VERA_PLANS: VeraPlan[] = [
       "AI filler cleanup: review timestamped fillers/retakes, toggle categories, A/B preview, apply. Free and undoable.",
       "Edit like text: cut mistakes on the transcript; patch any wrong word by re-speaking it in your saved or a stock voice.",
       "Optional: Social clips → Suggest moments → export captioned clips to promote the episode.",
-      "Final assembly in Timeline Studio: record or add clips, layer intro music (ducked under voice) and captions on tracks.",
+      "Final assembly in Timeline Studio: add a free built-in music bed (ducked under voice), a whoosh into the intro, and captions on tracks.",
       "Export/save the finished episode to My Library; download MP3/WAV and .srt/.vtt captions where offered.",
     ],
     actions: ["/editor", "/timeline", "/library"],
@@ -1531,6 +1554,14 @@ export function instantAnswer(
     /\b(make|add|put|use|tag|last line|first line|ending|beginning)\b/.test(norm)
   ) {
     return topicInstant(topicById("emotion-tags"));
+  }
+  // Sounds cues: "add a whoosh", "music bed for my podcast", "free sound effects".
+  if (
+    /\b(sound effects?|sfx|music beds?|background music|intro music|whoosh|applause|rain sound|room tone)\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("sounds-music-beds"));
   }
   // Voice-design cues: "find me a warm narrator voice".
   if (
