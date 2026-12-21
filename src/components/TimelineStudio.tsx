@@ -54,7 +54,21 @@ import {
 import { exportVideo } from "@/lib/video-export";
 import { readVeraSetup, veraSetupKey } from "@/lib/vera-actions";
 import { batchTimelineKey, readBatchTimelineHandoff } from "@/lib/batch";
-import { capturePersonalTemplate, readTemplateSetup, templateSetupKey } from "@/lib/templates";
+import {
+  capturePersonalTemplate,
+  readTemplateSetup,
+  templateSetupKey,
+  validateTemplateName,
+  TEMPLATE_NAME_MAX,
+} from "@/lib/templates";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { savePersonalTemplate } from "@/lib/template-store";
 import { renderSoundWav, soundById } from "@/lib/sounds";
 import { supabase } from "@/integrations/supabase/client";
@@ -146,6 +160,11 @@ export function TimelineStudio() {
   const [current, setCurrent] = useState<TimelineDraftRow | null>(null);
   const [saveStatus, setSaveStatus] = useState("");
   const [busy, setBusy] = useState("");
+  const [templateDialog, setTemplateDialog] = useState(false);
+  const [templateName, setTemplateName] = useState("");
+  const [templateIncludeText, setTemplateIncludeText] = useState(false);
+  const [templateError, setTemplateError] = useState("");
+  const [templateSaving, setTemplateSaving] = useState(false);
   const undoStack = useRef<TimelineProject[]>([]);
   const audioEls = useRef(new Map<string, HTMLAudioElement>());
   const videoEl = useRef<HTMLVideoElement | null>(null);
@@ -389,30 +408,45 @@ export function TimelineStudio() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 
-  async function saveAsTemplate() {
+  function openSaveAsTemplate() {
     if (!user) {
       toast.error("Sign in to save your own templates.");
       return;
     }
-    const name = window.prompt("Template name", project.title)?.trim();
-    if (!name) return;
-    const includeText = window.confirm(
-      "Include your caption/script text in this template? Cancel keeps structure only — no media, no words.",
-    );
+    setTemplateName(project.title?.trim() || "My template");
+    setTemplateIncludeText(false);
+    setTemplateError("");
+    setTemplateDialog(true);
+  }
+
+  async function saveAsTemplate() {
+    if (!user || templateSaving) return;
+    const checked = validateTemplateName(templateName);
+    if ("error" in checked) {
+      setTemplateError(checked.error);
+      return;
+    }
+    setTemplateSaving(true);
+    setTemplateError("");
     try {
       const template = capturePersonalTemplate(
         project,
-        name,
+        checked.name,
         exportOpts.settings.format,
         anglesInUse,
-        includeText,
+        templateIncludeText,
       );
       await savePersonalTemplate(template, user.id);
+      setTemplateDialog(false);
       toast.success(
-        `Template “${template.name}” saved${includeText ? " with your text" : " (structure only)"} — find it under Templates.`,
+        `Template “${template.name}” saved${templateIncludeText ? " with your text" : " (structure only)"} — find it under Templates.`,
       );
     } catch (e) {
-      toast.error(errorMessage(e, "Couldn't save that template."));
+      const reason = errorMessage(e, "Couldn't save that template.");
+      setTemplateError(reason);
+      toast.error(reason);
+    } finally {
+      setTemplateSaving(false);
     }
   }
 
@@ -954,9 +988,82 @@ export function TimelineStudio() {
             Save a copy
           </Button>
         )}
-        <Button size="sm" variant="outline" onClick={() => void saveAsTemplate()}>
+        <Button size="sm" variant="outline" onClick={openSaveAsTemplate}>
           Save as template
         </Button>
+        <Dialog
+          open={templateDialog}
+          onOpenChange={(open) => {
+            if (!templateSaving) setTemplateDialog(open);
+          }}
+        >
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Save as template</DialogTitle>
+              <DialogDescription>
+                Keeps the structure only — tracks, caption look, aspect, multicam cuts and built-in
+                sound choices. Your media is never copied into a template.
+              </DialogDescription>
+            </DialogHeader>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void saveAsTemplate();
+              }}
+              className="grid gap-4"
+            >
+              <label className="grid gap-1.5 text-sm font-medium">
+                Template name
+                <Input
+                  autoFocus
+                  value={templateName}
+                  maxLength={TEMPLATE_NAME_MAX}
+                  onChange={(e) => {
+                    setTemplateName(e.target.value);
+                    setTemplateError("");
+                  }}
+                  aria-invalid={!!templateError}
+                  aria-describedby={templateError ? "template-name-error" : undefined}
+                  placeholder="e.g. My podcast setup"
+                />
+              </label>
+              <label className="flex items-start gap-2.5 text-sm">
+                <input
+                  type="checkbox"
+                  className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
+                  checked={templateIncludeText}
+                  onChange={(e) => setTemplateIncludeText(e.target.checked)}
+                />
+                <span>
+                  Include my caption/script text
+                  <span className="block text-xs font-normal text-muted-foreground">
+                    Off by default: no words are kept, just the structure. Tick this only if you
+                    want the template to start with your current text.
+                  </span>
+                </span>
+              </label>
+              {templateError && (
+                <p id="template-name-error" role="alert" className="text-sm text-destructive">
+                  {templateError}
+                </p>
+              )}
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={templateSaving}
+                  onClick={() => setTemplateDialog(false)}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={templateSaving}>
+                  {templateSaving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
+                  Save template
+                </Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
         <span role="status" className="text-xs text-muted-foreground">
           {saveStatus ||
             (current

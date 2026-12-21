@@ -10,6 +10,8 @@ import {
   personalTemplateSetup,
   readTemplateSetup,
   templateEstimate,
+  validateTemplateName,
+  TEMPLATE_NAME_MAX,
 } from "./templates";
 
 let n = 0;
@@ -189,5 +191,24 @@ describe("template handoff", () => {
     expect(readTemplateSetup(null, "timeline")).toBeNull();
     const book = buildTemplateSetup("audiobook-chapter", ids)!;
     expect(readTemplateSetup(JSON.stringify(book), "batch")?.batchText).toContain("Chapter 2");
+  });
+});
+
+describe("template name validation (save dialog)", () => {
+  it("trims and accepts a normal name", () => {
+    expect(validateTemplateName("  My podcast setup  ")).toEqual({ name: "My podcast setup" });
+  });
+  it("rejects empty and whitespace-only names", () => {
+    expect(validateTemplateName("")).toEqual({ error: "Give your template a name first." });
+    expect(validateTemplateName("   ")).toEqual({ error: "Give your template a name first." });
+  });
+  it("caps length", () => {
+    const long = "x".repeat(TEMPLATE_NAME_MAX + 1);
+    expect(validateTemplateName(long)).toEqual({
+      error: `Keep the name to ${TEMPLATE_NAME_MAX} characters or fewer.`,
+    });
+    expect(validateTemplateName("x".repeat(TEMPLATE_NAME_MAX))).toEqual({
+      name: "x".repeat(TEMPLATE_NAME_MAX),
+    });
   });
 });

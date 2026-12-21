@@ -13,9 +13,11 @@ import { VoiceConsent, type ConsentRecording } from "@/components/VoiceConsent";
 import { useMicRecorder } from "@/hooks/useMicRecorder";
 import { createVoice, listVoices, renameVoice } from "@/lib/voices";
 import { deleteMyVoice } from "@/lib/media.functions";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 
 export const Route = createFileRoute("/_authenticated/voices")({
-  head: () => privateSeoHead("My Voices — Vocalis by Verolane", "Your private Vocalis by Verolane voices."),
+  head: () =>
+    privateSeoHead("My Voices — Vocalis by Verolane", "Your private Vocalis by Verolane voices."),
   component: Voices,
 });
 
@@ -27,6 +29,8 @@ function Voices() {
   const [busy, setBusy] = useState(false);
   const [consent, setConsent] = useState<ConsentRecording | null>(null);
   const [consentKey, setConsentKey] = useState(0);
+  const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string } | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const input = useRef<HTMLInputElement>(null);
 
   async function add(file: File) {
@@ -64,13 +68,16 @@ function Voices() {
       toast.error(e instanceof Error ? e.message : "Rename failed");
     }
   }
-  async function del(id: string, n: string) {
-    if (!confirm(`Delete "${n}"? This also removes it from your ElevenLabs account.`)) return;
+  async function del(id: string) {
+    setDeleting(true);
     try {
       await remove({ data: { id } });
+      setPendingDelete(null);
       qc.invalidateQueries({ queryKey: ["voices"] });
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Delete failed");
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -157,7 +164,7 @@ function Voices() {
                   size="icon"
                   variant="ghost"
                   aria-label={`Delete ${v.name}`}
-                  onClick={() => del(v.id, v.name)}
+                  onClick={() => setPendingDelete({ id: v.id, name: v.name })}
                 >
                   <Trash2 className="h-4 w-4" />
                 </Button>
@@ -173,6 +180,20 @@ function Voices() {
           ))}
         </div>
       </main>
+      <ConfirmDialog
+        open={!!pendingDelete}
+        onOpenChange={(open) => {
+          if (!open && !deleting) setPendingDelete(null);
+        }}
+        title={`Delete "${pendingDelete?.name ?? ""}"?`}
+        description="This also removes it from your ElevenLabs account. This can't be undone."
+        confirmLabel="Delete voice"
+        destructive
+        busy={deleting}
+        onConfirm={() => {
+          if (pendingDelete) void del(pendingDelete.id);
+        }}
+      />
     </div>
   );
 }

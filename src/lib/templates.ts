@@ -342,6 +342,18 @@ export type PersonalTemplate = {
 
 const soundIdByName = (name: string) => BUILT_IN_SOUNDS.find((s) => s.name === name)?.id ?? null;
 
+export const TEMPLATE_NAME_MAX = 80;
+
+/** Validate a personal-template name from the save dialog. Returns the
+ * trimmed name, or a plain reason the form can show inline. */
+export function validateTemplateName(raw: string): { name: string } | { error: string } {
+  const name = raw.trim();
+  if (!name) return { error: "Give your template a name first." };
+  if (name.length > TEMPLATE_NAME_MAX)
+    return { error: `Keep the name to ${TEMPLATE_NAME_MAX} characters or fewer.` };
+  return { name };
+}
+
 /**
  * Capture a project's structure as a personal template. Media src/path and
  * word timings are always stripped; clip names become generic (built-in

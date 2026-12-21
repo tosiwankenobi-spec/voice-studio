@@ -19,6 +19,7 @@ import {
   type TemplateSetup,
 } from "@/lib/templates";
 import { errorMessage } from "@/lib/timeline";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 
 const STUDIO_ROUTE = { timeline: "/timeline", batch: "/batch", dialogue: "/dialogue" } as const;
 const STUDIO_LABEL = { timeline: "Timeline", batch: "Batch Studio", dialogue: "Multi-voice" };
@@ -28,6 +29,8 @@ export function TemplatesGallery() {
   const { user, ready } = useAuth();
   const navigate = useNavigate();
   const [mine, setMine] = useState<PersonalTemplateRow[] | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<PersonalTemplateRow | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     if (!user) return;
@@ -52,12 +55,16 @@ export function TemplatesGallery() {
   }
 
   async function remove(row: PersonalTemplateRow) {
+    setDeleting(true);
     try {
       await deletePersonalTemplate(row.id);
       setMine((prev) => (prev ?? []).filter((r) => r.id !== row.id));
+      setPendingDelete(null);
       toast.success(`Deleted template “${row.template.name}”.`);
     } catch (e) {
       toast.error(errorMessage(e, "Couldn't delete that template."));
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -154,7 +161,7 @@ export function TemplatesGallery() {
                     size="sm"
                     variant="ghost"
                     aria-label={`Delete template ${row.template.name}`}
-                    onClick={() => void remove(row)}
+                    onClick={() => setPendingDelete(row)}
                   >
                     <Trash2 className="h-4 w-4" aria-hidden />
                   </Button>
@@ -164,6 +171,20 @@ export function TemplatesGallery() {
           </ul>
         )}
       </section>
+      <ConfirmDialog
+        open={!!pendingDelete}
+        onOpenChange={(open) => {
+          if (!open && !deleting) setPendingDelete(null);
+        }}
+        title={`Delete template “${pendingDelete?.template.name ?? ""}”?`}
+        description="This removes your saved template structure. Projects you already started from it are not affected."
+        confirmLabel="Delete template"
+        destructive
+        busy={deleting}
+        onConfirm={() => {
+          if (pendingDelete) void remove(pendingDelete);
+        }}
+      />
     </div>
   );
 }
