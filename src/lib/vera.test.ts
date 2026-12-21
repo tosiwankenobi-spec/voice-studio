@@ -212,6 +212,19 @@ describe("Vera instant answers", () => {
     );
   });
 
+  it("routes speed questions to the speed changer", () => {
+    expect(instantAnswer("How do I speed up my recording?", "/")?.topicId).toBe("speed-change");
+    expect(instantAnswer("Slow down my clip but keep the pitch", "/enhance")?.topicId).toBe(
+      "speed-change",
+    );
+    expect(instantAnswer("How do I make a chipmunk voice?", "/")?.topicId).toBe("speed-change");
+    // Pause-tightening and chapter splitting still route to their tools.
+    expect(instantAnswer("How do I trim the long pauses?", "/")?.topicId).toBe("silence-trim");
+    expect(instantAnswer("How do I split my recording into chapters?", "/")?.topicId).toBe(
+      "chapter-splitter",
+    );
+  });
+
   it("search ranks the right topic first", () => {
     expect(searchKnowledge("pronunciation dictionary say it as", "/")[0]?.topic.id).toBe(
       "pronunciations",

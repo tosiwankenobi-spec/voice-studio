@@ -1572,6 +1572,25 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/audiogram", "/enhance", "/library"],
   },
   {
+    id: "speed-change",
+    title: "Speed changer (faster/slower, keep pitch)",
+    keywords: [
+      "speed changer",
+      "speed up recording",
+      "slow down recording",
+      "faster audio",
+      "slower audio",
+      "keep pitch",
+      "chipmunk voice",
+      "time stretch",
+      "playback speed",
+      "fit to length",
+    ],
+    answer:
+      "The Speed changer on the Studio Sound page (/enhance, under the Chapter splitter) speeds a recording up or slows it down, free and entirely in your browser — nothing leaves your device until you tap Save, and the original is never overwritten. Load the recording the same way as Studio Sound (upload, record, or My Library clip), pick a speed from 0.5x to 2x with the slider or presets, or type a target length and it works out the speed (if the target needs more than 2x or under 0.5x it says so and lands as close as it can). Two modes: Keep pitch time-stretches so the voice stays itself, but artefacts grow at the extremes — past about 1.5x or under 0.7x it can sound echoey; Pitch shifts resamples, so faster is chipmunk and slower is deep, clean but a different voice. A/B the original against the render, then save to My Library labelled with the speed and mode, download WAV/MP3, or send it to Timeline. Signed out you can render and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
     id: "vera-help",
     title: "About Vera",
     keywords: ["vera", "who are you", "help agent", "assistant", "chatbot", "ask vera"],
@@ -2075,6 +2094,16 @@ export function instantAnswer(
     )
   ) {
     return topicInstant(topicById("audiogram"));
+  }
+  // Speed-changer cues: "speed up my recording", "keep the pitch",
+  // "chipmunk" — recording context required so TTS pacing direction
+  // ("say it slower") doesn't land here.
+  if (
+    /\b(speed changer|speed (up|down) (my|the|this|a) (recording|clip|audio|podcast|voice)|slow (down )?(my|the|this|a) (recording|clip|audio|podcast)|make (my|the|this|a) (recording|clip|audio) (faster|slower)|keep (the )?pitch|chipmunk|time[- ]stretch|playback speed|fit (my|the|this|it) (recording|clip|audio)? ?to \d)/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("speed-change"));
   }
   // Chapter-splitter cues: "split my recording into chapters",
   // "YouTube chapters" — before clip/silence/batch chapter wording.

@@ -20,6 +20,7 @@ import { RecordStudio } from "@/components/RecordStudio";
 import { ChapterSplitter } from "@/components/ChapterSplitter";
 import { ClipTrim } from "@/components/ClipTrim";
 import { SilenceTrim } from "@/components/SilenceTrim";
+import { SpeedChange } from "@/components/SpeedChange";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { encodeWav } from "@/lib/audio";
@@ -647,6 +648,7 @@ export function StudioSound() {
       <SilenceTrim source={source} />
       <ClipTrim source={source} />
       <ChapterSplitter source={source} />
+      <SpeedChange source={source} />
     </div>
   );
 }
