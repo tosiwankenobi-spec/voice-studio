@@ -980,6 +980,44 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/voice", "/pronunciations"],
   },
   {
+    id: "emotion-tags",
+    title: "Emotion tags in scripts",
+    keywords: [
+      "emotion tags",
+      "whisper the last line",
+      "make it whisper",
+      "whispers tag",
+      "inline tags",
+      "delivery tags",
+      "pause tag",
+      "excited tag",
+      "direct the delivery",
+      "change emotion mid script",
+    ],
+    answer:
+      "Put direction right in the script with emotion tags: [whispers], [excited], [calm], [serious], [cheerful], [warm], [sad], [angry], [soft], [energetic], [slow], [fast], [pause], [long pause] and [natural] to reset. A tag applies to everything after it until the next tag — e.g. '[calm] Welcome back. [whispers] This part is a secret. [pause] [excited] Let's go!' Use the tag buttons under the script editor in Voice or Multi-voice to insert at your cursor, or type them. Tags are never spoken aloud and never count toward speech credits. They work with stock, premium and your copied voices, in previews and full generation. To whisper just the last line, put [whispers] right before it. Keep it to 24 directed sections per generation.",
+    actions: ["/voice", "/dialogue"],
+  },
+  {
+    id: "voice-design",
+    title: "Design a voice by description",
+    keywords: [
+      "design a voice",
+      "voice design",
+      "find me a voice",
+      "warm narrator voice",
+      "describe a voice",
+      "cast a voice",
+      "voice casting",
+      "pick a voice for me",
+      "canadian narrator",
+      "right voice",
+    ],
+    answer:
+      "Use \"Design a voice\" in the Voice studio: describe what you want — e.g. 'warm Canadian narrator, 40s, calm' — and Vocalis casts the best-matching real stock and premium library voices, with the reasons for each match. Preview any match free, tap Use voice to apply it (with a fitting delivery style), or save the casting as a preset. It's casting from the real library, not a newly invented voice, and searching costs nothing. Signed out you still get stock-voice matches; sign in to cast from the premium library too.",
+    actions: ["/voice", "/voices"],
+  },
+  {
     id: "vera-help",
     title: "About Vera",
     keywords: ["vera", "who are you", "help agent", "assistant", "chatbot", "ask vera"],
@@ -1427,6 +1465,20 @@ export function instantAnswer(
     !matchPlan(q)
   ) {
     return topicInstant(topicById("first-project"));
+  }
+  // Emotion-tag cues: "make it whisper the last line", "add a pause".
+  if (
+    /\b(whisper|whispers|excited|calm|serious|cheerful|sad|angry|pause)\b/.test(norm) &&
+    /\b(make|add|put|use|tag|last line|first line|ending|beginning)\b/.test(norm)
+  ) {
+    return topicInstant(topicById("emotion-tags"));
+  }
+  // Voice-design cues: "find me a warm narrator voice".
+  if (
+    /\b(find|pick|choose|cast|design|recommend|suggest)\b.*\bvoice\b/.test(norm) ||
+    /\bvoice\b.*\b(for me|like a|that sounds)\b/.test(norm)
+  ) {
+    return topicInstant(topicById("voice-design"));
   }
   const brokeCue =
     /\b(it broke|its broken|not working|doesnt work|does not work|wont work|something broke|help it)\b/.test(

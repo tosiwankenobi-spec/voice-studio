@@ -25,6 +25,9 @@ import { taggedDownloadUrl } from "@/lib/ai-tag";
 import { download } from "@/lib/media-client";
 import { PronunciationHints } from "@/components/PronunciationHints";
 import { VoicePresets } from "@/components/VoicePresets";
+import { EmotionTagPicker } from "@/components/EmotionTagPicker";
+import { VoiceDesign } from "@/components/VoiceDesign";
+import { previewSlice, spokenChars, spokenText } from "@/lib/emotion-tags";
 import { captionFile, type CharacterAlignment, type TimedWord } from "@/lib/captions";
 import { notifyVocalisCompletion } from "@/lib/push-client";
 import { readVeraSetup, veraSetupKey } from "@/lib/vera-actions";
@@ -86,6 +89,25 @@ function Studio() {
   const [scriptId, setScriptId] = useState<string | null>(null);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
   const loaded = useRef(false);
+  const scriptRef = useRef<HTMLTextAreaElement>(null);
+
+  function insertTag(tag: string) {
+    const el = scriptRef.current;
+    const insert = `[${tag}] `;
+    if (!el) {
+      setText((t) => `${insert}${t}`);
+      return;
+    }
+    const start = el.selectionStart ?? text.length;
+    const end = el.selectionEnd ?? start;
+    const next = text.slice(0, start) + insert + text.slice(end);
+    setText(next);
+    requestAnimationFrame(() => {
+      el.focus();
+      const pos = start + insert.length;
+      el.setSelectionRange(pos, pos);
+    });
+  }
   const saving = useRef<Promise<string> | null>(null);
   const scriptIdRef = useRef<string | null>(null);
   async function ensureScript() {
@@ -177,7 +199,9 @@ function Studio() {
     }
   }
 
-  const firstSentence = (sentences(text)[0] ?? "").slice(0, FREE_PREVIEW_CHARS);
+  // Preview keeps leading emotion tags so direction is audible; tags
+  // themselves never count toward the free-preview character cap.
+  const firstSentence = previewSlice(text, FREE_PREVIEW_CHARS);
 
   async function runPreview() {
     if (!user) {
@@ -271,9 +295,10 @@ function Studio() {
             <section className="studio-panel overflow-hidden">
               <div className="flex items-center justify-between gap-3 border-b bg-surface/50 px-5 py-4">
                 <div><p className="text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Your words</p><h2 className="mt-1 font-display text-xl font-semibold">Script editor</h2></div>
-                <span className="rounded-full bg-secondary px-2.5 py-1 font-mono text-[10px] text-muted-foreground">{text.length.toLocaleString()} / 50,000</span>
+                <span className="rounded-full bg-secondary px-2.5 py-1 font-mono text-[10px] text-muted-foreground">{spokenChars(text).toLocaleString()} spoken / 50,000</span>
               </div>
               <Textarea
+                ref={scriptRef}
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 placeholder="Start writing here, paste your script, or let Claude draft it for you…"
@@ -282,6 +307,7 @@ function Studio() {
               />
               <div className="px-5 pb-5">
                 {!user && <p className="mb-3 text-[11px] text-muted-foreground"><Link to="/auth" className="font-semibold text-primary hover:underline">Sign in to save your work</Link></p>}
+                <EmotionTagPicker onInsert={insertTag} disabled={!!busy} />
                 <PronunciationHints text={text} />
                 <ScriptGenerator onScript={setText} disabled={!!busy || !user} />
                 <form className="mt-4 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (ask.trim()) runClaude(ask); }}>
@@ -304,7 +330,17 @@ function Studio() {
             />
           </div>
           <aside className="flex min-w-0 flex-col gap-5">
-            <VoicePresets key={user?.id ?? "guest"} userId={user?.id} voice={voice} style={style} disabled={!!busy} onApply={(preset) => { setVoice(preset.voice); if (!isElevenSelection(preset.voice)) setLibraryName(""); setStyle(preset.style); }} />
+            <VoicePresets key={user?.id ?? "guest"} userId={user?.id} voice={voice} style={style} disabled={!!busy} onApply={(preset) => { setVoice(preset.voice); setLibraryName(isElevenSelection(preset.voice) ? "Premium voice" : ""); setStyle(preset.style); }} />
+            <VoiceDesign
+              userId={user?.id}
+              signedIn={!!user}
+              disabled={!!busy}
+              onApply={(selection, name, designedStyle) => {
+                setVoice(selection);
+                setLibraryName(name);
+                if (designedStyle) setStyle(designedStyle);
+              }}
+            />
             <section className="studio-panel p-5">
               <div className="flex items-center justify-between"><div><p className="text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Narrator</p><h2 className="mt-1 font-display text-xl font-semibold">Choose a voice</h2></div><Link to="/voices" className="text-[11px] font-semibold text-primary hover:underline">My voices</Link></div>
               <div className="mt-4 grid grid-cols-2 gap-2">
@@ -329,8 +365,8 @@ function Studio() {
               </div>
             </section>
             <section className="hero-surface rounded-2xl border border-primary/25 p-5 shadow-glow">
-              <div className="flex items-center justify-between gap-2 text-[11px]"><span className="text-muted-foreground">{sentences(text).length} lines · {text.length.toLocaleString()} characters</span><CostHint kind="tts" units={speechUnits(text, style)} /></div>
-              <Button className="mt-4 w-full" size="lg" disabled={!!busy || !text.trim() || !user} onClick={runVoice}>
+              <div className="flex items-center justify-between gap-2 text-[11px]"><span className="text-muted-foreground">{sentences(spokenText(text)).length} lines · {spokenChars(text).toLocaleString()} spoken characters</span><CostHint kind={isElevenSelection(voice) ? "cloned_tts" : "tts"} units={isElevenSelection(voice) ? spokenChars(text) : speechUnits(spokenText(text), style)} /></div>
+              <Button className="mt-4 w-full" size="lg" disabled={!!busy || !spokenText(text) || !user} onClick={runVoice}>
                 {busy === "voice" ? <Loader2 className="h-4 w-4 animate-spin" /> : <AudioLines className="h-4 w-4" />}
                 {busy === "voice" ? "Generating your voiceover…" : "Generate voiceover"}
               </Button>

@@ -1,3 +1,5 @@
+import { isEmotionTagName } from "./emotion-tags";
+
 /** Multi-voice scripts: lines tagged with a speaker, e.g. `HOST: Hello` or `[Sam] Hi there`. */
 export type DialogueLine = { speaker: string; text: string };
 
@@ -36,7 +38,14 @@ export function parseDialogue(script: string): DialogueLine[] {
     if (!line) continue;
     const m = TAG.exec(line);
     const tag = m ? (m[1] ?? m[2] ?? "").trim() : "";
-    if (m && tag && !NOT_SPEAKERS.has(tag.toLowerCase()) && tag.split(" ").length <= 3) {
+    // Emotion tags ([whispers] …) are delivery direction, not speakers.
+    if (
+      m &&
+      tag &&
+      !NOT_SPEAKERS.has(tag.toLowerCase()) &&
+      !isEmotionTagName(tag) &&
+      tag.split(" ").length <= 3
+    ) {
       const key = tag.toLowerCase();
       if (!names.has(key)) names.set(key, canonical(tag));
       const text = (m[3] ?? "").trim();

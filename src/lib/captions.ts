@@ -1,3 +1,5 @@
+import { spokenText } from "./emotion-tags";
+
 /** Caption timing and layout helpers. Timings are in seconds. */
 export type TimedWord = { w: string; s: number; e: number };
 export type CaptionStyle = "none" | "karaoke" | "subtitle" | "bold";
@@ -15,7 +17,8 @@ export const CAPTION_STYLES: { value: CaptionStyle; label: string }[] = [
  * adding small pauses after punctuation. Used when the TTS provider gives no word timings.
  */
 export function estimateWordTimes(text: string, seconds: number, offset = 0): TimedWord[] {
-  const words = text.split(/\s+/).filter(Boolean);
+  // Emotion tags are direction, never caption text.
+  const words = spokenText(text).split(/\s+/).filter(Boolean);
   if (!words.length || !(seconds > 0)) return [];
   const weight = (w: string) =>
     Math.max(2, w.replace(/[^\p{L}\p{N}]/gu, "").length) +

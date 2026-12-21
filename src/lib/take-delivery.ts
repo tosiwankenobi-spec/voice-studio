@@ -1,6 +1,18 @@
 export const MAX_TAKES = 3;
 export const PAUSES = [0, 0.25, 0.5, 1] as const;
-export const EMOTIONS = ["natural", "warm", "excited", "calm", "serious", "whisper"] as const;
+export const EMOTIONS = [
+  "natural",
+  "warm",
+  "excited",
+  "calm",
+  "serious",
+  "whisper",
+  "cheerful",
+  "sad",
+  "angry",
+  "soft",
+  "energetic",
+] as const;
 export type Emotion = (typeof EMOTIONS)[number];
 export type Delivery = {
   pace: "slower" | "normal" | "faster";
@@ -40,6 +52,11 @@ const EMOTION_PROMPT: Record<Emotion, string> = {
   calm: "calmly and reassuringly",
   serious: "seriously and with gravity",
   whisper: "in a soft whisper",
+  cheerful: "cheerfully, with a smile in the voice",
+  sad: "sadly and quietly",
+  angry: "angrily, sharp and heated",
+  soft: "softly and gently, at low volume",
+  energetic: "with high energy and punch",
 };
 export function deliveryPrompt(settings: Delivery) {
   const emotion = EMOTION_PROMPT[settings.emotion];
@@ -54,6 +71,11 @@ export function elevenVoiceSettings(settings: Delivery) {
     calm: { stability: 0.7, style: 0.1 },
     serious: { stability: 0.65, style: 0.2 },
     whisper: { stability: 0.6, style: 0.35 },
+    cheerful: { stability: 0.4, style: 0.5 },
+    sad: { stability: 0.65, style: 0.3 },
+    angry: { stability: 0.3, style: 0.7 },
+    soft: { stability: 0.7, style: 0.15 },
+    energetic: { stability: 0.3, style: 0.65 },
   };
   return byEmotion[settings.emotion];
 }

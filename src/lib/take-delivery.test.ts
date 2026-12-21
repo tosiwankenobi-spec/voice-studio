@@ -39,7 +39,8 @@ describe("line takes", () => {
     ).toContain('slowly, stressing the word "hello"'));
   it("validates emotion and expresses it for stock and cloned voices", () => {
     expect(deliverySettings({}).emotion).toBe("natural");
-    expect(() => deliverySettings({ emotion: "angry" as never })).toThrow("emotion");
+    expect(() => deliverySettings({ emotion: "furious" as never })).toThrow("emotion");
+    expect(deliverySettings({ emotion: "angry" }).emotion).toBe("angry");
     expect(deliveryPrompt(deliverySettings({ emotion: "excited" }))).toContain("bright excitement");
     expect(elevenVoiceSettings(deliverySettings({ emotion: "excited" })).style).toBeGreaterThan(
       elevenVoiceSettings(deliverySettings({ emotion: "calm" })).style,

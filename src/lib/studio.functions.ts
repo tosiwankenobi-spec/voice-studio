@@ -16,10 +16,17 @@ import {
 } from "@/lib/take-delivery";
 import {
   chunkText,
+  silenceWavLike,
   stitchAudio,
   MAX_LONG_FORM_CHARS,
   MAX_TTS_REQUEST_CHARS,
 } from "@/lib/long-form";
+import {
+  parseTaggedScript,
+  segmentDelivery,
+  spokenText,
+  type TaggedSegment,
+} from "@/lib/emotion-tags";
 import { normalizeElevenVoices, remapElevenVoiceId, type LibraryVoice } from "@/lib/voice-library";
 import { alignmentToWords, normalizeAlignment, type CharacterAlignment } from "@/lib/captions";
 
@@ -99,9 +106,10 @@ export const generateSpeech = createServerFn({ method: "POST" })
       preview?: boolean;
     }) => {
       const text = String(d.text ?? "").trim();
-      if (!text) throw new Error("Write something first.");
+      if (!text || !spokenText(text)) throw new Error("Write something first.");
       if (text.length > MAX_LONG_FORM_CHARS)
         throw new Error(`Keep scripts under ${MAX_LONG_FORM_CHARS.toLocaleString()} characters.`);
+      parseTaggedScript(text); // segment cap check before any spend
       const voice = (VOICES as readonly string[]).includes(d.voice) ? d.voice : "Kore";
       return {
         text,
@@ -113,41 +121,63 @@ export const generateSpeech = createServerFn({ method: "POST" })
     },
   )
   .handler(async ({ data, context }) => {
-    const style = [data.style, data.delivery ? deliveryPrompt(data.delivery) : ""]
+    // Emotion tags are direction, never speech: segment first, then voice
+    // each segment with its own style prompt. Tags don't count as characters.
+    const segments = parseTaggedScript(data.text);
+    const spoken = segments.map((s) => s.text).join(" ");
+    const baseStyle = [data.style, data.delivery ? deliveryPrompt(data.delivery) : ""]
       .filter(Boolean)
       .join(". ");
-    if (data.preview) await reservePreview(context, data.text);
-    else await recordAIUsage(context, "tts", speechUnits(data.text, style));
+    if (data.preview) await reservePreview(context, spoken);
+    else await recordAIUsage(context, "tts", speechUnits(spoken, baseStyle));
     const { spokenPronunciation } = await import("./pronunciation.server");
-    const pronounced = await spokenPronunciation(context.supabase, context.userId, data.text);
-    // Long-form: chunk to the per-request cap (leaving room for the style
-    // prompt), voice each chunk in order, then stitch into one file.
-    const chunks = chunkText(pronounced, MAX_TTS_REQUEST_CHARS - style.length - 2);
     const parts: Uint8Array[] = [];
     let mime = "audio/wav";
-    for (const [i, chunk] of chunks.entries()) {
-      // The end pause belongs only on the final chunk.
-      const chunkStyle =
-        data.delivery && i < chunks.length - 1
-          ? [data.style, deliveryPrompt({ ...data.delivery, pause: 0 })].filter(Boolean).join(". ")
-          : style;
-      const spoken = chunkStyle ? `${chunkStyle}: ${chunk}` : chunk;
-      const res = await fetch(`${GATEWAY}/v1/audio/speech`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${key()}`, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: TTS_MODEL,
-          contents: [{ role: "user", parts: [{ text: spoken }] }],
-          generationConfig: {
-            responseModalities: ["AUDIO"],
-            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: data.voice } } },
-          },
-          stream_format: "audio",
-        }),
-      });
-      if (!res.ok) throw await failure(res);
-      mime = res.headers.get("content-type") || mime;
-      parts.push(new Uint8Array(await res.arrayBuffer()));
+    for (const [si, segment] of segments.entries()) {
+      const delivery = segmentDelivery(data.delivery, segment);
+      const style = [
+        data.style,
+        delivery ? deliveryPrompt({ ...delivery, pause: 0 }) : "",
+        ...segment.tags.map((t) => t.prompt ?? "").filter(Boolean),
+      ]
+        .filter(Boolean)
+        .join(". ");
+      const pronounced = await spokenPronunciation(context.supabase, context.userId, segment.text);
+      // Long-form: chunk to the per-request cap (leaving room for the style
+      // prompt), voice each chunk in order, then stitch into one file.
+      const chunks = chunkText(pronounced, MAX_TTS_REQUEST_CHARS - style.length - 2);
+      for (const [ci, chunk] of chunks.entries()) {
+        // The delivery end-pause belongs only on the very final chunk.
+        const isFinal = si === segments.length - 1 && ci === chunks.length - 1;
+        const chunkStyle =
+          isFinal && delivery?.pause
+            ? [data.style, deliveryPrompt(delivery)].filter(Boolean).join(". ")
+            : style;
+        const text = chunkStyle ? `${chunkStyle}: ${chunk}` : chunk;
+        const res = await fetch(`${GATEWAY}/v1/audio/speech`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${key()}`, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model: TTS_MODEL,
+            contents: [{ role: "user", parts: [{ text }] }],
+            generationConfig: {
+              responseModalities: ["AUDIO"],
+              speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: data.voice } } },
+            },
+            stream_format: "audio",
+          }),
+        });
+        if (!res.ok) throw await failure(res);
+        mime = res.headers.get("content-type") || mime;
+        const audio = new Uint8Array(await res.arrayBuffer());
+        // [pause] becomes real silence in the same WAV format, inserted
+        // before this segment's first chunk.
+        if (segment.pauseBefore > 0 && parts.length && chunk === chunks[0]) {
+          const silence = silenceWavLike(parts[parts.length - 1]!, segment.pauseBefore);
+          if (silence) parts.push(silence);
+        }
+        parts.push(audio);
+      }
     }
     return { audio: toBase64(stitchAudio(parts, mime)), mime, words: [] as { w: string; s: number; e: number }[], alignment: null as CharacterAlignment | null, timingSource: "estimated" as const };
   });
@@ -504,27 +534,43 @@ async function elevenSpeak(
   data: { text: string; voiceId: string; delivery: Delivery | null; speed: number | null; preview: boolean },
   context: Ctx,
 ) {
-  if (data.preview) await reservePreview(context, data.text, "elevenlabs_preview");
-  else await recordAIUsage(context, "cloned_tts", data.text.length);
+  // Emotion tags map to per-segment voice settings; [pause] becomes an
+  // ElevenLabs break tag. Tags are never spoken and never counted.
+  const segments = parseTaggedScript(data.text);
+  const spoken = segments.map((s) => s.text).join(" ");
+  if (data.preview) await reservePreview(context, spoken, "elevenlabs_preview");
+  else await recordAIUsage(context, "cloned_tts", spoken.length);
   const { spokenPronunciation } = await import("./pronunciation.server");
-  const pronounced = await spokenPronunciation(context.supabase, context.userId, data.text);
   const parts: Uint8Array[] = [];
-  const chunks = chunkText(pronounced);
+  // Flatten to (segment, chunk) jobs so alignment offsets stay in order.
+  const jobs: { segment: TaggedSegment; chunk: string; last: boolean }[] = [];
+  for (const segment of segments) {
+    const pronounced = await spokenPronunciation(context.supabase, context.userId, segment.text);
+    for (const chunk of chunkText(pronounced)) jobs.push({ segment, chunk, last: false });
+  }
+  if (jobs.length) jobs[jobs.length - 1]!.last = true;
   const merged: CharacterAlignment = { characters: [], character_start_times_seconds: [], character_end_times_seconds: [] };
   let offset = 0;
   let aligned = true;
-  for (const [i, chunk] of chunks.entries()) {
+  for (const job of jobs) {
+    const delivery = segmentDelivery(data.delivery, job.segment);
+    const base: Delivery = delivery ?? { pace: "normal", emotion: "natural", emphasis: "", pause: 0 };
     const res = await fetch(`${ELEVEN}/v1/text-to-speech/${data.voiceId}/with-timestamps?output_format=mp3_44100_128`, {
       method: "POST",
       headers: { "xi-api-key": elevenKey(), "Content-Type": "application/json" },
       body: JSON.stringify({
-        text: data.delivery ? elevenText(chunk, { ...data.delivery, pause: i === chunks.length - 1 ? data.delivery.pause : 0 }) : chunk,
+        // Break goes before the segment's speech (pauseBefore) — elevenText
+        // appends its break, so prefix manually when needed.
+        text:
+          (job.segment.pauseBefore > 0 && parts.length
+            ? `<break time="${job.segment.pauseBefore}s"/>`
+            : "") + elevenText(job.chunk, { ...base, pause: job.last ? base.pause : 0 }),
         model_id: "eleven_multilingual_v2",
         voice_settings: {
-          ...(data.delivery ? elevenVoiceSettings(data.delivery) : { stability: 0.5, style: 0 }),
+          ...(delivery ? elevenVoiceSettings(delivery) : { stability: 0.5, style: 0 }),
           similarity_boost: 0.85,
           use_speaker_boost: true,
-          ...(data.speed !== null ? { speed: data.speed } : data.delivery ? { speed: deliverySpeed(data.delivery) } : {}),
+          ...(data.speed !== null ? { speed: data.speed } : delivery ? { speed: deliverySpeed(delivery) } : {}),
         },
       }),
     });
@@ -536,6 +582,7 @@ async function elevenSpeak(
     const a = normalizeAlignment(j.alignment) ?? normalizeAlignment(j.normalized_alignment);
     if (!a) aligned = false;
     else {
+      if (merged.characters.length) offset += job.segment.pauseBefore;
       if (merged.characters.length) {
         merged.characters.push(" ");
         merged.character_start_times_seconds.push(offset);
@@ -559,8 +606,9 @@ async function elevenSpeak(
 
 const elevenInput = (d: { text: string; voiceId: string; delivery?: Partial<Delivery>; speed?: number; preview?: boolean }) => {
   const text = String(d.text ?? "").trim();
-  if (!text) throw new Error("Write something first.");
+  if (!text || !spokenText(text)) throw new Error("Write something first.");
   if (text.length > MAX_LONG_FORM_CHARS) throw new Error(`Keep scripts under ${MAX_LONG_FORM_CHARS.toLocaleString()} characters.`);
+  parseTaggedScript(text); // segment cap check before any spend
   if (!/^[A-Za-z0-9]{10,40}$/.test(String(d.voiceId))) throw new Error("Invalid voice.");
   // Saved presets may still carry an expiring Default voice ID; remap server-side too.
   return { text, voiceId: remapElevenVoiceId(d.voiceId), delivery: d.delivery ? deliverySettings(d.delivery) : null,
@@ -588,9 +636,10 @@ export const speakWithMyVoice = createServerFn({ method: "POST" })
       preview?: boolean;
     }) => {
       const text = String(d.text ?? "").trim();
-      if (!text) throw new Error("Write something first.");
+      if (!text || !spokenText(text)) throw new Error("Write something first.");
       if (text.length > MAX_LONG_FORM_CHARS)
         throw new Error(`Keep scripts under ${MAX_LONG_FORM_CHARS.toLocaleString()} characters.`);
+      parseTaggedScript(text); // segment cap check before any spend
       if (!/^[A-Za-z0-9]{10,40}$/.test(String(d.voiceId))) throw new Error("Invalid voice.");
       // Explicit speed (used by dubbing to fit timing) overrides the delivery pace. ElevenLabs accepts 0.7–1.2.
       const speed =

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { publicSeoHead } from "@/lib/seo";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -9,6 +9,8 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { AISignIn } from "@/components/AISignIn";
 import { CostHint } from "@/components/CostHint";
 import { PronunciationHints } from "@/components/PronunciationHints";
+import { EmotionTagPicker } from "@/components/EmotionTagPicker";
+import { spokenChars } from "@/lib/emotion-tags";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/hooks/useAuth";
@@ -53,6 +55,25 @@ function Dialogue() {
   const [mix, setMix] = useState<string | null>(null);
   const [directions, setDirections] = useState<Record<number, Delivery>>({});
   const [format, setFormat] = useState<ExportFormat>("mp3");
+  const scriptRef = useRef<HTMLTextAreaElement>(null);
+
+  function insertTag(tag: string) {
+    const el = scriptRef.current;
+    const insert = `[${tag}] `;
+    if (!el) {
+      setScript((t) => `${insert}${t}`);
+      return;
+    }
+    const start = el.selectionStart ?? script.length;
+    const end = el.selectionEnd ?? start;
+    setScript(script.slice(0, start) + insert + script.slice(end));
+    setMix(null);
+    requestAnimationFrame(() => {
+      el.focus();
+      const pos = start + insert.length;
+      el.setSelectionRange(pos, pos);
+    });
+  }
 
   // Vera action-mode setup: cast + speaker-tagged lines, consumed once.
   useEffect(() => {
@@ -161,10 +182,10 @@ function Dialogue() {
   const missing = lines.map((l, i) => (clips[keyOf(i)] ? null : l)).filter(Boolean) as typeof lines;
   const stockChars = missing
     .filter((l) => !castFor(l.speaker).startsWith("saved:") && !isElevenSelection(castFor(l.speaker)))
-    .map((l) => l.text.length);
+    .map((l) => spokenChars(l.text));
   const minechars = missing
     .filter((l) => castFor(l.speaker).startsWith("saved:") || isElevenSelection(castFor(l.speaker)))
-    .map((l) => l.text.length);
+    .map((l) => spokenChars(l.text));
 
   return (
     <div className="min-h-screen bg-background bg-glow font-sans">
@@ -180,6 +201,7 @@ function Dialogue() {
           </p>
           {!user && <AISignIn />}
           <Textarea
+            ref={scriptRef}
             value={script}
             disabled={!!busy}
             onChange={(e) => {
@@ -189,6 +211,7 @@ function Dialogue() {
             className="mt-4 min-h-[260px] bg-muted font-mono text-sm leading-relaxed"
             aria-label="Dialogue script"
           />
+          <EmotionTagPicker onInsert={insertTag} disabled={!!busy} />
           <PronunciationHints text={script} />
           {tooLong && (
             <p className="mt-2 text-sm text-destructive">

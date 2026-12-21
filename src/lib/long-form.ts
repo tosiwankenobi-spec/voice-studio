@@ -88,6 +88,34 @@ function parseWav(bytes: Uint8Array): WavParts | null {
   return { header: bytes.subarray(0, 44), data, fmt };
 }
 
+/**
+ * A silent WAV chunk in exactly the format of `like`, so stitchAudio can
+ * join it between spoken chunks (emotion-tag [pause] segments). Returns
+ * null when `like` isn't a parseable WAV.
+ */
+export function silenceWavLike(like: Uint8Array, seconds: number): Uint8Array | null {
+  const parsed = parseWav(like);
+  if (!parsed || !(seconds > 0)) return null;
+  const fmt = new DataView(parsed.fmt.buffer, parsed.fmt.byteOffset, parsed.fmt.byteLength);
+  const channels = fmt.getUint16(2, true);
+  const sampleRate = fmt.getUint32(4, true);
+  const bitsPerSample = fmt.getUint16(14, true);
+  if (!channels || !sampleRate || !bitsPerSample) return null;
+  const bytesPerFrame = channels * Math.ceil(bitsPerSample / 8);
+  const dataBytes = Math.round(seconds * sampleRate) * bytesPerFrame;
+  const out = new Uint8Array(44 + dataBytes);
+  out.set(parsed.header.subarray(0, 44), 0);
+  const view = new DataView(out.buffer);
+  view.setUint32(4, 36 + dataBytes, true);
+  // fmt chunk size may exceed the 16 bytes in the copied 44-byte header;
+  // normalize to a plain 16-byte PCM fmt so the header stays truthful.
+  view.setUint32(16, 16, true);
+  out.set(parsed.fmt.subarray(0, 16), 20);
+  out.set([0x64, 0x61, 0x74, 0x61], 36); // "data"
+  view.setUint32(40, dataBytes, true);
+  return out;
+}
+
 function concat(parts: Uint8Array[]): Uint8Array {
   const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
   let offset = 0;

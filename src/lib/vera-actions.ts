@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { creditsFor, speechUnits } from "./costs";
+import { creditsFor } from "./costs";
+import { spokenChars } from "./emotion-tags";
 import { isVeraRoute, type VeraRoute } from "./vera";
 
 /**
@@ -255,7 +256,7 @@ export function estimatePlanCredits(
   }
   if (plan.steps.some((s) => s.type === "generate_speech")) {
     const chars = plan.scriptText.trim()
-      ? speechUnits(plan.scriptText.trim())
+      ? spokenChars(plan.scriptText.trim())
       : Math.min(plan.targetChars || 600, VERA_SPEECH_MAX_CHARS);
     const speech = creditsFor("tts", chars);
     credits += speech;
@@ -432,6 +433,11 @@ const TEMPLATES: { match: RegExp; template: Template }[] = [
 export function planFromQuestion(question: string): VeraPlan | null {
   const q = question.trim();
   if (!q || HOW_RE.test(q) || !MAKE_RE.test(q)) return null;
+  // Voice-design and emotion-tag direction are guidance, not make plans:
+  // "find me a warm narrator voice", "make it whisper the last line".
+  if (/\b(find|pick|choose|cast|design|recommend|suggest)\b[^.]*\bvoice\b/i.test(q)) return null;
+  if (/\b(whisper|whispers|pause|excited|calm)\b[^.]*\b(last line|first line|ending|beginning)\b/i.test(q))
+    return null;
   const userText = quotedText(q);
   const hit = TEMPLATES.find((t) => t.match.test(q));
   if (!hit) {
