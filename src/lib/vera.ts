@@ -459,7 +459,7 @@ export const VERA_NUDGES: Record<VeraRoute, string> = {
   "/dubbing":
     "Tip: paste a transcript to skip transcription — translation is 1 credit per 2,000 characters, then normal speech cost.",
   "/enhance":
-    "Tip: A/B with the buttons to keep your place — Podcast preset targets -16 LUFS approx, streaming -14.",
+    "Tip: A/B with the buttons to keep your place — Podcast preset targets -16 LUFS, streaming -14.",
   "/audiogram":
     "Tip: 9:16 for Shorts/Reels/TikTok, and keep the tab in front while export records in real time.",
   "/templates":
@@ -1419,7 +1419,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "rough recording",
     ],
     answer:
-      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits. Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS approx), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after loudness (RMS-based LUFS approximation), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download.",
+      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits. Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download.",
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
@@ -1499,7 +1499,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "volume level export",
     ],
     answer:
-      "Exports can be loudness-normalized to a platform level, free and in your browser. In the export panel (Timeline, Video, Ad, Social clips) choose Export loudness: Off keeps the original level (the default, so nothing changes unless you pick), YouTube/TikTok/Reels -14 LUFS approx, Podcast -16, or Broadcast-ish -23. It applies to the video mix and to Timeline MP3/WAV, Batch Studio's combined MP3 has its own selector, and each My Library clip has a normalized-download button with a preset picker. Levels are RMS-based LUFS approximations — the same measurement as Studio Sound, not a certified broadcast meter — with a -1 dB peak ceiling, and after exporting Vocalis shows the measured before/after level. Normalizing only changes level, it doesn't clean audio: a big boost on a quiet recording raises background noise too (Vocalis warns when the boost is large), so run Studio Sound first for rough recordings.",
+      "Exports can be loudness-normalized to a platform level, free and in your browser. In the export panel (Timeline, Video, Ad, Social clips) choose Export loudness: Off keeps the original level (the default, so nothing changes unless you pick), YouTube/TikTok/Reels -14 LUFS, Podcast -16, or Broadcast-ish -23. It applies to the video mix and to Timeline MP3/WAV, Batch Studio's combined MP3 has its own selector, and each My Library clip has a normalized-download button with a preset picker. Levels are RMS-based integrated LUFS (ITU-R BS.1770, the same measurement as Studio Sound; not a certified broadcast meter), with a -1 dB peak ceiling, and after exporting Vocalis shows the measured before/after level. Normalizing only changes level, it doesn't clean audio: a big boost on a quiet recording raises background noise too (Vocalis warns when the boost is large), so run Studio Sound first for rough recordings.",
     actions: ["/timeline", "/batch", "/library", "/enhance"],
   },
   {

@@ -85,7 +85,7 @@ function NormalizedDownload({ url, title }: { url: string; title: string }) {
         value={preset}
         onChange={(e) => setPreset(e.target.value as LoudnessPresetId)}
         aria-label="Normalized download loudness preset"
-        title="Loudness preset (LUFS approx, -1 dB peak ceiling)"
+        title="Loudness preset (integrated LUFS, -1 dB peak ceiling)"
         className="h-8 rounded-md border bg-background px-1 text-xs"
       >
         {LOUDNESS_PRESETS.filter((p) => p.target !== null).map((p) => (
@@ -102,7 +102,7 @@ function NormalizedDownload({ url, title }: { url: string; title: string }) {
         size="icon"
         variant="ghost"
         aria-label="Download normalized MP3"
-        title="Download normalized MP3 (LUFS approx)"
+        title="Download normalized MP3 (integrated LUFS)"
         disabled={busy || !url}
         onClick={() => void run()}
       >

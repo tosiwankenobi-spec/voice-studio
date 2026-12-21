@@ -9,7 +9,7 @@ import {
 /**
  * Export loudness preset picker. Default Off everywhere: normalization is
  * opt-in so existing exports never change level by surprise. Levels are
- * RMS-based LUFS approximations (same measurement as Studio Sound).
+ * integrated LUFS, ITU-R BS.1770 (same measurement as Studio Sound).
  */
 export function LoudnessSelect({
   value,
@@ -43,7 +43,7 @@ export function LoudnessSelect({
       <p className="text-[11px] font-normal text-muted-foreground">
         {preset.blurb}
         {preset.target !== null &&
-          " Measured as LUFS approx (same as Studio Sound), peak ceiling -1 dB. A big boost raises background noise too."}
+          " Measured as integrated LUFS (same as Studio Sound), peak ceiling -1 dB. A big boost raises background noise too."}
       </p>
       {report && report.target !== null && (
         <p

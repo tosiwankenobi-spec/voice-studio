@@ -111,7 +111,7 @@ function StatsRow({ label, before, after }: { label: string; before: string; aft
 }
 
 const statsCells = (s: AudioStats) => ({
-  loudness: Number.isFinite(s.loudnessApprox) ? `${s.loudnessApprox.toFixed(1)} LUFS approx` : "—",
+  loudness: Number.isFinite(s.loudnessLufs) ? `${s.loudnessLufs.toFixed(1)} LUFS` : "—",
   peak: formatDb(s.peakDb),
   noise: formatDb(s.noiseFloorDb),
 });
@@ -253,7 +253,7 @@ export function StudioSound() {
       const saved = await saveClip({
         dataUrl,
         voice: enhancedLabel(presetLabel),
-        text: `${source.name} — Studio Sound ${presetLabel}, loudness approx ${result.before.loudnessApprox.toFixed(1)} → ${result.after.loudnessApprox.toFixed(1)} LUFS, peak ${formatDb(result.after.peakDb)}`,
+        text: `${source.name} — Studio Sound ${presetLabel}, loudness ${result.before.loudnessLufs.toFixed(1)} → ${result.after.loudnessLufs.toFixed(1)} LUFS, peak ${formatDb(result.after.peakDb)}`,
       });
       setSavedPath(saved.path);
       toast.success(`Saved to My Library as ${enhancedLabel(presetLabel)}.`);
@@ -445,7 +445,7 @@ export function StudioSound() {
                 </thead>
                 <tbody>
                   <StatsRow
-                    label="Loudness (approx)"
+                    label="Loudness (integrated)"
                     before={statsCells(result.before).loudness}
                     after={statsCells(result.after).loudness}
                   />
@@ -462,8 +462,9 @@ export function StudioSound() {
                 </tbody>
               </table>
               <p className="text-xs text-muted-foreground">
-                Loudness is an RMS-based approximation of LUFS, measured on this device — podcast
-                target -16, streaming -14. Peak ceiling -1 dB, guaranteed by the limiter.
+                Loudness is integrated LUFS (ITU-R BS.1770), the measure Apple Podcasts and Spotify
+                use, measured on this device. Podcast target -16, streaming -14. Peak ceiling -1 dB
+                (sample peak), guaranteed by the limiter.
               </p>
             </div>
           )}
@@ -529,7 +530,7 @@ export function StudioSound() {
             </label>
             <label className="block text-sm">
               <span className="flex justify-between font-medium">
-                Loudness target <span>{settings.loudnessTarget} LUFS approx</span>
+                Loudness target <span>{settings.loudnessTarget} LUFS</span>
               </span>
               <input
                 type="range"
@@ -539,7 +540,7 @@ export function StudioSound() {
                 value={settings.loudnessTarget}
                 onChange={(e) => tweak({ loudnessTarget: Number(e.target.value) })}
                 className="w-full accent-primary"
-                aria-label="Loudness target in LUFS approx"
+                aria-label="Loudness target in LUFS"
               />
               <span className="text-xs text-muted-foreground">
                 -16 podcast · -14 streaming. Compression {settings.compression}:1 evens levels

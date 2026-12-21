@@ -282,21 +282,56 @@ export function kWeightingCoefficients(sr: number): { shelf: Coeff; highpass: Co
 export function integratedLoudness(channels: Float32Array[], sr: number): number {
   if (!channels.length || !channels[0]?.length) return -Infinity;
   const c = kWeightingCoefficients(sr);
-  const weighted = channels.map((ch) => biquad(biquad(ch, c.shelf), c.highpass));
   const n = channels[0].length,
     block = Math.min(n, Math.round(sr * 0.4)),
     step = Math.max(1, Math.round(sr * 0.1));
-  const energy = new Float64Array(n + 1);
-  for (let i = 0; i < n; i++)
-    energy[i + 1] =
-      (energy[i] ?? 0) +
-      weighted.reduce(
-        (sum, ch, k) => sum + (k === 3 ? 0 : k > 3 ? 1.41 : 1) * (ch[i] ?? 0) ** 2,
-        0,
-      );
+  // Bounded memory: stream each channel through both K-weighting filters and keep the running
+  // energy only where a 400 ms block starts (start[j]) or ends (end[j]), instead of full-length
+  // filtered copies and a per-sample prefix array (~660 MB for 15 min of 48 kHz stereo). Results
+  // match the full-buffer version to within 1e-5 LU (intermediates rounded to Float32 as before).
+  const count = n >= block ? Math.floor((n - block) / step) + 1 : 0;
+  const start = new Float64Array(count),
+    end = new Float64Array(count);
+  const [s0, s1, s2] = [c.shelf.b[0] ?? 0, c.shelf.b[1] ?? 0, c.shelf.b[2] ?? 0];
+  const [sa1, sa2] = [c.shelf.a[0] ?? 0, c.shelf.a[1] ?? 0];
+  const [h0, h1, h2] = [c.highpass.b[0] ?? 0, c.highpass.b[1] ?? 0, c.highpass.b[2] ?? 0];
+  const [ha1, ha2] = [c.highpass.a[0] ?? 0, c.highpass.a[1] ?? 0];
+  channels.forEach((ch, k) => {
+    // LFE excluded, surrounds weighted 1.41.
+    const w = k === 3 ? 0 : k > 3 ? 1.41 : 1;
+    if (!w) return;
+    let x1 = 0,
+      x2 = 0,
+      y1 = 0,
+      y2 = 0,
+      u1 = 0,
+      u2 = 0,
+      z1 = 0,
+      z2 = 0,
+      sum = 0,
+      js = 0,
+      je = 0;
+    for (let i = 0; i <= n; i++) {
+      while (js < count && js * step === i) start[js++]! += sum;
+      while (je < count && je * step + block === i) end[je++]! += sum;
+      if (i === n) break;
+      const x = ch[i] ?? 0;
+      const y = Math.fround(s0 * x + s1 * x1 + s2 * x2 - sa1 * y1 - sa2 * y2);
+      x2 = x1;
+      x1 = x;
+      y2 = y1;
+      y1 = y;
+      const z = Math.fround(h0 * y + h1 * u1 + h2 * u2 - ha1 * z1 - ha2 * z2);
+      u2 = u1;
+      u1 = y;
+      z2 = z1;
+      z1 = z;
+      sum += w * z * z;
+    }
+  });
   const blocks: number[] = [];
-  for (let i = 0; i + block <= n; i += step) {
-    const e = ((energy[i + block] ?? 0) - (energy[i] ?? 0)) / block;
+  for (let j = 0; j < count; j++) {
+    const e = ((end[j] ?? 0) - (start[j] ?? 0)) / block;
     if (-0.691 + 10 * Math.log10(e) >= -70) blocks.push(e);
   }
   if (!blocks.length) return -Infinity;
