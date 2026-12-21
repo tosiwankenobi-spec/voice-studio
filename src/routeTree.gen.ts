@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AdRouteImport } from './routes/ad'
 import { Route as ApiDocsRouteImport } from './routes/api-docs'
+import { Route as AudiogramRouteImport } from './routes/audiogram'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AvatarRouteImport } from './routes/avatar'
 import { Route as BatchRouteImport } from './routes/batch'
@@ -63,6 +64,11 @@ const AdRoute = AdRouteImport.update({
 const ApiDocsRoute = ApiDocsRouteImport.update({
   id: '/api-docs',
   path: '/api-docs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AudiogramRoute = AudiogramRouteImport.update({
+  id: '/audiogram',
+  path: '/audiogram',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRoute = AuthRouteImport.update({
@@ -231,6 +237,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/ad': typeof AdRoute
   '/api-docs': typeof ApiDocsRoute
+  '/audiogram': typeof AudiogramRoute
   '/auth': typeof AuthRoute
   '/avatar': typeof AvatarRoute
   '/batch': typeof BatchRoute
@@ -268,6 +275,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/ad': typeof AdRoute
   '/api-docs': typeof ApiDocsRoute
+  '/audiogram': typeof AudiogramRoute
   '/auth': typeof AuthRoute
   '/avatar': typeof AvatarRoute
   '/batch': typeof BatchRoute
@@ -307,6 +315,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/ad': typeof AdRoute
   '/api-docs': typeof ApiDocsRoute
+  '/audiogram': typeof AudiogramRoute
   '/auth': typeof AuthRoute
   '/avatar': typeof AvatarRoute
   '/batch': typeof BatchRoute
@@ -346,6 +355,7 @@ export interface FileRouteTypes {
     | '/'
     | '/ad'
     | '/api-docs'
+    | '/audiogram'
     | '/auth'
     | '/avatar'
     | '/batch'
@@ -383,6 +393,7 @@ export interface FileRouteTypes {
     | '/'
     | '/ad'
     | '/api-docs'
+    | '/audiogram'
     | '/auth'
     | '/avatar'
     | '/batch'
@@ -421,6 +432,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/ad'
     | '/api-docs'
+    | '/audiogram'
     | '/auth'
     | '/avatar'
     | '/batch'
@@ -460,6 +472,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AdRoute: typeof AdRoute
   ApiDocsRoute: typeof ApiDocsRoute
+  AudiogramRoute: typeof AudiogramRoute
   AuthRoute: typeof AuthRoute
   AvatarRoute: typeof AvatarRoute
   BatchRoute: typeof BatchRoute
@@ -517,6 +530,13 @@ declare module '@tanstack/react-router' {
       path: '/api-docs'
       fullPath: '/api-docs'
       preLoaderRoute: typeof ApiDocsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/audiogram': {
+      id: '/audiogram'
+      path: '/audiogram'
+      fullPath: '/audiogram'
+      preLoaderRoute: typeof AudiogramRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth': {
@@ -770,6 +790,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AdRoute: AdRoute,
   ApiDocsRoute: ApiDocsRoute,
+  AudiogramRoute: AudiogramRoute,
   AuthRoute: AuthRoute,
   AvatarRoute: AvatarRoute,
   BatchRoute: BatchRoute,

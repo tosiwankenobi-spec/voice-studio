@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import {
   ArrowRight,
   AudioLines,
+  AudioWaveform,
   BookOpen,
   Check,
   Clapperboard,
@@ -295,6 +296,14 @@ const FEATURES = [
     example: "Calm Piano bed ducking under your voice, a whoosh on the cut.",
     to: "/timeline" as const,
     cta: "Hear the library in Timeline",
+  },
+  {
+    icon: AudioWaveform,
+    title: "Audiogram maker",
+    body: "Turn a clip into a 9:16, 1:1 or 16:9 social video with an animated waveform, your brand colours and logo — free, in your browser.",
+    example: "A 30-second podcast quote becomes a Reel-ready video.",
+    to: "/audiogram" as const,
+    cta: "Open Audiogram maker",
   },
 ];
 

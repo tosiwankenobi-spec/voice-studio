@@ -201,6 +201,17 @@ describe("Vera instant answers", () => {
     expect(instantAnswer("How do I trim the long pauses?", "/")?.topicId).toBe("silence-trim");
   });
 
+  it("routes audiogram questions to the audiogram maker", () => {
+    expect(instantAnswer("How do I make an audiogram?", "/")?.topicId).toBe("audiogram");
+    expect(
+      instantAnswer("Turn my clip into a social video with a waveform", "/library")?.topicId,
+    ).toBe("audiogram");
+    // Chapter splitting still goes to the chapter splitter.
+    expect(instantAnswer("How do I split my recording into chapters?", "/")?.topicId).toBe(
+      "chapter-splitter",
+    );
+  });
+
   it("search ranks the right topic first", () => {
     expect(searchKnowledge("pronunciation dictionary say it as", "/")[0]?.topic.id).toBe(
       "pronunciations",

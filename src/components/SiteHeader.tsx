@@ -2,6 +2,7 @@ import { Link, useNavigate, useLocation } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   AudioLines,
+  AudioWaveform,
   BookOpen,
   Clapperboard,
   Home,
@@ -44,6 +45,7 @@ const CREATE = [
   { to: "/voice-changer", label: "Voice changer", icon: Repeat2 },
   { to: "/dubbing", label: "Dubbing", icon: Languages },
   { to: "/enhance", label: "Studio Sound", icon: Wand2 },
+  { to: "/audiogram", label: "Audiogram", icon: AudioWaveform },
   { to: "/templates", label: "Templates", icon: LayoutTemplate },
   { to: "/publish", label: "Publish kit", icon: Rocket },
   { to: "/ad", label: "Product Ad", icon: Megaphone },

@@ -37,6 +37,7 @@ export const VERA_ROUTES = {
   "/voice-changer": "Open Voice changer",
   "/dubbing": "Open Dubbing studio",
   "/enhance": "Open Studio Sound",
+  "/audiogram": "Open Audiogram maker",
   "/templates": "Open Templates",
   "/publish": "Open Publish Kit",
   "/ad": "Open Product Ad",
@@ -234,6 +235,18 @@ export const VERA_PAGES: Record<VeraRoute, VeraPage> = {
       "What loudness should a podcast be?",
       "Can it remove background noise?",
       "Is enhancing free?",
+    ],
+  },
+  "/audiogram": {
+    route: "/audiogram",
+    label: "Audiogram maker",
+    greeting:
+      "You're in the Audiogram maker. Pick a clip and I'll explain formats, waveform styles and export — it's free and runs on your device.",
+    suggestions: [
+      "How do I turn a clip into a social video?",
+      "Which format for TikTok or Reels?",
+      "Can it use my brand colours and logo?",
+      "How long can an audiogram be?",
     ],
   },
   "/templates": {
@@ -447,6 +460,8 @@ export const VERA_NUDGES: Record<VeraRoute, string> = {
     "Tip: paste a transcript to skip transcription — translation is 1 credit per 2,000 characters, then normal speech cost.",
   "/enhance":
     "Tip: A/B with the buttons to keep your place — Podcast preset targets -16 LUFS approx, streaming -14.",
+  "/audiogram":
+    "Tip: 9:16 for Shorts/Reels/TikTok, and keep the tab in front while export records in real time.",
   "/templates":
     "Tip: template setup is free — generation still shows its exact estimate and waits for your approval.",
   "/ad": "Tip: reading your product page is free; the ad script is 2 credits.",
@@ -1541,6 +1556,22 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/publish", "/library"],
   },
   {
+    id: "audiogram",
+    title: "Audiogram maker (clip to social video)",
+    keywords: [
+      "audiogram",
+      "waveform video",
+      "animated waveform",
+      "clip to video",
+      "audio to video",
+      "podcast clip video",
+      "social video from audio",
+    ],
+    answer:
+      "The Audiogram maker (/audiogram) turns a clip into a shareable social video with an animated waveform, free and entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits. Pick a clip by upload, record, or My Library, add a title and subtitle, choose 9:16 for Shorts/Reels/TikTok, 1:1 square or 16:9 YouTube, and a bars, line or circular waveform style. Your saved Brand Kit colours, font and logo apply automatically (override the colours any time), you can add a cover image, and the AI-generated voice label and progress bar can be toggled. Press play to preview — the waveform fills exactly as the export will — then Export records the video in real time in this tab, so keep the tab open and in front; clips are capped at 3 minutes, so trim longer recordings first with the Clip trimmer on the Studio Sound page. Download the MP4/WebM or save it to My Library; signed out you can make and download, saving and Library clips need sign-in.",
+    actions: ["/audiogram", "/enhance", "/library"],
+  },
+  {
     id: "vera-help",
     title: "About Vera",
     keywords: ["vera", "who are you", "help agent", "assistant", "chatbot", "ask vera"],
@@ -2036,6 +2067,14 @@ export function instantAnswer(
     )
   ) {
     return topicInstant(topicById("projects-hub"));
+  }
+  // Audiogram cues: "turn my clip into a waveform video", "audiogram".
+  if (
+    /\b(audiogram|waveform video|animated waveform|turn (my|the|this|a) (clip|audio|recording|podcast) into a (social )?video|audio to video|clip to video)\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("audiogram"));
   }
   // Chapter-splitter cues: "split my recording into chapters",
   // "YouTube chapters" — before clip/silence/batch chapter wording.
