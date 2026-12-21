@@ -1,5 +1,6 @@
-import { encodeWav } from "./audio";
-import { encodeMp3, type ExportFormat } from "./mp3";
+import { encodeWavSamples } from "./audio";
+import { encodeMp3Samples, type ExportFormat } from "./mp3";
+import { normalizeChannels, type LoudnessPresetId, type LoudnessReport } from "./loudness";
 import { trimSilence } from "./patch";
 import { joinTakeSamples } from "./take-delivery";
 
@@ -7,6 +8,8 @@ import { joinTakeSamples } from "./take-delivery";
 export async function joinAudio(
   items: { url: string; pause: number }[],
   format: ExportFormat = "wav",
+  loudness: LoudnessPresetId = "off",
+  onLoudness?: (report: LoudnessReport) => void,
 ): Promise<Blob> {
   if (!items.length) throw new Error("Nothing to join yet.");
   const context = new AudioContext({ sampleRate: 44100 });
@@ -24,13 +27,11 @@ export async function joinAudio(
       });
     }
     const samples = joinTakeSamples(decoded, context.sampleRate);
-    const buffer = context.createBuffer(
-      samples.length,
-      samples[0]?.length ?? 1,
-      context.sampleRate,
-    );
-    samples.forEach((c, i) => buffer.getChannelData(i).set(c));
-    return format === "mp3" ? encodeMp3(buffer) : encodeWav(buffer);
+    const normalized = normalizeChannels(samples, context.sampleRate, loudness);
+    onLoudness?.(normalized);
+    return format === "mp3"
+      ? encodeMp3Samples(normalized.channels, context.sampleRate)
+      : encodeWavSamples(normalized.channels, context.sampleRate);
   } finally {
     await context.close();
   }

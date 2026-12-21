@@ -15,6 +15,8 @@ import {
   type VideoFormat,
 } from "@/lib/video-export";
 import { download } from "@/lib/media-client";
+import { LoudnessSelect } from "@/components/LoudnessSelect";
+import type { LoudnessPresetId, LoudnessReport } from "@/lib/loudness";
 
 /** Format, caption, brand and AI-label choices shared by every video export. */
 export function useExportOptions(
@@ -26,12 +28,17 @@ export function useExportOptions(
   const [captions, setCaptions] = useState<CaptionStyle>(defaults.captions ?? "karaoke");
   const [useBrand, setUseBrand] = useState(true);
   const [aiLabel, setAiLabel] = useState(true);
+  // Off by default: exports keep their original level unless chosen.
+  const [loudness, setLoudness] = useState<LoudnessPresetId>("off");
+  const [loudnessReport, setLoudnessReport] = useState<LoudnessReport | null>(null);
 
   const hasBrand = !!brand.data?.saved;
   const options: ExportOptions = {
     format,
     captions,
     aiDisclosure: aiLabel,
+    loudness,
+    onLoudness: setLoudnessReport,
     brand:
       brand.data?.saved && useBrand ? { ...brand.data.kit, logoUrl: brand.data.logoUrl } : null,
   };
@@ -90,24 +97,38 @@ export function useExportOptions(
         <Switch checked={aiLabel} onCheckedChange={setAiLabel} aria-label="Label AI voice" />
         Label as AI-generated voice
       </label>
+      <LoudnessSelect
+        value={loudness}
+        onChange={(v) => {
+          setLoudness(v);
+          setLoudnessReport(null);
+        }}
+        report={loudnessReport}
+      />
     </div>
   );
 
   return {
     options,
     panel,
-    settings: { format, captions, useBrand, aiLabel },
+    settings: { format, captions, useBrand, aiLabel, loudness },
     restore: (settings: {
       format: VideoFormat;
       captions: CaptionStyle;
       useBrand: boolean;
       aiLabel: boolean;
+      loudness?: LoudnessPresetId;
     }) => {
       setFormat(settings.format);
       setCaptions(settings.captions);
       setUseBrand(settings.useBrand);
       setAiLabel(settings.aiLabel);
+      if (settings.loudness) setLoudness(settings.loudness);
     },
+    loudness,
+    setLoudness,
+    loudnessReport,
+    setLoudnessReport,
   };
 }
 

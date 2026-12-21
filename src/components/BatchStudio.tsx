@@ -37,6 +37,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { saveClip } from "@/lib/library";
 import { download } from "@/lib/media-client";
 import { joinAudio } from "@/lib/join-audio";
+import { LoudnessSelect } from "@/components/LoudnessSelect";
+import type { LoudnessPresetId, LoudnessReport } from "@/lib/loudness";
 import {
   generateSpeech,
   listVoiceLibrary,
@@ -127,6 +129,8 @@ export function BatchStudio() {
   const [running, setRunning] = useState(false);
   const [paused, setPaused] = useState(false);
   const [exportBusy, setExportBusy] = useState("");
+  const [loudness, setLoudness] = useState<LoudnessPresetId>("off");
+  const [loudnessReport, setLoudnessReport] = useState<LoudnessReport | null>(null);
   const [audioUrls, setAudioUrls] = useState<Record<string, string>>({});
   const itemsRef = useRef<BatchItem[]>([]);
   const controlRef = useRef({ paused: false, cancelled: false });
@@ -486,7 +490,7 @@ export function BatchStudio() {
         const blob = await itemBlob(item);
         urls.push({ url: URL.createObjectURL(blob), pause: i === doneItems.length - 1 ? 0 : 1 });
       }
-      const mp3 = await joinAudio(urls, "mp3");
+      const mp3 = await joinAudio(urls, "mp3", loudness, setLoudnessReport);
       download(URL.createObjectURL(mp3), "vocalis-audiobook.mp3");
       download(
         URL.createObjectURL(
@@ -503,7 +507,9 @@ export function BatchStudio() {
         "chapters.txt",
       );
       toast.success(
-        "Combined MP3 + chapters.txt downloaded (timestamps approximate — edge silence is trimmed).",
+        loudness === "off"
+          ? "Combined MP3 + chapters.txt downloaded (timestamps approximate — edge silence is trimmed)."
+          : "Combined MP3 (loudness-normalized) + chapters.txt downloaded (timestamps approximate — edge silence is trimmed).",
       );
     } catch (e) {
       toast.error(errorMessage(e, "Combined export failed."));
@@ -766,9 +772,21 @@ export function BatchStudio() {
                   <Layers className="h-4 w-4" /> Send to Timeline
                 </Button>
               </div>
+              <div className="mt-3 max-w-sm text-sm">
+                <LoudnessSelect
+                  value={loudness}
+                  onChange={(v) => {
+                    setLoudness(v);
+                    setLoudnessReport(null);
+                  }}
+                  report={loudnessReport}
+                  label="Combined MP3 loudness"
+                />
+              </div>
               <p className="mt-2 text-xs text-muted-foreground">
                 The zip names files 01-title, 02-title… in queue order and includes chapters.txt
-                with start times for the combined MP3.
+                with start times for the combined MP3. Loudness applies to the combined MP3 only —
+                zip chapters keep their original level.
               </p>
             </section>
           )}

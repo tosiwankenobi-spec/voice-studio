@@ -3,7 +3,7 @@ import { privateSeoHead } from "@/lib/seo";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { FileText, Trash2, Loader2, Pencil, Search, Plus, FolderOpen } from "lucide-react";
+import { FileText, Trash2, Loader2, Pencil, Search, Plus, FolderOpen, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -13,6 +13,14 @@ import { ShareClip } from "@/components/ShareClip";
 import { matchesLibrarySearch } from "@/lib/delivery";
 import { SiteHeader } from "@/components/SiteHeader";
 import { supabase } from "@/integrations/supabase/client";
+import {
+  LOUDNESS_PRESETS,
+  loudnessSummary,
+  normalizeChannels,
+  type LoudnessPresetId,
+} from "@/lib/loudness";
+import { encodeMp3Samples } from "@/lib/mp3";
+import { download } from "@/lib/media-client";
 
 export const Route = createFileRoute("/_authenticated/library")({
   head: () =>
@@ -39,6 +47,69 @@ async function loadLibrary() {
     clips: c.data.map((x) => ({ ...x, url: urls.get(x.storage_path) ?? "" })),
     media: m.data.map((x) => ({ ...x, url: urls.get(x.storage_path) ?? "" })),
   };
+}
+
+/** Download a clip loudness-normalized to a platform preset (free, in-browser). */
+function NormalizedDownload({ url, title }: { url: string; title: string }) {
+  const [preset, setPreset] = useState<LoudnessPresetId>("podcast");
+  const [busy, setBusy] = useState(false);
+  async function run() {
+    if (!url) return;
+    setBusy(true);
+    const context = new AudioContext({ sampleRate: 44100 });
+    try {
+      const audio = await context.decodeAudioData(await (await fetch(url)).arrayBuffer());
+      const normalized = normalizeChannels(
+        Array.from({ length: audio.numberOfChannels }, (_, i) => audio.getChannelData(i)),
+        context.sampleRate,
+        preset,
+      );
+      const blob = encodeMp3Samples(normalized.channels, context.sampleRate);
+      const base =
+        title
+          .replace(/[^\w\- ]+/g, "")
+          .trim()
+          .slice(0, 60) || "clip";
+      download(URL.createObjectURL(blob), `${base} - ${preset}.mp3`);
+      toast.success(loudnessSummary(normalized));
+    } catch {
+      toast.error("Couldn't normalize that clip — try the regular download.");
+    } finally {
+      await context.close().catch(() => undefined);
+      setBusy(false);
+    }
+  }
+  return (
+    <span className="flex items-center gap-1">
+      <select
+        value={preset}
+        onChange={(e) => setPreset(e.target.value as LoudnessPresetId)}
+        aria-label="Normalized download loudness preset"
+        title="Loudness preset (LUFS approx, -1 dB peak ceiling)"
+        className="h-8 rounded-md border bg-background px-1 text-xs"
+      >
+        {LOUDNESS_PRESETS.filter((p) => p.target !== null).map((p) => (
+          <option key={p.id} value={p.id}>
+            {p.id === "streaming"
+              ? "-14 streaming"
+              : p.id === "podcast"
+                ? "-16 podcast"
+                : "-23 broadcast"}
+          </option>
+        ))}
+      </select>
+      <Button
+        size="icon"
+        variant="ghost"
+        aria-label="Download normalized MP3"
+        title="Download normalized MP3 (LUFS approx)"
+        disabled={busy || !url}
+        onClick={() => void run()}
+      >
+        {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Volume2 className="h-4 w-4" />}
+      </Button>
+    </span>
+  );
 }
 
 function Library() {
@@ -216,6 +287,7 @@ function Library() {
                           {c.voice} · {new Date(c.created_at).toLocaleString()}
                         </span>
                         <div className="flex shrink-0 gap-1">
+                          <NormalizedDownload url={c.url} title={c.text.slice(0, 60) || c.voice} />
                           <ShareClip clipId={c.id} clipLabel={c.voice} />
                           <DeliverMedia
                             path={c.storage_path}

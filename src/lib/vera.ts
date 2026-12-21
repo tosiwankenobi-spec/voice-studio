@@ -1468,6 +1468,28 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/voice"],
   },
   {
+    id: "export-loudness",
+    title: "Export loudness presets",
+    keywords: [
+      "export loudness",
+      "loudness preset",
+      "too quiet",
+      "too loud",
+      "youtube loudness",
+      "tiktok loudness",
+      "podcast loudness",
+      "normalize export",
+      "normalise export",
+      "-14 lufs",
+      "-16 lufs",
+      "platform level",
+      "volume level export",
+    ],
+    answer:
+      "Exports can be loudness-normalized to a platform level, free and in your browser. In the export panel (Timeline, Video, Ad, Social clips) choose Export loudness: Off keeps the original level (the default, so nothing changes unless you pick), YouTube/TikTok/Reels -14 LUFS approx, Podcast -16, or Broadcast-ish -23. It applies to the video mix and to Timeline MP3/WAV, Batch Studio's combined MP3 has its own selector, and each My Library clip has a normalized-download button with a preset picker. Levels are RMS-based LUFS approximations — the same measurement as Studio Sound, not a certified broadcast meter — with a -1 dB peak ceiling, and after exporting Vocalis shows the measured before/after level. Normalizing only changes level, it doesn't clean audio: a big boost on a quiet recording raises background noise too (Vocalis warns when the boost is large), so run Studio Sound first for rough recordings.",
+    actions: ["/timeline", "/batch", "/library", "/enhance"],
+  },
+  {
     id: "vera-help",
     title: "About Vera",
     keywords: ["vera", "who are you", "help agent", "assistant", "chatbot", "ask vera"],
