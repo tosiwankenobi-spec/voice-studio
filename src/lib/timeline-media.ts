@@ -127,6 +127,20 @@ export async function listTimelineDrafts(userId: string) {
   return data;
 }
 
+/**
+ * video_drafts.scenes has a CHECK (jsonb_typeof(scenes) = 'array'), so the
+ * timeline project rides as a one-element array. Storing the bare object
+ * made every Timeline save fail with a constraint violation.
+ */
+export function timelineDraftScenes(project: TimelineProject): [TimelineProject] {
+  return [durableProject(project)];
+}
+
+/** Read a stored timeline project (array wrapper; bare object tolerated). */
+export function parseTimelineDraftScenes(raw: unknown): TimelineProject | null {
+  return parseTimelineProject(Array.isArray(raw) ? raw[0] : raw);
+}
+
 /** Strip signed/object URLs for clips that have a durable path before saving. */
 function durableProject(project: TimelineProject): TimelineProject {
   return {
@@ -148,7 +162,7 @@ export async function saveTimelineDraft(
     script: "",
     look: TIMELINE_MARKER,
     voice: "",
-    scenes: durableProject(project) as unknown as NonNullable<Json>,
+    scenes: timelineDraftScenes(project) as unknown as NonNullable<Json>,
     settings: {} as NonNullable<Json>,
     revision: (current?.revision ?? 0) + 1,
   };
@@ -175,7 +189,7 @@ export async function openTimelineDraft(
   const { data, error } = await supabase.from("video_drafts").select("*").eq("id", id).single();
   if (error) throw error;
   if (data.look !== TIMELINE_MARKER) throw new Error("That draft isn't a timeline project.");
-  const project = parseTimelineProject(data.scenes);
+  const project = parseTimelineDraftScenes(data.scenes);
   if (!project) throw new Error("This timeline project couldn't be read.");
   project.title = data.title;
   const paths = project.clips.map((c) => c.path).filter((p): p is string => !!p);

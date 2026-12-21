@@ -618,10 +618,32 @@ export async function exportVideo(
         );
       }
     };
+    const videoTrack = stream.getVideoTracks()[0] as
+      (MediaStreamTrack & { requestFrame?: () => void }) | undefined;
     draw(0);
+    videoTrack?.requestFrame?.();
     const startedAt = ac.currentTime;
+    const wallStartedAt = performance.now();
     rec.start(1000);
     recorderStarted = true;
+    // Silent anchor track: with no narration/extra audio, the destination
+    // stream carries no samples and the recorder's timestamps collapse to
+    // the frames actually presented (~1s outro-only file). A zero-gain
+    // looping buffer keeps the audio clock/timestamps honest full-length.
+    try {
+      const anchor = ac.createBufferSource();
+      anchor.buffer = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+      anchor.loop = true;
+      const anchorGain = ac.createGain();
+      anchorGain.gain.value = 0;
+      anchor.connect(anchorGain);
+      anchorGain.connect(dest);
+      anchor.start(startedAt);
+      anchor.stop(startedAt + duration + 0.1);
+      sources.push(anchor);
+    } catch {
+      /* Anchor is best-effort; the watchdog below still drives drawing. */
+    }
     let offset = intro;
     for (const p of prepared) {
       if (p.audio) {
@@ -652,20 +674,35 @@ export async function exportVideo(
     }
     await new Promise<void>((resolve, reject) => {
       let frame = 0;
+      let watchdog: ReturnType<typeof setInterval> | undefined;
+      let finished = false;
       const finish = (error?: unknown) => {
+        if (finished) return;
+        finished = true;
         cancelAnimationFrame(frame);
+        if (watchdog) clearInterval(watchdog);
         opts.signal?.removeEventListener("abort", abort);
         if (error) reject(error);
         else resolve();
       };
       const abort = () => finish(new DOMException("Export cancelled.", "AbortError"));
       const tick = () => {
+        if (finished) return;
         try {
           if (opts.signal?.aborted) return abort();
           if (recorderError) return finish(recorderError);
           if (playbackError) return finish(playbackError);
-          const time = ac.currentTime - startedAt;
+          // Wall clock too: a suspended AudioContext must not hang the
+          // export, and a backgrounded tab pauses rAF while both clocks
+          // run — the watchdog interval below keeps frames being drawn
+          // (and requestFrame presents them) so the file keeps every
+          // scene instead of collapsing to the last drawn card.
+          const time = Math.max(
+            ac.currentTime - startedAt,
+            (performance.now() - wallStartedAt) / 1000,
+          );
           draw(Math.min(time, duration));
+          videoTrack?.requestFrame?.();
           if (time >= duration) finish();
           else frame = requestAnimationFrame(tick);
         } catch (error) {
@@ -673,6 +710,7 @@ export async function exportVideo(
         }
       };
       opts.signal?.addEventListener("abort", abort, { once: true });
+      watchdog = setInterval(tick, 200);
       tick();
     });
     rec.stop();

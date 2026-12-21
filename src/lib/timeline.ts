@@ -16,6 +16,37 @@ export type { ClipTransition, TransitionType } from "./transitions";
  * effects with gain/fades/ducking), so there is one exporter.
  */
 
+/**
+ * True when a keyboard event target is a form control / editable element,
+ * so Timeline shortcuts (Space/S/Delete/Ctrl+Z) must not fire — typing
+ * "Slide" in the Transition <select> once split the clip via the S key.
+ */
+export function isShortcutBlockedTarget(
+  target:
+    | {
+        tagName?: string;
+        isContentEditable?: boolean;
+        closest?: (selector: string) => unknown;
+      }
+    | null
+    | undefined,
+): boolean {
+  if (!target) return false;
+  if (target.isContentEditable) return true;
+  const tag = (target.tagName ?? "").toUpperCase();
+  if (["INPUT", "TEXTAREA", "SELECT", "BUTTON"].includes(tag)) return true;
+  return !!target.closest?.(
+    'input, textarea, select, button, [contenteditable], [role="textbox"], [role="combobox"], [role="listbox"]',
+  );
+}
+
+/** Human message from Error or Supabase/PostgREST plain-object errors. */
+export function errorMessage(error: unknown, fallback: string): string {
+  if (error instanceof Error && error.message) return error.message;
+  const message = (error as { message?: unknown } | null)?.message;
+  return typeof message === "string" && message ? message : fallback;
+}
+
 export type TrackKind = "video" | "voice" | "music" | "effects" | "captions";
 export type ClipKind = "image" | "video" | "audio" | "caption";
 

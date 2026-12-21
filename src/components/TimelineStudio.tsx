@@ -49,7 +49,9 @@ import {
   clipEnd,
   duplicateClip,
   emptyProject,
+  errorMessage,
   gainAt,
+  isShortcutBlockedTarget,
   moveClip,
   musicGainEnvelope,
   patchClip,
@@ -183,7 +185,7 @@ export function TimelineStudio() {
         setDrafts(await listTimelineDrafts(user.id));
       } catch (e) {
         setSaveStatus("Not saved — retry");
-        toast.error(e instanceof Error ? e.message : "Couldn't save.");
+        toast.error(errorMessage(e, "Couldn't save."));
       } finally {
         setBusy("");
       }
@@ -604,9 +606,7 @@ export function TimelineStudio() {
   /* ---------- keyboard ---------- */
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement;
-      if (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)
-        return;
+      if (isShortcutBlockedTarget(e.target as HTMLElement)) return;
       if (e.code === "Space") {
         e.preventDefault();
         setPlaying((p) => !p);

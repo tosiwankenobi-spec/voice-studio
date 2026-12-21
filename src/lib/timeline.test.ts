@@ -6,7 +6,9 @@ import {
   clipAt,
   duplicateClip,
   emptyProject,
+  errorMessage,
   gainAt,
+  isShortcutBlockedTarget,
   moveClip,
   musicGainEnvelope,
   parseTimelineProject,
@@ -360,5 +362,70 @@ describe("export plan", () => {
     expect(p?.duckMusic).toBe(false);
     expect(p?.clips).toHaveLength(1);
     expect(p?.clips[0]!.volume).toBe(1.5);
+  });
+});
+
+describe("keyboard shortcuts and error messages", () => {
+  it("shortcuts never fire from form controls (typing Slide must not split)", () => {
+    for (const tagName of ["SELECT", "INPUT", "TEXTAREA", "BUTTON", "select"])
+      expect(isShortcutBlockedTarget({ tagName })).toBe(true);
+    expect(isShortcutBlockedTarget({ tagName: "DIV", isContentEditable: true })).toBe(true);
+    expect(
+      isShortcutBlockedTarget({
+        tagName: "SPAN",
+        closest: (sel) => (sel.includes("select") ? {} : null),
+      }),
+    ).toBe(true);
+    expect(isShortcutBlockedTarget({ tagName: "DIV", closest: () => null })).toBe(false);
+    expect(isShortcutBlockedTarget(null)).toBe(false);
+    expect(isShortcutBlockedTarget(undefined)).toBe(false);
+  });
+
+  it("surfaces Supabase plain-object error messages", () => {
+    expect(errorMessage(new Error("boom"), "fallback")).toBe("boom");
+    expect(errorMessage({ message: "violates check constraint" }, "fallback")).toBe(
+      "violates check constraint",
+    );
+    expect(errorMessage({}, "fallback")).toBe("fallback");
+    expect(errorMessage(null, "fallback")).toBe("fallback");
+  });
+
+  it("image-only timeline with a transition plans full-length scenes, no audio", () => {
+    let p = emptyProject();
+    p = addClip(
+      p,
+      clip({
+        track: "video",
+        kind: "image",
+        src: "one.png",
+        start: 0,
+        duration: 4,
+        sourceDuration: 3600,
+      }),
+    );
+    p = addClip(
+      p,
+      clip({
+        track: "video",
+        kind: "image",
+        src: "two.png",
+        start: 4,
+        duration: 4,
+        sourceDuration: 3600,
+        transitionIn: { type: "crossfade", duration: 1 },
+      }),
+    );
+    const plan = timelineExportPlan(p, "subtitle");
+    expect(plan.duration).toBe(8);
+    expect(plan.audio).toEqual([]);
+    expect(plan.scenes.map((sc) => sc.seconds)).toEqual([4, 1, 3]);
+    expect(plan.scenes.reduce((a, sc) => a + sc.seconds, 0)).toBe(8);
+    expect(plan.scenes[0]).toMatchObject({ image: "one.png" });
+    expect(plan.scenes[1]).toMatchObject({
+      image: "two.png",
+      transition: { type: "crossfade", duration: 1 },
+    });
+    expect(plan.scenes[2]).toMatchObject({ image: "two.png" });
+    expect(plan.scenes[2]!.transition).toBeUndefined();
   });
 });
