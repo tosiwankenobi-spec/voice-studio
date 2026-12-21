@@ -1610,6 +1610,26 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/voice-changer", "/library"],
   },
   {
+    id: "effects-rack",
+    title: "Effects rack (reverb, echo, old radio)",
+    keywords: [
+      "effects rack",
+      "add reverb",
+      "reverb effect",
+      "echo effect",
+      "cathedral sound",
+      "hall reverb",
+      "cave echo",
+      "slapback",
+      "stadium pa",
+      "old radio voice",
+      "sound like a hall",
+    ],
+    answer:
+      "The Effects rack on the Studio Sound page (/enhance, under the Pitch shifter) puts a recording in a space, free and entirely in your browser — nothing leaves your device until you tap Save, and the original is never overwritten. Load the recording the same way as Studio Sound (upload, record, or My Library clip), pick a preset — Small room, Hall, Cathedral or Stadium PA reverb, Cave echo or Slapback echo, or Old radio — then tune the mix (how much space sits under the dry voice), the size/decay for reverb, or the delay time and feedback for echo. The readout shows the new duration including the effect tail, because the render runs past the clip end while the space rings out (capped at 8 seconds), and it's limited to a -1 dB ceiling so it can't clip. A/B the original against the render, then save to My Library labelled like 'Reverb · Hall', download WAV/MP3, or send it to Timeline. Honest limits: these spaces are generated in your browser, not recordings of real halls, so judge them by ear — big cathedral settings can muddy fast speech. Signed out you can render and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
     id: "vera-help",
     title: "About Vera",
     keywords: ["vera", "who are you", "help agent", "assistant", "chatbot", "ask vera"],
@@ -2113,6 +2133,15 @@ export function instantAnswer(
     )
   ) {
     return topicInstant(topicById("audiogram"));
+  }
+  // Effects-rack cues: "add reverb", "cave echo", "sound like a
+  // cathedral" — before pitch/speed so space words land here.
+  if (
+    /\b(effects rack|add (some )?reverb|reverb (effect|on)|echo effect|cave echo|slapback|stadium (pa|sound|echo)|old radio( voice| sound)?|sound like (a |an )?(cathedral|hall|cave|stadium|radio)|make (it|my voice|the recording) sound like (a |an )?(cathedral|hall|cave|stadium))\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("effects-rack"));
   }
   // Pitch-shifter cues: "shift the pitch", "up 3 semitones", "make my
   // voice deeper" — before speed-change (chipmunk/keep-pitch stay

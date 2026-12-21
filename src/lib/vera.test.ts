@@ -245,6 +245,24 @@ describe("Vera instant answers", () => {
     );
   });
 
+  it("routes reverb/echo questions to the effects rack, neighbours unchanged", () => {
+    expect(instantAnswer("How do I add reverb to my recording?", "/")?.topicId).toBe(
+      "effects-rack",
+    );
+    expect(instantAnswer("Make it sound like a cathedral", "/enhance")?.topicId).toBe(
+      "effects-rack",
+    );
+    expect(instantAnswer("Can I get a cave echo on this clip?", "/")?.topicId).toBe("effects-rack");
+    // Pitch, speed and identity questions still go to their own tools.
+    expect(instantAnswer("How do I shift the pitch of my recording?", "/")?.topicId).toBe(
+      "pitch-shift",
+    );
+    expect(instantAnswer("How do I speed up my recording?", "/")?.topicId).toBe("speed-change");
+    expect(instantAnswer("How do I change my voice to a premium voice?", "/")?.topicId).toBe(
+      "voice-changer",
+    );
+  });
+
   it("search ranks the right topic first", () => {
     expect(searchKnowledge("pronunciation dictionary say it as", "/")[0]?.topic.id).toBe(
       "pronunciations",
