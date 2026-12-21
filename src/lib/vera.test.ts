@@ -276,6 +276,15 @@ describe("Vera instant answers", () => {
 
   it("routes EQ questions to the 5-band EQ, neighbours unchanged", () => {
     expect(instantAnswer("How do I equalize my recording?", "/")?.topicId).toBe("eq");
+    expect(instantAnswer("How do I remove the vocals from this song?", "/")?.topicId).toBe(
+      "vocal-remover",
+    );
+    expect(instantAnswer("Can I make a karaoke backing track?", "/")?.topicId).toBe(
+      "vocal-remover",
+    );
+    expect(instantAnswer("How do I extract the vocal from a stereo mix?", "/")?.topicId).toBe(
+      "vocal-remover",
+    );
     expect(instantAnswer("How do I widen the stereo image?", "/")?.topicId).toBe("stereo-tools");
     expect(instantAnswer("Can I swap the channels on my recording?", "/")?.topicId).toBe(
       "stereo-tools",

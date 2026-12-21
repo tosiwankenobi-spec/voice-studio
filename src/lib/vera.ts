@@ -1679,6 +1679,21 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
+    id: "vocal-remover",
+    title: "Vocal remover / centre extractor",
+    keywords: [
+      "remove vocals",
+      "karaoke backing",
+      "extract vocals",
+      "isolate the vocal",
+      "centre extractor",
+      "instrumental version",
+    ],
+    answer:
+      "The Vocal remover / centre extractor on the Studio Sound page (/enhance, under the Stereo tools) makes a karaoke backing from a stereo song or pulls the centred vocal out on its own, free and entirely in your browser — nothing leaves your device until you tap Save, and the original is never overwritten. Load a stereo recording (upload, record, or My Library clip). Remove centre keeps what differs between left and right and drops the centred vocal, with a Centre remaining blend if you want some back; Extract centre keeps the centred signal as dual mono, optionally band-limited 200 Hz–8 kHz to drop centred bass/kick and cymbals, with a blend that mixes some stereo side back in. The panel shows centre vs side energy before and predicted after, plus phase correlation. A/B the original against the render, then save to My Library labelled like 'Karaoke · centre removed' or 'Centre extracted', download WAV/MP3, or send it to Timeline; renders are limited to a -1 dB ceiling. Honest limits: this is mid/side arithmetic, not AI separation — it only works when the vocal is centred in a stereo mix, centred bass and kick are removed along with it, stereo reverb vocals remain, a centre-removed backing largely cancels on a mono phone speaker, and a mono recording can't be separated at all (remove mode is disabled rather than rendering silence). Signed out you can render and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
     id: "vera-help",
     title: "About Vera",
     keywords: ["vera", "who are you", "help agent", "assistant", "chatbot", "ask vera"],
@@ -2182,6 +2197,15 @@ export function instantAnswer(
     )
   ) {
     return topicInstant(topicById("audiogram"));
+  }
+  // Vocal remover cues: "remove the vocals", "karaoke backing",
+  // "extract the vocal" — before stereo-tools neighbours.
+  if (
+    /\b(remove (the )?(vocals?|singing|voice) (from|in)|vocal remover|karaoke (backing|track|version)|make (a |an )?(karaoke|instrumental)|instrumental version|extract (the )?(vocals?|centre|center)|isolate (the )?(vocals?|voice)|centre extractor|center extractor|backing track from)\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("vocal-remover"));
   }
   // Stereo cues: "widen the stereo", "swap the channels",
   // "mono compatibility" — before reverse-loop/EQ neighbours.
