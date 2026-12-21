@@ -1397,10 +1397,8 @@ export const VERA_TOPICS: VeraTopic[] = [
       "audio enhance",
       "noise reduction",
       "background noise",
-      "loudness",
-      "normalize",
-      "normalise",
-      "lufs",
+      "clean up recording",
+      "cleanup recording",
       "de-ess",
       "sound better",
       "rough recording",
@@ -1488,6 +1486,24 @@ export const VERA_TOPICS: VeraTopic[] = [
     answer:
       "Exports can be loudness-normalized to a platform level, free and in your browser. In the export panel (Timeline, Video, Ad, Social clips) choose Export loudness: Off keeps the original level (the default, so nothing changes unless you pick), YouTube/TikTok/Reels -14 LUFS approx, Podcast -16, or Broadcast-ish -23. It applies to the video mix and to Timeline MP3/WAV, Batch Studio's combined MP3 has its own selector, and each My Library clip has a normalized-download button with a preset picker. Levels are RMS-based LUFS approximations — the same measurement as Studio Sound, not a certified broadcast meter — with a -1 dB peak ceiling, and after exporting Vocalis shows the measured before/after level. Normalizing only changes level, it doesn't clean audio: a big boost on a quiet recording raises background noise too (Vocalis warns when the boost is large), so run Studio Sound first for rough recordings.",
     actions: ["/timeline", "/batch", "/library", "/enhance"],
+  },
+  {
+    id: "silence-trim",
+    title: "Silence trimmer (tighten pauses)",
+    keywords: [
+      "silence trimmer",
+      "trim silence",
+      "remove silence",
+      "long pauses",
+      "shorten pauses",
+      "dead air",
+      "tighten recording",
+      "tighten pauses",
+      "gaps in recording",
+    ],
+    answer:
+      "The Silence trimmer on the Studio Sound page (/enhance) shortens long pauses in a recording, free and entirely in your browser — nothing leaves your device until you tap Save, and the original is never overwritten. Load a recording the same way as Studio Sound (upload, record, or My Library clip), pick Gentle (only gaps over 1.2 seconds, shortened to 0.4), Standard (over 0.7 to 0.25) or Tight (over 0.4 to 0.12), or tune the silence threshold, minimum pause and kept gap yourself — half the kept gap stays as padding on each side of the speech. Detected pauses are listed and shaded on the waveform with the exact time you'd save before anything is applied; A/B original vs trimmed, then save to My Library labelled Silence-trimmed, download WAV/MP3, or send to Timeline. Signed out you can trim and download; saving needs sign-in. Honest limit: it's threshold-based, not speech-aware, so quiet speech, breaths and soft word endings can be cut and music beds aren't a good fit — preview first.",
+    actions: ["/enhance", "/library", "/timeline"],
   },
   {
     id: "vera-help",
@@ -1986,9 +2002,26 @@ export function instantAnswer(
   ) {
     return topicInstant(topicById("projects-hub"));
   }
-  // Studio Sound cues: "enhance my recording", "remove background noise", "normalize loudness".
+  // Silence-trim cues: "trim the long pauses", "remove dead air".
   if (
-    /\b(studio sound|enhance (my|the|this|audio)|audio enhance|noise reduction|remove (the )?background noise|normalize|normalise|loudness|lufs|de-?ess)\b/.test(
+    /\b(silence trimmer|trim (the )?silence|remove (the )?silence|long pauses|shorten (the )?pauses|dead air|tighten (my|the) (recording|pauses))\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("silence-trim"));
+  }
+  // Export-loudness cues BEFORE Studio Sound: "what loudness for
+  // YouTube?" is about export levels, not enhancing a recording.
+  if (
+    /\b(export loudness|loudness (for|preset|level)|what loudness|youtube loudness|tiktok loudness|podcast loudness|too quiet|too loud|platform level|normalize (my |the )?export|normalise (my |the )?export)\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("export-loudness"));
+  }
+  // Studio Sound cues: "enhance my recording", "remove background noise".
+  if (
+    /\b(studio sound|enhance (my|the|this|audio)|audio enhance|noise reduction|remove (the )?background noise|clean up (my|the) recording|de-?ess)\b/.test(
       norm,
     )
   ) {

@@ -154,6 +154,29 @@ describe("Vera instant answers", () => {
     if (weak) expect(weak.confident).toBe(false);
   });
 
+  it("routes loudness questions to export presets, enhance questions to Studio Sound", () => {
+    expect(instantAnswer("what loudness for YouTube?", "/")?.topicId).toBe("export-loudness");
+    expect(instantAnswer("What loudness preset for a podcast export?", "/timeline")?.topicId).toBe(
+      "export-loudness",
+    );
+    expect(instantAnswer("My export is too quiet", "/timeline")?.topicId).toBe("export-loudness");
+    expect(instantAnswer("How do I enhance my recording?", "/enhance")?.topicId).toBe(
+      "studio-sound",
+    );
+    expect(instantAnswer("Remove the background noise from my recording", "/")?.topicId).toBe(
+      "studio-sound",
+    );
+  });
+
+  it("routes pause-tightening questions to the silence trimmer", () => {
+    expect(instantAnswer("How do I trim the long pauses in my recording?", "/")?.topicId).toBe(
+      "silence-trim",
+    );
+    expect(instantAnswer("Remove dead air from my podcast", "/enhance")?.topicId).toBe(
+      "silence-trim",
+    );
+  });
+
   it("search ranks the right topic first", () => {
     expect(searchKnowledge("pronunciation dictionary say it as", "/")[0]?.topic.id).toBe(
       "pronunciations",

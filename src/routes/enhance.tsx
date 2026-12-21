@@ -23,8 +23,8 @@ function EnhancePage() {
           Studio <span className="text-primary">Sound</span>
         </h1>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-          Make a rough recording sound finished — noise cleanup, clarity, even levels and proper
-          loudness, all on this device, free, no credits.
+          Make a rough recording sound finished — noise cleanup, clarity, even levels, proper
+          loudness and a silence trimmer for long pauses, all on this device, free, no credits.
         </p>
         <div className="mt-5">
           <StudioSound />
