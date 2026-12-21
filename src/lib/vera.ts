@@ -64,18 +64,37 @@ export function isVeraRoute(value: unknown): value is VeraRoute {
  * [[...]] token is stripped from the visible text, and at most 3 actions
  * are kept. Arbitrary links in model output therefore cannot become buttons.
  */
-export function parseVeraActions(text: string): { text: string; actions: VeraAction[] } {
+export function parseVeraActions(text: string): {
+  text: string;
+  actions: VeraAction[];
+  chips: string[];
+} {
   const actions: VeraAction[] = [];
+  const chips: string[] = [];
   const seen = new Set<string>();
-  const cleaned = String(text ?? "").replace(/\[\[([^\]]{0,120})\]\]/g, (_whole, inner: string) => {
+  const cleaned = String(text ?? "").replace(/\[\[([^\]]{0,160})\]\]/g, (_whole, inner: string) => {
     const match = /^\s*open\s*:\s*(\S+)\s*$/.exec(inner);
     if (match && isVeraRoute(match[1]) && !seen.has(match[1]) && actions.length < 3) {
       seen.add(match[1]);
       actions.push(veraAction(match[1]));
     }
+    const chip = /^\s*chip\s*:\s*(.+?)\s*$/.exec(inner);
+    if (chip && chips.length < 3) {
+      const label = chip[1]!.replace(/[[\]]/g, "").slice(0, 80).trim();
+      if (label && !chips.includes(label)) chips.push(label);
+    }
     return "";
   });
-  return { text: cleaned.replace(/\n{3,}/g, "\n\n").trim(), actions };
+  return { text: cleaned.replace(/\n{3,}/g, "\n\n").trim(), actions, chips };
+}
+
+/**
+ * Actions that make sense for the current auth state. A signed-in user must
+ * never be offered a "Sign in" button (instant answers and stored chats
+ * carry /auth actions that were minted while signed out).
+ */
+export function filterVeraActions(actions: VeraAction[], signedIn: boolean): VeraAction[] {
+  return signedIn ? actions.filter((a) => a.route !== "/auth") : actions;
 }
 
 export type VeraPage = {
@@ -281,6 +300,31 @@ export function pageForPath(pathname: string): VeraPage {
   return isVeraRoute(clean) ? VERA_PAGES[clean] : VERA_PAGES["/"];
 }
 
+/** One quiet, page-aware nudge shown inside the panel — never a popup. */
+export const VERA_NUDGES: Record<VeraRoute, string> = {
+  "/": "New here? Tell me the thing you want to make — podcast, ad, audiobook — and I'll plan it.",
+  "/voice": "Tip: preview your actual first line free before spending credits on the full take.",
+  "/dialogue":
+    "Tip: re-voice a single line instead of redoing the whole scene — it only costs that line.",
+  "/editor":
+    "Tip: Clean up audio is free and undoable; captions export as .srt/.vtt when you're done.",
+  "/video": "Tip: drafts autosave, and exporting is free — keep the tab open while scenes record.",
+  "/ad": "Tip: reading your product page is free; the ad script is 2 credits.",
+  "/avatar": "Tip: mouth sync comes from word timings, so a clear script makes a better presenter.",
+  "/images": "Tip: still images work on the free trial; animated motion clips are Creator.",
+  "/library":
+    "Tip: scripts and clips here are private to your account; share files, not private links.",
+  "/voices": "Tip: copying your voice needs the spoken consent sentence and the Creator plan.",
+  "/pronunciations": "Tip: teach a name once here and every studio says it right after that.",
+  "/brand": "Tip: brand colours/logo you set here flow into video and ad exports.",
+  "/usage":
+    "Tip: previews, cleanup and export are free — this page shows what actually cost credits.",
+  "/pricing": `Trial vs Creator: trial is ${TRIAL_CREDITS} credits once, no card; Creator adds voice copying and monthly credits.`,
+  "/auth": "Tip: asking me never needs an account — sign in only when you want to create and save.",
+  "/responsible-use":
+    "Tip: only copy a voice with that person's spoken consent, and label AI voices where required.",
+};
+
 const creatorPrice = `${formatPlanPrice("creator")}/month + tax`;
 const creatorCredits = PLAN_CATALOG.creator.monthlyCredits.toLocaleString();
 
@@ -433,6 +477,8 @@ export const VERA_TOPICS: VeraTopic[] = [
       "loudness",
       "normalize",
       "background noise",
+      "cleaner",
+      "sound cleaner",
     ],
     answer:
       'Clean up audio in the Editor is free and undoable — it runs in your browser, no AI credits. It can shorten long pauses (you set the gap threshold and target length), find and remove filler words, reduce background noise, and set a loudness target so episodes sit at a consistent volume. "Clean up everything" applies the lot; listen back, then save to My Library or export a WAV copy.',
@@ -677,6 +723,9 @@ export const VERA_TOPICS: VeraTopic[] = [
       "search voices",
       "filter voices",
       "which voice",
+      "pick a voice",
+      "better voice",
+      "choose a voice",
     ],
     answer:
       "Besides the stock voices, signed-in users can browse the premium (ElevenLabs) voice library where voices are offered: search by name and filter by attributes, preview a voice free (first-sentence previews), then cast it. Premium-voice characters — library and cloned voices, previews included — count toward a monthly cap: " +
@@ -1112,22 +1161,119 @@ export function normalizeQuery(q: string): string {
     .trim();
 }
 
+/** Light stemming so "captions/captioning", "voices/voice" match alike. */
+export function stemWord(w: string): string {
+  return w
+    .replace(/'s$/, "")
+    .replace(/(ing|edly|ed|es|s)$/, (m) => (w.length - m.length >= 3 ? "" : m));
+}
+
+/** Slang / synonym cues mapped to the words the knowledge base uses. */
+const SYNONYMS: Record<string, string[]> = {
+  cheap: ["cost", "credits"],
+  cheaper: ["cost", "credits"],
+  expensive: ["cost", "credits"],
+  pricey: ["cost", "credits"],
+  costly: ["cost", "credits"],
+  subtitle: ["captions"],
+  subtitles: ["captions"],
+  narrator: ["narrate", "voiceover"],
+  narration: ["narrate"],
+  cloning: ["clone"],
+  broke: ["failed"],
+  broken: ["failed"],
+  error: ["failed"],
+  errors: ["failed"],
+  stuck: ["failed"],
+  crashed: ["failed"],
+  beginner: ["getting started", "first project"],
+  newbie: ["getting started", "first project"],
+  ads: ["ad"],
+  commercial: ["video ad"],
+  sell: ["product ad"],
+  clean: ["cleanup"],
+  cleaner: ["cleanup"],
+  cleanest: ["cleanup"],
+  noisy: ["noise", "cleanup"],
+  robot: ["sound natural"],
+  robotic: ["sound natural"],
+  monotone: ["delivery", "tone"],
+  boring: ["delivery", "tone"],
+  mispronounces: ["pronunciations"],
+  mispronounced: ["pronunciations"],
+};
+
+function expandQuery(query: string): string {
+  const norm = normalizeQuery(query);
+  const extra: string[] = [];
+  for (const token of norm.split(" ")) {
+    const syn = SYNONYMS[token] ?? SYNONYMS[stemWord(token)];
+    if (syn) extra.push(...syn);
+  }
+  return extra.length ? `${norm} ${extra.join(" ")}` : norm;
+}
+
+function editDistance(a: string, b: string): number {
+  if (Math.abs(a.length - b.length) > 2) return 99;
+  const row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    let prev = row[0]!;
+    row[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const cur = row[j]!;
+      row[j] = Math.min(row[j]! + 1, row[j - 1]! + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = cur;
+    }
+  }
+  return row[b.length]!;
+}
+
+/** Typo tolerance: "captins", "voiseover", "podcst" still find their topic. */
+function fuzzyTokenMatch(token: string, keyword: string): boolean {
+  if (token.length < 5 || keyword.length < 5) return false;
+  // Adjacent-letter transposition ("credtis") is one typo, not two edits.
+  if (token.length === keyword.length) {
+    for (let i = 0; i < token.length - 1; i++) {
+      if (token.slice(0, i) + token[i + 1] + token[i] + token.slice(i + 2) === keyword) return true;
+    }
+  }
+  const allowed = keyword.length >= 8 ? 2 : 1;
+  return editDistance(token, keyword) <= allowed;
+}
+
 function scoreText(query: string, keywords: string[], title: string): number {
-  const norm = ` ${normalizeQuery(query)} `;
+  const expanded = expandQuery(query);
+  const norm = ` ${expanded} `;
+  const tokens = expanded.split(" ").filter(Boolean);
+  const stems = new Set(tokens.map(stemWord));
   let score = 0;
   for (const kw of keywords) {
     const k = normalizeQuery(kw);
     if (!k) continue;
     if (k.includes(" ")) {
       if (norm.includes(k)) score += 5 + k.split(" ").length;
+      else {
+        const meaningful = k.split(" ").filter((w) => !STOP.has(w));
+        if (meaningful.length && meaningful.every((w) => stems.has(stemWord(w)))) score += 4;
+      }
     } else if (norm.includes(` ${k} `)) {
       score += 3;
+    } else if (stems.has(stemWord(k))) {
+      score += 2.5;
+    } else if (tokens.some((t) => fuzzyTokenMatch(t, k))) {
+      score += 4;
     }
   }
   const titleWords = normalizeQuery(title)
     .split(" ")
     .filter((w) => w.length > 2 && !STOP.has(w));
-  for (const w of titleWords) if (norm.includes(` ${w} `)) score += 1;
+  for (const w of titleWords)
+    if (
+      norm.includes(` ${w} `) ||
+      stems.has(stemWord(w)) ||
+      tokens.some((t) => fuzzyTokenMatch(t, w))
+    )
+      score += 1;
   return score;
 }
 
@@ -1151,7 +1297,7 @@ export function matchPlan(query: string): { plan: VeraPlan; score: number } | nu
     const score = scoreText(query, plan.keywords, plan.title);
     if (!best || score > best.score) best = { plan, score };
   }
-  return best && best.score >= 6 ? best : null;
+  return best && best.score >= 4 ? best : null;
 }
 
 export function planAnswer(plan: VeraPlan): string {
@@ -1165,7 +1311,37 @@ export type VeraInstant = {
   topicId: string | null;
   planId: string | null;
   confident: boolean;
+  /** Tappable clarifying replies when the cue is genuinely ambiguous. */
+  chips: string[];
 };
+
+function topicById(id: string): VeraTopic {
+  return VERA_TOPICS.find((t) => t.id === id) ?? VERA_TOPICS[0]!;
+}
+
+function topicInstant(topic: VeraTopic, confident = true, prefix = ""): VeraInstant {
+  return {
+    text: prefix ? `${prefix}\n\n${topic.answer}` : topic.answer,
+    actions: topic.actions.map(veraAction),
+    topicId: topic.id,
+    planId: null,
+    confident,
+    chips: [],
+  };
+}
+
+function clarifyInstant(text: string, chips: string[]): VeraInstant {
+  return { text, actions: [], topicId: null, planId: null, confident: true, chips };
+}
+
+const COST_SAVING_TEXT = `Cheapest way to work in Vocalis:\n1. Stock voices cost 1 credit per 1,000 characters; your copied voice and premium voices cost more (your-voice speech 3/1,000) and count toward the premium cap.\n2. Preview the first line free (up to ${FREE_PREVIEW_CHARS} characters, ${FREE_PREVIEWS_PER_DAY} a day) before generating anything full-length.\n3. Fix one line at a time with line takes / re-voicing a single dialogue line — you only pay for that line.\n4. Cleanup, export, saving to My Library and asking me are free.\nUsage & credits shows exactly where credits went.`;
+
+const TROUBLE_CHIPS = [
+  "Generation failed — what do I do?",
+  "I hear no sound when I play a clip",
+  "I can't sign in",
+  "My upload or product link failed",
+];
 
 /**
  * Deterministic instant answer. Confident matches (a workflow plan or a
@@ -1173,12 +1349,96 @@ export type VeraInstant = {
  * best topic as a starting point but are marked not confident so the UI can
  * offer the signed-in AI path / sign-in prompt.
  */
-export function instantAnswer(query: string, pathname = "/"): VeraInstant | null {
+export function instantAnswer(
+  query: string,
+  pathname = "/",
+  history: VeraHistoryItem[] = [],
+): VeraInstant | null {
   const q = query.trim();
   if (!q) return null;
+  const norm = normalizeQuery(q);
+  const page = pageForPath(pathname);
+  const lastUser = [...history].reverse().find((h) => h.role === "user")?.content ?? "";
+  const priorPlan = lastUser ? matchPlan(lastUser) : null;
+
+  // Exact topic-title taps (clarifying chips) resolve deterministically.
+  const titled = VERA_TOPICS.find((t) => normalizeQuery(t.title) === norm);
+  if (titled) return topicInstant(titled);
+
+  // --- Follow-up cues resolved against the conversation ---
+  const isFollowUp =
+    /^(and|what about|how about|ok|okay|yes|yeah|sure)\b/.test(norm) || norm.split(" ").length <= 3;
+  if (history.length && isFollowUp) {
+    if (/\b(cheap|cheaper|cost|price|expensive)\b/.test(norm)) {
+      return {
+        text: priorPlan
+          ? `For that ${priorPlan.plan.title.toLowerCase()} workflow, here's how to keep it cheap:\n\n${COST_SAVING_TEXT}`
+          : COST_SAVING_TEXT,
+        actions: [veraAction("/usage"), veraAction("/pricing")],
+        topicId: "credits",
+        planId: priorPlan?.plan.id ?? null,
+        confident: true,
+        chips: [],
+      };
+    }
+    if (/\b(caption|captions|subtitle|subtitles|srt|vtt)\b/.test(norm)) {
+      return topicInstant(
+        topicById("export-captions"),
+        true,
+        priorPlan ? `Captions for that workflow:` : "",
+      );
+    }
+    if (lastUser && norm.split(" ").length <= 4) {
+      // "and video?", "shorter?", "with my voice?" — search prior goal + cue.
+      const combined = instantAnswer(`${lastUser} ${q}`, pathname, []);
+      if (combined?.confident) return combined;
+    }
+  }
+
+  // --- Vague intent cues ---
+  if (/\b(too expensive|cheaper|save credits|lower the cost|costs too much|pricey)\b/.test(norm)) {
+    return {
+      text: COST_SAVING_TEXT,
+      actions: [veraAction("/usage"), veraAction("/pricing")],
+      topicId: "credits",
+      planId: null,
+      confident: true,
+      chips: [],
+    };
+  }
+  if (
+    /\b(sound better|sounds bad|sound bad|make it better|improve the sound|fix the sound)\b/.test(
+      norm,
+    )
+  ) {
+    if (page.route === "/editor") return topicInstant(topicById("cleanup"));
+    if (["/voice", "/dialogue", "/avatar", "/video"].includes(page.route))
+      return topicInstant(topicById("creative-direction"));
+    return clarifyInstant("Happy to help it sound better — which one do you mean?", [
+      "Make my recording sound cleaner",
+      "Make the voice delivery sound more natural",
+      "Help me pick a better voice",
+    ]);
+  }
+  if (
+    /\b(how do i start|where do i start|where to start|im new|i am new|just starting|get started)\b/.test(
+      norm,
+    ) &&
+    !matchPlan(q)
+  ) {
+    return topicInstant(topicById("first-project"));
+  }
+  const brokeCue =
+    /\b(it broke|its broken|not working|doesnt work|does not work|wont work|something broke|help it)\b/.test(
+      norm,
+    ) || norm === "help";
   const plan = matchPlan(q);
   const matches = searchKnowledge(q, pathname, 3);
   const top = matches[0];
+  if (brokeCue && (!top || top.score < 6)) {
+    return clarifyInstant("Sorry about that — what exactly went wrong?", TROUBLE_CHIPS.slice(0, 3));
+  }
+
   if (plan && (!top || plan.score >= top.score)) {
     return {
       text: planAnswer(plan.plan),
@@ -1186,15 +1446,32 @@ export function instantAnswer(query: string, pathname = "/"): VeraInstant | null
       topicId: null,
       planId: plan.plan.id,
       confident: true,
+      chips: [],
     };
   }
   if (!top) return null;
+
+  // Genuinely ambiguous: two topics tie — ask one question with chips
+  // instead of guessing.
+  const second = matches[1];
+  if (
+    second &&
+    top.score >= 5 &&
+    top.score - second.score <= 0.5 &&
+    second.topic.id !== top.topic.id
+  ) {
+    return clarifyInstant("I can help with both — which one did you mean?", [
+      top.topic.title,
+      second.topic.title,
+    ]);
+  }
   return {
     text: top.topic.answer,
     actions: top.topic.actions.map(veraAction),
     topicId: top.topic.id,
     planId: null,
     confident: top.score >= 5,
+    chips: [],
   };
 }
 
@@ -1204,7 +1481,10 @@ export const VERA_LIMITS = {
   questionMax: 1000,
   historyMax: 8,
   historyItemMax: 2000,
-  answerMaxTokens: 900,
+  // Generous on purpose: a full multi-step workflow (steps + captions +
+  // costs + action tokens) must never truncate mid-plan. Live verification
+  // at 900 cut a podcast workflow off after step 1.
+  answerMaxTokens: 2000,
 } as const;
 
 /** Validate + bound everything the client sends to the help model. */
@@ -1274,7 +1554,10 @@ export function buildVeraSystemPrompt(pathname = "/", question = ""): string {
     `- You cannot see the user's scripts, projects, account, credits or files. Never claim you can. For their exact balance/limits, send them to Usage & credits.`,
     `- You are a guide, not the script writer: if asked to write or rewrite a script, explain the Voice studio AI script tools instead of writing it.`,
     `- Keep answers concise and practical: numbered steps for workflows, exact credit costs when relevant, one clear next action. Plain text only, no markdown headings or tables.`,
-    `- Navigation: when a page would help, end your answer with up to 3 tokens on their own line, exactly like [[open:/pricing]]. Only these routes exist: ${routes}. Never write URLs or other links.`,
+    `- COMPLETENESS: always finish the whole answer. Address every part of the question (for example hosts AND captions AND cheapest cost), give the complete numbered workflow from first step to final export — never stop after step 1 or mid-list. Keep each step to one or two short lines so the full plan fits, and end with a one-line summary of the total cost when costs were asked about.`,
+    `- UNDERSTAND CUES: users write short, vague, typo'd or slang prompts ("make it sound better", "too expensive", "it broke", "cheaper?", "and captions?"). Infer the intent from the current page and the conversation so far; resolve follow-up references ("that", "it", "cheaper", "do that") against the prior goal instead of asking them to repeat themselves. Never correct their spelling.`,
+    `- CLARIFY ONLY WHEN TRULY AMBIGUOUS: if two very different intents are equally likely and the page/history does not settle it, ask ONE short clarifying question and end with 2-3 tappable options as tokens on their own line, exactly like [[chip:Make my recording sound cleaner]]. Otherwise just answer.`,
+    `- Navigation: when a page would help, end your answer with up to 3 tokens on their own line, exactly like [[open:/pricing]]. Only these routes exist: ${routes}. Never write URLs or other links. Always include the action tokens for the pages your steps mention.`,
     ``,
     `VOCALIS KNOWLEDGE BASE:`,
     knowledgeDigest(pathname, question),

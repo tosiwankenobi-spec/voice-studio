@@ -7,7 +7,9 @@ import { useAuth } from "@/hooks/useAuth";
 import { askVera } from "@/lib/vera.functions";
 import {
   VERA_NAME,
+  VERA_NUDGES,
   VERA_TAGLINE,
+  filterVeraActions,
   instantAnswer,
   isVeraRoute,
   pageForPath,
@@ -19,6 +21,7 @@ type VeraMessage = {
   role: "user" | "assistant";
   content: string;
   actions?: VeraAction[];
+  chips?: string[];
 };
 
 const STORAGE_KEY = "vera-chat-v1";
@@ -31,7 +34,7 @@ function loadMessages(): VeraMessage[] {
     if (!Array.isArray(parsed)) return [];
     return parsed.flatMap((item) => {
       if (!item || typeof item !== "object") return [];
-      const m = item as { role?: unknown; content?: unknown; actions?: unknown };
+      const m = item as { role?: unknown; content?: unknown; actions?: unknown; chips?: unknown };
       if ((m.role !== "user" && m.role !== "assistant") || typeof m.content !== "string") return [];
       const actions = Array.isArray(m.actions)
         ? m.actions.flatMap((a) => {
@@ -39,7 +42,10 @@ function loadMessages(): VeraMessage[] {
             return isVeraRoute(route) ? [veraAction(route)] : [];
           })
         : [];
-      return [{ role: m.role, content: m.content.slice(0, 4000), actions }];
+      const chips = Array.isArray(m.chips)
+        ? m.chips.filter((c): c is string => typeof c === "string").slice(0, 3)
+        : [];
+      return [{ role: m.role, content: m.content.slice(0, 8000), actions, chips }];
     });
   } catch {
     return [];
@@ -132,11 +138,28 @@ export function VeraAgent() {
     const history = messages.map((m) => ({ role: m.role, content: m.content }));
     setMessages((prev) => [...prev, { role: "user", content: question }]);
 
-    const instant = instantAnswer(question, location.pathname);
+    // "do that" / "go" resolves against Vera's last suggested action.
+    if (/^(do that|do it|go|yes do that|open it|take me there)[.!]?$/i.test(question)) {
+      const lastActions = [...messages]
+        .reverse()
+        .find((m) => m.role === "assistant" && m.actions?.length)?.actions;
+      const target = filterVeraActions(lastActions ?? [], Boolean(user))[0];
+      if (target) {
+        go(target);
+        return;
+      }
+    }
+
+    const instant = instantAnswer(question, location.pathname, history);
     if (instant?.confident) {
       setMessages((prev) => [
         ...prev,
-        { role: "assistant", content: instant.text, actions: instant.actions },
+        {
+          role: "assistant",
+          content: instant.text,
+          actions: instant.actions,
+          chips: instant.chips,
+        },
       ]);
       return;
     }
@@ -160,7 +183,7 @@ export function VeraAgent() {
       });
       setMessages((prev) => [
         ...prev,
-        { role: "assistant", content: reply.text, actions: reply.actions },
+        { role: "assistant", content: reply.text, actions: reply.actions, chips: reply.chips },
       ]);
     } catch (error) {
       const reason = error instanceof Error ? error.message : "Something went wrong.";
@@ -169,7 +192,12 @@ export function VeraAgent() {
         : `I couldn't reach my deeper answer just now: ${reason} Try again in a moment, or ask me about a specific studio, credits, or a workflow like "make a podcast".`;
       setMessages((prev) => [
         ...prev,
-        { role: "assistant", content: fallback, actions: instant?.actions ?? [] },
+        {
+          role: "assistant",
+          content: fallback,
+          actions: instant?.actions ?? [],
+          chips: instant?.chips ?? [],
+        },
       ]);
     } finally {
       setBusy(false);
@@ -249,6 +277,9 @@ export function VeraAgent() {
               <>
                 <div className="max-w-[92%] whitespace-pre-wrap rounded-2xl rounded-bl-md bg-secondary px-4 py-3 text-sm leading-6 text-foreground">
                   {page.greeting}
+                  <span className="mt-2 block text-xs text-muted-foreground">
+                    {VERA_NUDGES[page.route]}
+                  </span>
                 </div>
                 <div className="flex flex-wrap gap-2 pt-1" aria-label="Suggested questions">
                   {page.suggestions.map((s) => (
@@ -278,17 +309,33 @@ export function VeraAgent() {
                   }
                 >
                   <p className="whitespace-pre-wrap">{m.content}</p>
-                  {m.role === "assistant" && m.actions && m.actions.length > 0 && (
+                  {m.role === "assistant" &&
+                    filterVeraActions(m.actions ?? [], Boolean(user)).length > 0 && (
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {filterVeraActions(m.actions ?? [], Boolean(user)).map((action) => (
+                          <button
+                            key={action.route}
+                            type="button"
+                            onClick={() => go(action)}
+                            className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
+                          >
+                            {action.label}
+                            <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  {m.role === "assistant" && m.chips && m.chips.length > 0 && (
                     <div className="mt-3 flex flex-wrap gap-2">
-                      {m.actions.map((action) => (
+                      {m.chips.map((chip) => (
                         <button
-                          key={action.route}
+                          key={chip}
                           type="button"
-                          onClick={() => go(action)}
-                          className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
+                          disabled={busy}
+                          onClick={() => void send(chip)}
+                          className="rounded-full border border-primary/40 bg-background px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
                         >
-                          {action.label}
-                          <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+                          {chip}
                         </button>
                       ))}
                     </div>

@@ -47,26 +47,31 @@ export async function callClaude(opts: {
   const dec = new TextDecoder();
   let buf = "";
   let out = "";
+  const handleLine = (line: string) => {
+    if (!line.startsWith("data:")) return;
+    try {
+      const ev = JSON.parse(line.slice(5).trim());
+      if (ev.type === "content_block_delta" && ev.delta?.type === "text_delta")
+        out += ev.delta.text;
+      if (ev.type === "message_delta" && ev.delta?.stop_reason === "refusal")
+        throw new Error("Claude declined this request.");
+      if (ev.type === "error") throw new Error(ev.error?.message ?? "Claude failed.");
+    } catch (e) {
+      if (e instanceof Error && !(e instanceof SyntaxError)) throw e;
+    }
+  };
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
     buf += dec.decode(value, { stream: true });
     const lines = buf.split("\n");
     buf = lines.pop() ?? "";
-    for (const line of lines) {
-      if (!line.startsWith("data:")) continue;
-      try {
-        const ev = JSON.parse(line.slice(5).trim());
-        if (ev.type === "content_block_delta" && ev.delta?.type === "text_delta")
-          out += ev.delta.text;
-        if (ev.type === "message_delta" && ev.delta?.stop_reason === "refusal")
-          throw new Error("Claude declined this request.");
-        if (ev.type === "error") throw new Error(ev.error?.message ?? "Claude failed.");
-      } catch (e) {
-        if (e instanceof Error && !(e instanceof SyntaxError)) throw e;
-      }
-    }
+    for (const line of lines) handleLine(line);
   }
+  // Flush the tail: the final SSE line may arrive without a trailing
+  // newline, and dropping it truncates the end of the reply.
+  buf += dec.decode();
+  if (buf.trim()) for (const line of buf.split("\n")) handleLine(line);
   if (!out.trim()) throw new Error("Claude returned nothing.");
   return out;
 }

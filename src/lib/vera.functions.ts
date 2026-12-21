@@ -23,15 +23,20 @@ export const askVera = createServerFn({ method: "POST" })
   .inputValidator((d: { question: string; history?: VeraHistoryItem[]; pathname?: string }) =>
     validateVeraInput(d ?? {}),
   )
-  .handler(async ({ data, context }): Promise<{ text: string; actions: VeraAction[] }> => {
-    await recordAIUsage(context, "agent_help", 1);
-    const { callClaude } = await import("./claude.server");
-    const reply = await callClaude({
-      system: buildVeraSystemPrompt(data.page.route, data.question),
-      user: buildVeraUserPrompt(data.question, data.history),
-      maxTokens: VERA_LIMITS.answerMaxTokens,
-    });
-    const { text, actions } = parseVeraActions(reply);
-    if (!text) throw new Error("Vera couldn't answer that — try rephrasing.");
-    return { text, actions };
-  });
+  .handler(
+    async ({
+      data,
+      context,
+    }): Promise<{ text: string; actions: VeraAction[]; chips: string[] }> => {
+      await recordAIUsage(context, "agent_help", 1);
+      const { callClaude } = await import("./claude.server");
+      const reply = await callClaude({
+        system: buildVeraSystemPrompt(data.page.route, data.question),
+        user: buildVeraUserPrompt(data.question, data.history),
+        maxTokens: VERA_LIMITS.answerMaxTokens,
+      });
+      const { text, actions, chips } = parseVeraActions(reply);
+      if (!text) throw new Error("Vera couldn't answer that — try rephrasing.");
+      return { text, actions, chips };
+    },
+  );
