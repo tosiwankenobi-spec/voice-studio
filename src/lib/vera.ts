@@ -380,6 +380,7 @@ export const VERA_PAGES: Record<VeraRoute, VeraPage> = {
     greeting:
       "You're on Usage & credits. Ask me what anything costs, how the trial works, or why generation stopped.",
     suggestions: [
+      "Where did my credits go?",
       "What does each tool cost in credits?",
       "Why did generation stop?",
       "How does the free trial work?",
@@ -465,7 +466,7 @@ export const VERA_NUDGES: Record<VeraRoute, string> = {
   "/api-docs":
     "Tip: every TTS response header shows the exact credits charged — no surprise billing.",
   "/usage":
-    "Tip: previews, cleanup and export are free — this page shows what actually cost credits.",
+    "Tip: the forecast is a straight line from your pace so far — previews, cleanup and export are free and listed at 0 credits.",
   "/pricing": `Trial vs Creator: trial is ${TRIAL_CREDITS} credits once, no card; Creator adds voice copying and monthly credits.`,
   "/auth": "Tip: asking me never needs an account — sign in only when you want to create and save.",
   "/responsible-use":
@@ -1000,7 +1001,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "roll over",
       "usage",
     ],
-    answer: `Every tool shows its cost before you generate, and Usage & credits breaks down your month by tool and day. Rates: stock speech 1 credit/1,000 characters, your-voice speech 3/1,000, Claude writing 1/request, scene planning 2, ad scripts 2, translation 1/2,000 characters, transcription 1/60 seconds, word timing 1–2/60 seconds, voice copy 10, animated video 5/second, images 4 each. Previews, product-page reads, cleanup, export and library saving are free. Creator includes ${creatorCredits} credits a month; allowances reset on the 1st and don't roll over. Asking me (Vera) never costs credits.`,
+    answer: `Every tool shows its cost before you generate, and Usage insights (/usage) breaks down your month by tool and day, with a burn-rate forecast, cumulative-vs-pace chart, recent activity and a CSV export of your own records. Rates: stock speech 1 credit/1,000 characters, your-voice speech 3/1,000, Claude writing 1/request, scene planning 2, ad scripts 2, translation 1/2,000 characters, transcription 1/60 seconds, word timing 1–2/60 seconds, voice copy 10, animated video 5/second, images 4 each. Previews, product-page reads, cleanup, export and library saving are free. Creator includes ${creatorCredits} credits a month; allowances reset on the 1st and don't roll over. Asking me (Vera) never costs credits.`,
     actions: ["/usage", "/pricing"],
   },
   {
