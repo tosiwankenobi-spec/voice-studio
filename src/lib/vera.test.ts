@@ -265,6 +265,11 @@ describe("Vera instant answers", () => {
 
   it("routes EQ questions to the 5-band EQ, neighbours unchanged", () => {
     expect(instantAnswer("How do I equalize my recording?", "/")?.topicId).toBe("eq");
+    expect(instantAnswer("How do I reverse my clip?", "/")?.topicId).toBe("reverse-loop");
+    expect(instantAnswer("Make a seamless loop from my recording", "/")?.topicId).toBe(
+      "reverse-loop",
+    );
+    expect(instantAnswer("How do I make a ping-pong loop?", "/")?.topicId).toBe("reverse-loop");
     expect(instantAnswer("Can I boost the bass on this clip?", "/")?.topicId).toBe("eq");
     expect(instantAnswer("My recording has too much mud, how do I cut it?", "/")?.topicId).toBe(
       "eq",

@@ -23,6 +23,7 @@ import { SilenceTrim } from "@/components/SilenceTrim";
 import { EffectsRack } from "@/components/EffectsRack";
 import { Equalizer } from "@/components/Equalizer";
 import { PitchShift } from "@/components/PitchShift";
+import { ReverseLoop } from "@/components/ReverseLoop";
 import { SpeedChange } from "@/components/SpeedChange";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -655,6 +656,7 @@ export function StudioSound() {
       <PitchShift source={source} />
       <EffectsRack source={source} />
       <Equalizer source={source} />
+      <ReverseLoop source={source} />
     </div>
   );
 }

@@ -1649,6 +1649,21 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
+    id: "reverse-loop",
+    title: "Reverse & loop maker",
+    keywords: [
+      "reverse my clip",
+      "play it backwards",
+      "loop my recording",
+      "seamless loop",
+      "ping-pong loop",
+      "repeat this clip",
+    ],
+    answer:
+      "The Reverse & loop maker on the Studio Sound page (/enhance, under the 5-band EQ) plays a recording backwards or repeats it as a loop, free and entirely in your browser — nothing leaves your device until you tap Save, and the original is never overwritten. Load the recording the same way as Studio Sound (upload, record, or My Library clip). Reverse is sample-exact backwards. Loop repeats it 2 to 20 times with a join crossfade (0 to 500 ms) so joins don't click, an optional auto-trim that removes silent head/tail first, optional fade in/out on the finished loop, and a ping-pong mode that alternates forward and reversed passes — good for ambient beds. The readout shows the exact new duration. A/B the original against the render, then save to My Library labelled like 'Loop x4', 'Ping-pong x2' or 'Reversed', download WAV/MP3, or send it to Timeline. Honest limits: auto-trim is a loudness threshold, not speech-aware, so very quiet starts can be trimmed; a crossfade hides clicks but can't make mismatched music harmonize. Signed out you can render and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
     id: "vera-help",
     title: "About Vera",
     keywords: ["vera", "who are you", "help agent", "assistant", "chatbot", "ask vera"],
@@ -2152,6 +2167,16 @@ export function instantAnswer(
     )
   ) {
     return topicInstant(topicById("audiogram"));
+  }
+  // Reverse/loop cues: "reverse my clip", "seamless loop",
+  // "ping-pong" — recording context required so music-bed loop
+  // wording stays with sounds.
+  if (
+    /\b(reverse (my|the|this|a) (clip|recording|audio|voice)|play (it|my clip|the clip) backwards|backwards (audio|voice|clip)|loop (my|the|this|a) (clip|recording|audio)|seamless loop|ping[- ]pong( loop)?|repeat (my|the|this) (clip|recording|audio)|loop maker)\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("reverse-loop"));
   }
   // EQ cues: "equalize my recording", "boost the bass", "cut the
   // mud" — before effects-rack so tone words land here ("old radio"
