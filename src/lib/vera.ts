@@ -34,6 +34,7 @@ export const VERA_ROUTES = {
   "/video": "Open Video Studio",
   "/timeline": "Open Timeline Studio",
   "/batch": "Open Batch Studio",
+  "/voice-changer": "Open Voice changer",
   "/ad": "Open Product Ad",
   "/avatar": "Open Talking Avatar",
   "/images": "Open Image Studio",
@@ -192,6 +193,18 @@ export const VERA_PAGES: Record<VeraRoute, VeraPage> = {
       "What happens if I close the tab mid-batch?",
     ],
   },
+  "/voice-changer": {
+    route: "/voice-changer",
+    label: "Voice changer",
+    greeting:
+      "You're in the Voice changer. Perform it yourself, then hear it in a premium or copied voice — ask me about sources, cost, or limits.",
+    suggestions: [
+      "How does the voice changer work?",
+      "How much does converting a minute cost?",
+      "Can I convert into my own copied voice?",
+      "What are the voice changer limits?",
+    ],
+  },
   "/ad": {
     route: "/ad",
     label: "Product Ad studio",
@@ -340,6 +353,8 @@ export const VERA_NUDGES: Record<VeraRoute, string> = {
     "Tip: timeline editing and export are free — duck music under voice so narration stays clear.",
   "/batch":
     "Tip: the estimate is exact before you approve — an over-budget batch blocks with a trim option, never a surprise partial spend.",
+  "/voice-changer":
+    "Tip: perform expressively — the conversion keeps your timing and emotion, so give it a performance worth keeping.",
   "/ad": "Tip: reading your product page is free; the ad script is 2 credits.",
   "/avatar": "Tip: mouth sync comes from word timings, so a clear script makes a better presenter.",
   "/images": "Tip: still images work on the free trial; animated motion clips are Creator.",
@@ -1158,6 +1173,24 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/batch", "/library", "/timeline"],
   },
   {
+    id: "voice-changer",
+    title: "Voice changer (speech-to-speech)",
+    keywords: [
+      "voice changer",
+      "change my voice",
+      "speech to speech",
+      "re-voice",
+      "revoice",
+      "convert my recording",
+      "sound like",
+      "another voice",
+      "different voice",
+    ],
+    answer:
+      "The Voice changer (/voice-changer) re-voices a performance you already gave: record with the mic, upload audio, or pick a clip from My Library (up to 5 minutes and 25 MB), choose a premium library voice or one of your own copied voices as the target, and the conversion keeps your timing, emotion and delivery — only the voice changes. Stock voices are text-to-speech only, so they can't be targets. Cost is exact before you approve: 2 credits per minute of audio, minimum 1, and it also counts toward your monthly premium-voice allowance (about 1,000 characters per minute). Optional background-noise removal is included. Afterwards A/B the original against the conversion, save it to My Library, download the MP3, or send it to Timeline Studio's Voice track. Converted audio is AI-generated and labelled that way in My Library — only convert voices you have the right to use.",
+    actions: ["/voice-changer", "/library", "/timeline"],
+  },
+  {
     id: "vera-help",
     title: "About Vera",
     keywords: ["vera", "who are you", "help agent", "assistant", "chatbot", "ask vera"],
@@ -1621,6 +1654,14 @@ export function instantAnswer(
     !/\b(make|create|narrate|record|produce)\b/.test(norm)
   ) {
     return topicInstant(topicById("batch-audiobook"));
+  }
+  // Voice-changer cues: "change my voice", "make my recording sound like…".
+  if (
+    /\b(voice changer|change (my|the) voice|speech to speech|re-?voice|convert (my|the|this) (recording|voice|audio))\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("voice-changer"));
   }
   // Sounds cues: "add a whoosh", "music bed for my podcast", "free sound effects".
   if (

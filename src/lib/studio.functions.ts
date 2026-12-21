@@ -75,7 +75,11 @@ async function failure(res: Response) {
 type Ctx = { supabase: SupabaseClient<Database>; userId: string };
 
 /** Free previews: short (first-sentence) clips that cost no credits, capped per day. */
-async function reservePreview(context: Ctx, text: string, kind: "tts_preview" | "elevenlabs_preview" = "tts_preview") {
+async function reservePreview(
+  context: Ctx,
+  text: string,
+  kind: "tts_preview" | "elevenlabs_preview" = "tts_preview",
+) {
   if (text.length > FREE_PREVIEW_CHARS)
     throw new Error(`Free previews are limited to ${FREE_PREVIEW_CHARS} characters.`);
   const since = new Date();
@@ -179,7 +183,13 @@ export const generateSpeech = createServerFn({ method: "POST" })
         parts.push(audio);
       }
     }
-    return { audio: toBase64(stitchAudio(parts, mime)), mime, words: [] as { w: string; s: number; e: number }[], alignment: null as CharacterAlignment | null, timingSource: "estimated" as const };
+    return {
+      audio: toBase64(stitchAudio(parts, mime)),
+      mime,
+      words: [] as { w: string; s: number; e: number }[],
+      alignment: null as CharacterAlignment | null,
+      timingSource: "estimated" as const,
+    };
   });
 
 export const askClaude = createServerFn({ method: "POST" })
@@ -497,7 +507,6 @@ export const cloneMyVoice = createServerFn({ method: "POST" })
     return { id: row.id, voiceId: j.voice_id };
   });
 
-
 async function fetchLibraryVoices(): Promise<LibraryVoice[]> {
   const res = await fetch(`${ELEVEN}/v1/voices`, { headers: { "xi-api-key": elevenKey() } });
   if (!res.ok) throw await elevenFailure(res);
@@ -508,7 +517,8 @@ async function fetchLibraryVoices(): Promise<LibraryVoice[]> {
 export const listVoiceLibrary = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async () => {
-    if (!process.env["ELEVENLABS_API_KEY"]) return { available: false, voices: [] as LibraryVoice[] };
+    if (!process.env["ELEVENLABS_API_KEY"])
+      return { available: false, voices: [] as LibraryVoice[] };
     try {
       return { available: true, voices: await fetchLibraryVoices() };
     } catch (e) {
@@ -531,7 +541,13 @@ function fromBase64(b64: string) {
  * alignment, timings are dropped (callers fall back to estimated captions).
  */
 async function elevenSpeak(
-  data: { text: string; voiceId: string; delivery: Delivery | null; speed: number | null; preview: boolean },
+  data: {
+    text: string;
+    voiceId: string;
+    delivery: Delivery | null;
+    speed: number | null;
+    preview: boolean;
+  },
   context: Ctx,
 ) {
   // Emotion tags map to per-segment voice settings; [pause] becomes an
@@ -549,33 +565,53 @@ async function elevenSpeak(
     for (const chunk of chunkText(pronounced)) jobs.push({ segment, chunk, last: false });
   }
   if (jobs.length) jobs[jobs.length - 1]!.last = true;
-  const merged: CharacterAlignment = { characters: [], character_start_times_seconds: [], character_end_times_seconds: [] };
+  const merged: CharacterAlignment = {
+    characters: [],
+    character_start_times_seconds: [],
+    character_end_times_seconds: [],
+  };
   let offset = 0;
   let aligned = true;
   for (const job of jobs) {
     const delivery = segmentDelivery(data.delivery, job.segment);
-    const base: Delivery = delivery ?? { pace: "normal", emotion: "natural", emphasis: "", pause: 0 };
-    const res = await fetch(`${ELEVEN}/v1/text-to-speech/${data.voiceId}/with-timestamps?output_format=mp3_44100_128`, {
-      method: "POST",
-      headers: { "xi-api-key": elevenKey(), "Content-Type": "application/json" },
-      body: JSON.stringify({
-        // Break goes before the segment's speech (pauseBefore) — elevenText
-        // appends its break, so prefix manually when needed.
-        text:
-          (job.segment.pauseBefore > 0 && parts.length
-            ? `<break time="${job.segment.pauseBefore}s"/>`
-            : "") + elevenText(job.chunk, { ...base, pause: job.last ? base.pause : 0 }),
-        model_id: "eleven_multilingual_v2",
-        voice_settings: {
-          ...(delivery ? elevenVoiceSettings(delivery) : { stability: 0.5, style: 0 }),
-          similarity_boost: 0.85,
-          use_speaker_boost: true,
-          ...(data.speed !== null ? { speed: data.speed } : delivery ? { speed: deliverySpeed(delivery) } : {}),
-        },
-      }),
-    });
+    const base: Delivery = delivery ?? {
+      pace: "normal",
+      emotion: "natural",
+      emphasis: "",
+      pause: 0,
+    };
+    const res = await fetch(
+      `${ELEVEN}/v1/text-to-speech/${data.voiceId}/with-timestamps?output_format=mp3_44100_128`,
+      {
+        method: "POST",
+        headers: { "xi-api-key": elevenKey(), "Content-Type": "application/json" },
+        body: JSON.stringify({
+          // Break goes before the segment's speech (pauseBefore) — elevenText
+          // appends its break, so prefix manually when needed.
+          text:
+            (job.segment.pauseBefore > 0 && parts.length
+              ? `<break time="${job.segment.pauseBefore}s"/>`
+              : "") + elevenText(job.chunk, { ...base, pause: job.last ? base.pause : 0 }),
+          model_id: "eleven_multilingual_v2",
+          voice_settings: {
+            ...(delivery ? elevenVoiceSettings(delivery) : { stability: 0.5, style: 0 }),
+            similarity_boost: 0.85,
+            use_speaker_boost: true,
+            ...(data.speed !== null
+              ? { speed: data.speed }
+              : delivery
+                ? { speed: deliverySpeed(delivery) }
+                : {}),
+          },
+        }),
+      },
+    );
     if (!res.ok) throw await elevenFailure(res);
-    const j = (await res.json()) as { audio_base64?: string; alignment?: unknown; normalized_alignment?: unknown };
+    const j = (await res.json()) as {
+      audio_base64?: string;
+      alignment?: unknown;
+      normalized_alignment?: unknown;
+    };
     if (!j.audio_base64) throw new Error("ElevenLabs returned no audio.");
     parts.push(fromBase64(j.audio_base64));
     // Prefer alignment (script as written) over normalized_alignment.
@@ -589,8 +625,12 @@ async function elevenSpeak(
         merged.character_end_times_seconds.push(offset);
       }
       merged.characters.push(...a.characters);
-      merged.character_start_times_seconds.push(...a.character_start_times_seconds.map((t) => t + offset));
-      merged.character_end_times_seconds.push(...a.character_end_times_seconds.map((t) => t + offset));
+      merged.character_start_times_seconds.push(
+        ...a.character_start_times_seconds.map((t) => t + offset),
+      );
+      merged.character_end_times_seconds.push(
+        ...a.character_end_times_seconds.map((t) => t + offset),
+      );
       offset += a.character_end_times_seconds[a.character_end_times_seconds.length - 1] ?? 0;
     }
   }
@@ -604,15 +644,27 @@ async function elevenSpeak(
   };
 }
 
-const elevenInput = (d: { text: string; voiceId: string; delivery?: Partial<Delivery>; speed?: number; preview?: boolean }) => {
+const elevenInput = (d: {
+  text: string;
+  voiceId: string;
+  delivery?: Partial<Delivery>;
+  speed?: number;
+  preview?: boolean;
+}) => {
   const text = String(d.text ?? "").trim();
   if (!text || !spokenText(text)) throw new Error("Write something first.");
-  if (text.length > MAX_LONG_FORM_CHARS) throw new Error(`Keep scripts under ${MAX_LONG_FORM_CHARS.toLocaleString()} characters.`);
+  if (text.length > MAX_LONG_FORM_CHARS)
+    throw new Error(`Keep scripts under ${MAX_LONG_FORM_CHARS.toLocaleString()} characters.`);
   parseTaggedScript(text); // segment cap check before any spend
   if (!/^[A-Za-z0-9]{10,40}$/.test(String(d.voiceId))) throw new Error("Invalid voice.");
   // Saved presets may still carry an expiring Default voice ID; remap server-side too.
-  return { text, voiceId: remapElevenVoiceId(d.voiceId), delivery: d.delivery ? deliverySettings(d.delivery) : null,
-    speed: d.speed === undefined ? null : Math.min(1.2, Math.max(0.7, Number(d.speed) || 1)), preview: d.preview === true };
+  return {
+    text,
+    voiceId: remapElevenVoiceId(d.voiceId),
+    delivery: d.delivery ? deliverySettings(d.delivery) : null,
+    speed: d.speed === undefined ? null : Math.min(1.2, Math.max(0.7, Number(d.speed) || 1)),
+    preview: d.preview === true,
+  };
 };
 
 /** Speak with an ElevenLabs stock/library voice; id must be in the account library (not a clone). */
@@ -621,7 +673,8 @@ export const speakWithLibraryVoice = createServerFn({ method: "POST" })
   .inputValidator(elevenInput)
   .handler(async ({ data, context }) => {
     const voices = await fetchLibraryVoices();
-    if (!voices.some((v) => v.id === data.voiceId)) throw new Error("Choose a voice from the library.");
+    if (!voices.some((v) => v.id === data.voiceId))
+      throw new Error("Choose a voice from the library.");
     return elevenSpeak(data, context);
   });
 
@@ -662,4 +715,66 @@ export const speakWithMyVoice = createServerFn({ method: "POST" })
       .maybeSingle();
     if (error || !owned) throw new Error("Choose one of your saved voices.");
     return elevenSpeak(data, context);
+  });
+
+/**
+ * Voice changer (speech-to-speech): re-voices a recording into a premium
+ * library voice or one of the user's own copied voices, keeping timing and
+ * delivery. Provider bills by input duration (1,000 ElevenLabs credits/min,
+ * max 5 min); usage is reserved before the call so the credit + premium-cap
+ * gates fail closed. Stock Gemini voices are TTS-only and cannot be targets.
+ */
+export const convertVoice = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => {
+    if (!(d instanceof FormData)) throw new Error("Add a recording to convert.");
+    const file = d.get("file");
+    if (!(file instanceof File) || !file.size) throw new Error("Add a recording to convert.");
+    if (file.size > MAX_UPLOAD) throw new Error("Recordings must be under 25 MB.");
+    if (!file.type.startsWith("audio/") && !file.type.startsWith("video/"))
+      throw new Error("That file isn't audio.");
+    const voiceId = String(d.get("voiceId") ?? "");
+    if (!/^[A-Za-z0-9]{10,40}$/.test(voiceId)) throw new Error("Choose a target voice.");
+    const seconds = Number(d.get("seconds") ?? 0);
+    if (!Number.isFinite(seconds) || seconds <= 0)
+      throw new Error("We couldn't read that audio's length.");
+    if (seconds > 300)
+      throw new Error("Voice changing is limited to 5 minutes per conversion. Trim it first.");
+    return {
+      file,
+      voiceId: remapElevenVoiceId(voiceId),
+      seconds,
+      removeNoise: d.get("removeNoise") === "true",
+    };
+  })
+  .handler(async ({ data, context }) => {
+    // Target must be a library voice or the user's own copied voice.
+    const [library, owned] = await Promise.all([
+      fetchLibraryVoices().catch(() => [] as LibraryVoice[]),
+      context.supabase
+        .from("voices")
+        .select("id")
+        .eq("eleven_voice_id", data.voiceId)
+        .eq("user_id", context.userId)
+        .maybeSingle(),
+    ]);
+    if (!library.some((v) => v.id === data.voiceId) && !owned.data)
+      throw new Error("Choose a premium voice or one of your saved voices.");
+    await recordAIUsage(context, "voice_changer", data.seconds);
+    const form = new FormData();
+    form.append("audio", data.file, data.file.name || "recording.webm");
+    form.append("model_id", "eleven_multilingual_sts_v2");
+    form.append("remove_background_noise", data.removeNoise ? "true" : "false");
+    form.append(
+      "voice_settings",
+      JSON.stringify({ stability: 0.5, similarity_boost: 0.85, style: 0, use_speaker_boost: true }),
+    );
+    const res = await fetch(
+      `${ELEVEN}/v1/speech-to-speech/${data.voiceId}?output_format=mp3_44100_128`,
+      { method: "POST", headers: { "xi-api-key": elevenKey() }, body: form },
+    );
+    if (!res.ok) throw await elevenFailure(res);
+    const audio = new Uint8Array(await res.arrayBuffer());
+    if (!audio.length) throw new Error("ElevenLabs returned no audio.");
+    return { audio: toBase64(audio), mime: "audio/mpeg" };
   });

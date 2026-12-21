@@ -16,6 +16,7 @@ export type UsageKind =
   | "word_timings_elevenlabs"
   | "word_timings_ai"
   | "voice_clone"
+  | "voice_changer"
   | "video"
   | "image"
   | "product_fetch"
@@ -58,8 +59,15 @@ export const recordAIUsage = createServerOnlyFn(
     const paidPlan = paidSubscription?.product_id === "creator_plan" ? "creator" : null;
     // No row means trial: fail closed for accounts the sign-up trigger somehow missed.
     const planName = paidPlan || plan.data?.plan === "full" ? "full" : "trial";
-    const { creditsFor, trialBlock, ELEVENLABS_CHAR_KINDS, elevenLabsBlock, elevenLabsChars, monthStart } =
-      await import("./costs");
+    const {
+      creditsFor,
+      trialBlock,
+      ELEVENLABS_CAPPED_KINDS,
+      elevenLabsBlock,
+      elevenLabsCharEquivalent,
+      elevenLabsChars,
+      monthStart,
+    } = await import("./costs");
     let monthRows: { kind: string; units: number }[] | null = null;
     const loadMonthRows = async () => {
       if (monthRows) return monthRows;
@@ -75,16 +83,20 @@ export const recordAIUsage = createServerOnlyFn(
     };
     // Hard stop: premium-voice characters are capped per month by plan, checked before the
     // reservation (and therefore before any ElevenLabs generation) so credits can't be burned.
-    if (ELEVENLABS_CHAR_KINDS.includes(kind)) {
+    if (ELEVENLABS_CAPPED_KINDS.includes(kind)) {
       const rows = await context.supabase
         .from("usage_events")
         .select("kind, units")
         .eq("user_id", context.userId)
-        .in("kind", [...ELEVENLABS_CHAR_KINDS])
+        .in("kind", [...ELEVENLABS_CAPPED_KINDS])
         .gte("created_at", monthStart(new Date(now)).toISOString())
         .limit(10000);
       if (rows.error) throw new Error("Couldn't check your premium-voice usage. Please try again.");
-      const reason = elevenLabsBlock(planName, elevenLabsChars(rows.data), Math.ceil(units));
+      const reason = elevenLabsBlock(
+        planName,
+        elevenLabsChars(rows.data),
+        elevenLabsCharEquivalent(kind, units),
+      );
       if (reason) throw new UsageLimitError(reason);
     }
     if (paidPlan) {

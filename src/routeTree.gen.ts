@@ -23,6 +23,7 @@ import { Route as ResponsibleUseRouteImport } from './routes/responsible-use'
 import { Route as TimelineRouteImport } from './routes/timeline'
 import { Route as VideoRouteImport } from './routes/video'
 import { Route as VoiceRouteImport } from './routes/voice'
+import { Route as VoiceChangerRouteImport } from './routes/voice-changer'
 import { Route as AuthenticatedBrandRouteImport } from './routes/_authenticated/brand'
 import { Route as AuthenticatedLibraryRouteImport } from './routes/_authenticated/library'
 import { Route as AuthenticatedPronunciationsRouteImport } from './routes/_authenticated/pronunciations'
@@ -102,6 +103,11 @@ const VoiceRoute = VoiceRouteImport.update({
   path: '/voice',
   getParentRoute: () => rootRouteImport,
 } as any)
+const VoiceChangerRoute = VoiceChangerRouteImport.update({
+  id: '/voice-changer',
+  path: '/voice-changer',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedBrandRoute = AuthenticatedBrandRouteImport.update({
   id: '/brand',
   path: '/brand',
@@ -163,6 +169,7 @@ export interface FileRoutesByFullPath {
   '/timeline': typeof TimelineRoute
   '/video': typeof VideoRoute
   '/voice': typeof VoiceRoute
+  '/voice-changer': typeof VoiceChangerRoute
   '/brand': typeof AuthenticatedBrandRoute
   '/library': typeof AuthenticatedLibraryRoute
   '/pronunciations': typeof AuthenticatedPronunciationsRoute
@@ -187,6 +194,7 @@ export interface FileRoutesByTo {
   '/timeline': typeof TimelineRoute
   '/video': typeof VideoRoute
   '/voice': typeof VoiceRoute
+  '/voice-changer': typeof VoiceChangerRoute
   '/brand': typeof AuthenticatedBrandRoute
   '/library': typeof AuthenticatedLibraryRoute
   '/pronunciations': typeof AuthenticatedPronunciationsRoute
@@ -213,6 +221,7 @@ export interface FileRoutesById {
   '/timeline': typeof TimelineRoute
   '/video': typeof VideoRoute
   '/voice': typeof VoiceRoute
+  '/voice-changer': typeof VoiceChangerRoute
   '/_authenticated/brand': typeof AuthenticatedBrandRoute
   '/_authenticated/library': typeof AuthenticatedLibraryRoute
   '/_authenticated/pronunciations': typeof AuthenticatedPronunciationsRoute
@@ -239,6 +248,7 @@ export interface FileRouteTypes {
     | '/timeline'
     | '/video'
     | '/voice'
+    | '/voice-changer'
     | '/brand'
     | '/library'
     | '/pronunciations'
@@ -263,6 +273,7 @@ export interface FileRouteTypes {
     | '/timeline'
     | '/video'
     | '/voice'
+    | '/voice-changer'
     | '/brand'
     | '/library'
     | '/pronunciations'
@@ -288,6 +299,7 @@ export interface FileRouteTypes {
     | '/timeline'
     | '/video'
     | '/voice'
+    | '/voice-changer'
     | '/_authenticated/brand'
     | '/_authenticated/library'
     | '/_authenticated/pronunciations'
@@ -314,6 +326,7 @@ export interface RootRouteChildren {
   TimelineRoute: typeof TimelineRoute
   VideoRoute: typeof VideoRoute
   VoiceRoute: typeof VoiceRoute
+  VoiceChangerRoute: typeof VoiceChangerRoute
   ApiGenerateImageRoute: typeof ApiGenerateImageRoute
   CheckoutSuccessRoute: typeof CheckoutSuccessRoute
   ReviewTokenRoute: typeof ReviewTokenRoute
@@ -420,6 +433,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VoiceRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/voice-changer': {
+      id: '/voice-changer'
+      path: '/voice-changer'
+      fullPath: '/voice-changer'
+      preLoaderRoute: typeof VoiceChangerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/brand': {
       id: '/_authenticated/brand'
       path: '/brand'
@@ -520,6 +540,7 @@ const rootRouteChildren: RootRouteChildren = {
   TimelineRoute: TimelineRoute,
   VideoRoute: VideoRoute,
   VoiceRoute: VoiceRoute,
+  VoiceChangerRoute: VoiceChangerRoute,
   ApiGenerateImageRoute: ApiGenerateImageRoute,
   CheckoutSuccessRoute: CheckoutSuccessRoute,
   ReviewTokenRoute: ReviewTokenRoute,

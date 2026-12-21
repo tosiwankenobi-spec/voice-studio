@@ -35,6 +35,9 @@ export const PRICES: Record<UsageKind, Price> = {
   },
   word_timings_ai: { per: 60, credits: 1, unit: "seconds", label: "Word timing (AI)" },
   voice_clone: { per: 1, credits: 10, unit: "voices", label: "Voice copies" },
+  // Speech-to-speech: provider bills 1,000 ElevenLabs credits/min of input
+  // (US$0.12/min API); 2 Vocalis credits/min tracks that under premium TTS.
+  voice_changer: { per: 60, credits: 2, unit: "seconds", label: "Voice changer" },
   video: { per: 1, credits: 5, unit: "seconds", label: "Animated video" },
   image: { per: 1, credits: 4, unit: "images", label: "AI images" },
   product_fetch: { per: 1, credits: 0, unit: "pages", label: "Product page reads" },
@@ -121,14 +124,24 @@ export const ELEVENLABS_MONTHLY_CHAR_CAPS: Record<Plan, number> = {
 };
 /** Usage kinds that spend ElevenLabs characters; units are characters. */
 export const ELEVENLABS_CHAR_KINDS: readonly UsageKind[] = ["cloned_tts", "elevenlabs_preview"];
+/** Kinds drawing on the same ElevenLabs pool, capped together. Voice changer
+ * units are seconds, billed by the provider at 1,000 credits/minute, so they
+ * count as 1,000 character-equivalents per minute against the cap. */
+export const ELEVENLABS_CAPPED_KINDS: readonly UsageKind[] = [
+  ...ELEVENLABS_CHAR_KINDS,
+  "voice_changer",
+];
+
+export function elevenLabsCharEquivalent(kind: string, units: number): number {
+  if (ELEVENLABS_CHAR_KINDS.includes(kind as UsageKind)) return Math.ceil(units);
+  if (kind === "voice_changer") return Math.ceil((units / 60) * 1000);
+  return 0;
+}
 /** Rough provider cost for the admin estimate; actual ElevenLabs billing varies by plan/model. */
 export const ELEVENLABS_EST_USD_PER_1000_CHARS = 0.3;
 
 export function elevenLabsChars(rows: readonly { kind: string; units: number }[]) {
-  return rows.reduce(
-    (sum, r) => (ELEVENLABS_CHAR_KINDS.includes(r.kind as UsageKind) ? sum + r.units : sum),
-    0,
-  );
+  return rows.reduce((sum, r) => sum + elevenLabsCharEquivalent(r.kind, r.units), 0);
 }
 
 export function elevenLabsRemaining(plan: Plan, usedChars: number) {
@@ -148,7 +161,7 @@ export function elevenLabsBlock(plan: Plan, usedChars: number, chars: number): s
 
 /** Estimated ElevenLabs spend in USD for `chars` characters. Estimate only, not a bill. */
 export function estimateElevenLabsCostUsd(chars: number) {
-  return Math.max(0, chars) / 1000 * ELEVENLABS_EST_USD_PER_1000_CHARS;
+  return (Math.max(0, chars) / 1000) * ELEVENLABS_EST_USD_PER_1000_CHARS;
 }
 
 /** Null when the trial may spend `units` of `kind`; otherwise a friendly reason. */
