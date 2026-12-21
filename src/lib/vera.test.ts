@@ -225,6 +225,26 @@ describe("Vera instant answers", () => {
     );
   });
 
+  it("routes pitch questions to the pitch shifter, neighbours unchanged", () => {
+    expect(instantAnswer("How do I shift the pitch of my recording?", "/")?.topicId).toBe(
+      "pitch-shift",
+    );
+    expect(instantAnswer("Can I pitch my voice up 3 semitones?", "/enhance")?.topicId).toBe(
+      "pitch-shift",
+    );
+    expect(instantAnswer("Make my voice deeper without slowing it down", "/")?.topicId).toBe(
+      "pitch-shift",
+    );
+    // Speed and identity questions still go to their own tools.
+    expect(instantAnswer("Slow down my clip but keep the pitch", "/enhance")?.topicId).toBe(
+      "speed-change",
+    );
+    expect(instantAnswer("How do I make a chipmunk voice?", "/")?.topicId).toBe("speed-change");
+    expect(instantAnswer("How do I change my voice to a premium voice?", "/")?.topicId).toBe(
+      "voice-changer",
+    );
+  });
+
   it("search ranks the right topic first", () => {
     expect(searchKnowledge("pronunciation dictionary say it as", "/")[0]?.topic.id).toBe(
       "pronunciations",

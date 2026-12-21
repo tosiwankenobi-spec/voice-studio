@@ -1591,6 +1591,25 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
+    id: "pitch-shift",
+    title: "Pitch shifter (semitones, same duration)",
+    keywords: [
+      "pitch shifter",
+      "shift pitch",
+      "pitch up",
+      "pitch down",
+      "semitones",
+      "octave up",
+      "octave down",
+      "deeper voice recording",
+      "higher voice recording",
+      "same duration pitch",
+    ],
+    answer:
+      "The Pitch shifter on the Studio Sound page (/enhance, under the Speed changer) raises or lowers a recording's pitch by semitones — from -12 to +12, a full octave either way, in half-semitone steps — while the duration stays exactly the same. It's free and entirely in your browser: nothing leaves your device until you tap Save, and the original is never overwritten. Load the recording the same way as Studio Sound (upload, record, or My Library clip), pick a shift with the slider or presets, A/B the original against the render, then save to My Library labelled with the shift (like 'Pitch +3 st'), download WAV/MP3, or send it to Timeline. Honest limits: formants shift with the pitch, so the voice character changes too — deeper sounds bigger, higher sounds smaller — and artefacts grow at the extremes. It isn't a voice changer; to re-voice a performance as someone else, use the Voice changer (/voice-changer), which costs credits. Signed out you can render and download; saving needs sign-in.",
+    actions: ["/enhance", "/voice-changer", "/library"],
+  },
+  {
     id: "vera-help",
     title: "About Vera",
     keywords: ["vera", "who are you", "help agent", "assistant", "chatbot", "ask vera"],
@@ -2094,6 +2113,16 @@ export function instantAnswer(
     )
   ) {
     return topicInstant(topicById("audiogram"));
+  }
+  // Pitch-shifter cues: "shift the pitch", "up 3 semitones", "make my
+  // voice deeper" — before speed-change (chipmunk/keep-pitch stay
+  // there) and voice-changer ("change my voice" stays there).
+  if (
+    /\b(pitch shifter|shift (the |my )?pitch|pitch (up|down)|raise (the |my )?pitch|lower (the |my )?pitch|semitones?|octave (up|down|higher|lower)|make (my|the) voice (deeper|higher|lower))\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("pitch-shift"));
   }
   // Speed-changer cues: "speed up my recording", "keep the pitch",
   // "chipmunk" — recording context required so TTS pacing direction
