@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AdRouteImport } from './routes/ad'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AvatarRouteImport } from './routes/avatar'
+import { Route as BatchRouteImport } from './routes/batch'
 import { Route as DialogueRouteImport } from './routes/dialogue'
 import { Route as EditorRouteImport } from './routes/editor'
 import { Route as ImagesRouteImport } from './routes/images'
@@ -54,6 +55,11 @@ const AuthRoute = AuthRouteImport.update({
 const AvatarRoute = AvatarRouteImport.update({
   id: '/avatar',
   path: '/avatar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BatchRoute = BatchRouteImport.update({
+  id: '/batch',
+  path: '/batch',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DialogueRoute = DialogueRouteImport.update({
@@ -148,6 +154,7 @@ export interface FileRoutesByFullPath {
   '/ad': typeof AdRoute
   '/auth': typeof AuthRoute
   '/avatar': typeof AvatarRoute
+  '/batch': typeof BatchRoute
   '/dialogue': typeof DialogueRoute
   '/editor': typeof EditorRoute
   '/images': typeof ImagesRoute
@@ -171,6 +178,7 @@ export interface FileRoutesByTo {
   '/ad': typeof AdRoute
   '/auth': typeof AuthRoute
   '/avatar': typeof AvatarRoute
+  '/batch': typeof BatchRoute
   '/dialogue': typeof DialogueRoute
   '/editor': typeof EditorRoute
   '/images': typeof ImagesRoute
@@ -196,6 +204,7 @@ export interface FileRoutesById {
   '/ad': typeof AdRoute
   '/auth': typeof AuthRoute
   '/avatar': typeof AvatarRoute
+  '/batch': typeof BatchRoute
   '/dialogue': typeof DialogueRoute
   '/editor': typeof EditorRoute
   '/images': typeof ImagesRoute
@@ -221,6 +230,7 @@ export interface FileRouteTypes {
     | '/ad'
     | '/auth'
     | '/avatar'
+    | '/batch'
     | '/dialogue'
     | '/editor'
     | '/images'
@@ -244,6 +254,7 @@ export interface FileRouteTypes {
     | '/ad'
     | '/auth'
     | '/avatar'
+    | '/batch'
     | '/dialogue'
     | '/editor'
     | '/images'
@@ -268,6 +279,7 @@ export interface FileRouteTypes {
     | '/ad'
     | '/auth'
     | '/avatar'
+    | '/batch'
     | '/dialogue'
     | '/editor'
     | '/images'
@@ -293,6 +305,7 @@ export interface RootRouteChildren {
   AdRoute: typeof AdRoute
   AuthRoute: typeof AuthRoute
   AvatarRoute: typeof AvatarRoute
+  BatchRoute: typeof BatchRoute
   DialogueRoute: typeof DialogueRoute
   EditorRoute: typeof EditorRoute
   ImagesRoute: typeof ImagesRoute
@@ -342,6 +355,13 @@ declare module '@tanstack/react-router' {
       path: '/avatar'
       fullPath: '/avatar'
       preLoaderRoute: typeof AvatarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/batch': {
+      id: '/batch'
+      path: '/batch'
+      fullPath: '/batch'
+      preLoaderRoute: typeof BatchRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dialogue': {
@@ -491,6 +511,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdRoute: AdRoute,
   AuthRoute: AuthRoute,
   AvatarRoute: AvatarRoute,
+  BatchRoute: BatchRoute,
   DialogueRoute: DialogueRoute,
   EditorRoute: EditorRoute,
   ImagesRoute: ImagesRoute,

@@ -224,3 +224,26 @@ describe("studio setup handoff", () => {
     expect(readVeraSetup(null, "voice")).toBeNull();
   });
 });
+
+describe("audiobook batch plan", () => {
+  it("make an audiobook plans Batch Studio setup only — no in-panel generation", () => {
+    const plan = planFromQuestion("make an audiobook from my novel")!;
+    expect(plan.kind).toBe("audiobook");
+    expect(plan.tool).toBe("/batch");
+    expect(plan.steps.some((s) => s.type === "generate_speech")).toBe(false);
+    expect(plan.estimateCredits).toBe(0);
+    expect(plan.estimateNote).toMatch(/priced there/);
+  });
+
+  it("batch setup handoff round-trips", () => {
+    const raw = JSON.stringify({
+      id: "123e4567-e89b-12d3-a456-426614174000",
+      kind: "batch",
+      script: "Chapter 1\nHello.",
+      voice: "Kore",
+      cast: {},
+    });
+    expect(readVeraSetup(raw, "batch")?.script).toContain("Chapter 1");
+    expect(readVeraSetup(raw, "timeline")).toBeNull();
+  });
+});

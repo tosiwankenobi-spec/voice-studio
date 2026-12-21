@@ -41,6 +41,8 @@ import type { RecordMode } from "@/lib/recording";
 import { toSrt, toVtt } from "@/lib/captions";
 import { exportVideo } from "@/lib/video-export";
 import { readVeraSetup, veraSetupKey } from "@/lib/vera-actions";
+import { batchTimelineKey, readBatchTimelineHandoff } from "@/lib/batch";
+import { supabase } from "@/integrations/supabase/client";
 import {
   TIMELINE_TRACKS,
   addClip,
@@ -243,6 +245,51 @@ export function TimelineStudio() {
       }));
       toast.success("Vera's script is on the Captions track — add your voice clip from Library.");
     }
+  }, [user]);
+
+  /* ---------- Batch handoff: finished chapters land on the Voice track ---------- */
+  const batchHandoffDone = useRef(false);
+  useEffect(() => {
+    if (!user || batchHandoffDone.current) return;
+    batchHandoffDone.current = true;
+    const clips = readBatchTimelineHandoff(
+      sessionStorage.getItem(batchTimelineKey(user.id)),
+      user.id,
+    );
+    if (!clips) return;
+    sessionStorage.removeItem(batchTimelineKey(user.id));
+    void (async () => {
+      const { data } = await supabase.storage.from("clips").createSignedUrls(
+        clips.map((c) => c.path),
+        21600,
+      );
+      const urls = new Map((data ?? []).map((x) => [x.path, x.signedUrl]));
+      setProjectState((prev) => {
+        let next = prev.clips.length ? prev : { ...prev, title: "Audiobook chapters" };
+        for (const clip of clips) {
+          next = addClip(next, {
+            id: crypto.randomUUID(),
+            track: "voice",
+            kind: "audio",
+            name: clip.title,
+            src: urls.get(clip.path) ?? undefined,
+            path: clip.path,
+            start: trackEnd(next, "voice"),
+            duration: Math.max(0.5, clip.seconds),
+            offset: 0,
+            sourceDuration: Math.max(0.5, clip.seconds),
+            volume: 1,
+            fadeIn: 0,
+            fadeOut: 0,
+            text: clip.text,
+          });
+        }
+        return next;
+      });
+      toast.success(
+        `${clips.length} batch chapter${clips.length === 1 ? "" : "s"} on the Voice track, in order.`,
+      );
+    })();
   }, [user]);
 
   /* ---------- playback ---------- */

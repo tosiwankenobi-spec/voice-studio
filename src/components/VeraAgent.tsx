@@ -331,12 +331,26 @@ export function VeraAgent() {
                 cast: {},
               }),
             );
+          } else if (plan.tool === "/batch") {
+            // Audiobook/batch: hand any user-given text to Batch Studio,
+            // which splits it into chapters; estimate + approval live there.
+            sessionStorage.setItem(
+              veraSetupKey(user.id),
+              JSON.stringify({
+                id: crypto.randomUUID(),
+                kind: "batch",
+                script,
+                voice: plan.voices[0],
+                cast: {},
+              }),
+            );
           }
           done.push("Studio set up prefilled — open it below");
         }
       }
       // Timeline handoff: the approved script lands on the Captions track.
-      if (script) {
+      // (Not for Batch plans — their handoff above must survive.)
+      if (script && plan.tool !== "/batch") {
         sessionStorage.setItem(
           veraSetupKey(user.id),
           JSON.stringify({

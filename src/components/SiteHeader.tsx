@@ -2,6 +2,7 @@ import { Link, useNavigate, useLocation } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   AudioLines,
+  BookOpen,
   Clapperboard,
   Home,
   Image,
@@ -33,6 +34,7 @@ const CREATE = [
   { to: "/editor", label: "Recording Editor", icon: PencilLine },
   { to: "/video", label: "Video Studio", icon: Clapperboard },
   { to: "/timeline", label: "Timeline", icon: Layers },
+  { to: "/batch", label: "Batch", icon: BookOpen },
   { to: "/ad", label: "Product Ad", icon: Megaphone },
   { to: "/avatar", label: "Talking Avatar", icon: ScanFace },
   { to: "/images", label: "Image Studio", icon: Image },

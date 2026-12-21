@@ -382,4 +382,14 @@ describe("Vera intuitive intent understanding", () => {
     expect(VERA_NUDGES["/editor"]).toContain("captions");
     expect(VERA_NUDGES["/pricing"]).toContain("Trial vs Creator");
   });
+
+  it("batch/audiobook guidance points at Batch Studio with honest queue limits", () => {
+    const a = instantAnswer("How do I turn my book into an audiobook?", "/");
+    expect(a?.actions.some((x) => x.route === "/batch")).toBe(true);
+    const b = instantAnswer("Can I download all chapters as a zip?", "/batch");
+    expect(b?.text).toMatch(/zip/i);
+    expect(searchKnowledge("batch queue chapters", "/batch", 3)[0]?.topic.id).toBe(
+      "batch-audiobook",
+    );
+  });
 });

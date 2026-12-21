@@ -45,6 +45,9 @@ export async function saveClip(opts: {
   if (error && /alignment/.test(error.message))
     ({ error } = await supabase.from("clips").insert(row));
   if (error) throw error;
+  // Batch studio needs the private path (zip/Timeline handoff); existing
+  // callers ignore the return value.
+  return { path, ext };
 }
 
 /** Saves a browser recording (audio → clips, video → media) to private storage. */

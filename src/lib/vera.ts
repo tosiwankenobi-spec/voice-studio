@@ -33,6 +33,7 @@ export const VERA_ROUTES = {
   "/editor": "Open Recording Editor",
   "/video": "Open Video Studio",
   "/timeline": "Open Timeline Studio",
+  "/batch": "Open Batch Studio",
   "/ad": "Open Product Ad",
   "/avatar": "Open Talking Avatar",
   "/images": "Open Image Studio",
@@ -177,6 +178,18 @@ export const VERA_PAGES: Record<VeraRoute, VeraPage> = {
       "Where are the free sound effects and music beds?",
       "How do I trim or split a clip?",
       "How do I export from the timeline?",
+    ],
+  },
+  "/batch": {
+    route: "/batch",
+    label: "Batch Studio",
+    greeting:
+      "You're in Batch Studio. Paste a book or a stack of scripts and I'll explain splitting, the exact estimate, and the queue.",
+    suggestions: [
+      "How do I turn my book into an audiobook?",
+      "How does the batch queue and estimate work?",
+      "Can I download all chapters as one file?",
+      "What happens if I close the tab mid-batch?",
     ],
   },
   "/ad": {
@@ -325,6 +338,8 @@ export const VERA_NUDGES: Record<VeraRoute, string> = {
   "/video": "Tip: drafts autosave, and exporting is free — keep the tab open while scenes record.",
   "/timeline":
     "Tip: timeline editing and export are free — duck music under voice so narration stays clear.",
+  "/batch":
+    "Tip: the estimate is exact before you approve — an over-budget batch blocks with a trim option, never a surprise partial spend.",
   "/ad": "Tip: reading your product page is free; the ad script is 2 credits.",
   "/avatar": "Tip: mouth sync comes from word timings, so a clear script makes a better presenter.",
   "/images": "Tip: still images work on the free trial; animated motion clips are Creator.",
@@ -1118,6 +1133,25 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/timeline", "/voice"],
   },
   {
+    id: "batch-audiobook",
+    title: "Batch studio & audiobook chapters",
+    keywords: [
+      "batch",
+      "audiobook",
+      "chapters",
+      "queue",
+      "whole book",
+      "many scripts",
+      "bulk generate",
+      "generate all",
+      "download all chapters",
+      "zip chapters",
+    ],
+    answer:
+      "Batch Studio (/batch) turns a whole book or a stack of scripts into audio. Paste the text or import .txt/.md files: 'Chapter 1:' / '# Title' headings split into chapters automatically (or split by blank-line sections or --- separators), then rename, reorder, uncheck, or give each chapter its own stock, premium or copied voice — emotion tags work per chapter and are never spoken or charged. Before anything runs you see the exact estimate per chapter and in total (stock 1 credit per 1,000 spoken characters, premium/copied 3, plus premium-character usage and rough duration); if it doesn't fit your remaining credits or premium cap, the run is blocked and you can trim to the chapters that fit — it never silently partial-spends. Approve & generate runs the queue one chapter at a time in this tab (keep it open — there's no background server queue; leaving stops it, finished chapters are already in My Library and never re-charged), with pause, cancel (completed chapters aren't refunded) and retry for a failed chapter only. Each finished chapter saves to My Library under its title and plays inline; download them individually, all at once as a numbered zip (01-title.mp3…) with chapters.txt, or as one combined MP3 plus chapters.txt start times, or send the finished batch to Timeline Studio's Voice track in order.",
+    actions: ["/batch", "/library", "/timeline"],
+  },
+  {
     id: "vera-help",
     title: "About Vera",
     keywords: ["vera", "who are you", "help agent", "assistant", "chatbot", "ask vera"],
@@ -1156,13 +1190,13 @@ export const VERA_PLANS: VeraPlan[] = [
     title: "Narrate an audiobook or long script",
     keywords: ["audiobook", "long narration", "book narration", "long script", "chapter"],
     steps: [
-      "Voice studio: paste a chapter at a time — long scripts are chunked and stitched automatically.",
-      "Preview the first line free, choose stock (1 credit/1,000 chars) or your copied voice (3/1,000) and set delivery.",
-      "Use Lines & takes for passages that need direction; choose the best take per line.",
-      "Add names/places to Pronunciations once so every chapter says them right.",
-      "Generate, download each chapter, and keep scripts/clips in My Library.",
+      "Batch Studio: paste the whole book or import .txt/.md — 'Chapter 1:' headings split into chapters automatically.",
+      "Pick one voice for the batch or per chapter: stock (1 credit/1,000 chars), premium or your copied voice (3/1,000); emotion tags direct delivery free.",
+      "Check the exact estimate (credits, premium characters, duration) — over-budget batches are blocked with a trim option, never partial-spent.",
+      "Add names/places to Pronunciations once so every chapter says them right, then Approve & generate; keep the tab open while the queue runs.",
+      "Download the numbered zip, one combined MP3 + chapters.txt, or send the chapters to Timeline; every chapter also lands in My Library.",
     ],
-    actions: ["/voice", "/pronunciations", "/library"],
+    actions: ["/batch", "/pronunciations", "/library"],
   },
   {
     id: "product-ad-plan",
@@ -1574,6 +1608,13 @@ export function instantAnswer(
     /\b(make|add|put|use|tag|last line|first line|ending|beginning)\b/.test(norm)
   ) {
     return topicInstant(topicById("emotion-tags"));
+  }
+  // Batch/audiobook cues: "turn my book into an audiobook", "generate all chapters".
+  if (
+    /\b(audiobook|batch|whole book|all (the )?chapters|queue (up )?(my|the|all))\b/.test(norm) &&
+    !/\b(make|create|narrate|record|produce)\b/.test(norm)
+  ) {
+    return topicInstant(topicById("batch-audiobook"));
   }
   // Sounds cues: "add a whoosh", "music bed for my podcast", "free sound effects".
   if (

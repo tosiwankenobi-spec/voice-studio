@@ -31,6 +31,7 @@ export type VeraStockVoice = (typeof VERA_STOCK_VOICES)[number];
 export const VERA_PLAN_KINDS = [
   "podcast_intro",
   "ad",
+  "audiobook",
   "narration",
   "dialogue",
   "video",
@@ -408,7 +409,27 @@ const TEMPLATES: { match: RegExp; template: Template }[] = [
     },
   },
   {
-    match: /narrat|voice ?over|audiobook|read (this|it|aloud)|say this/i,
+    // Audiobooks / chapter batches belong in Batch Studio: Vera sets it up,
+    // the exact per-chapter estimate and approval happen there — she never
+    // generates a book in-panel.
+    match: /audiobook|batch (generate|studio|of)|all (the )?chapters|whole book/i,
+    template: {
+      kind: "audiobook",
+      title: "Audiobook in Batch Studio",
+      tool: "/batch",
+      voices: ["Kore"],
+      targetChars: 0,
+      steps: [
+        {
+          type: "setup_studio",
+          label:
+            "Open Batch Studio — paste/import your chapters, check the exact estimate, then approve the queue",
+        },
+      ],
+    },
+  },
+  {
+    match: /narrat|voice ?over|read (this|it|aloud)|say this/i,
     template: {
       kind: "narration",
       title: "Narration",
@@ -579,7 +600,7 @@ export function consumeApproval(
 
 export const veraSetupSchema = z.object({
   id: z.string().uuid(),
-  kind: z.enum(["voice", "dialogue", "timeline"]),
+  kind: z.enum(["voice", "dialogue", "timeline", "batch"]),
   script: z.string().max(60000),
   voice: z.enum(VERA_STOCK_VOICES).default("Kore"),
   cast: z.record(z.string().max(40), z.enum(VERA_STOCK_VOICES)).default({}),
@@ -604,7 +625,7 @@ export function readVeraSetup(raw: string | null, kind: VeraSetup["kind"]): Vera
 export function buildVeraPlanPrompt(): string {
   return [
     "You turn a Vocalis user's goal into ONE action plan as JSON only, no prose.",
-    `Shape: {"kind": one of ${VERA_PLAN_KINDS.join("|")}, "title": short, "goal": short, "brief": the user's goal restated, "tool": one of /voice /dialogue /video /ad /editor, "voices": 1-2 of ${VERA_STOCK_VOICES.join(" ")}, "scriptSource": "ai", "scriptText": "", "targetChars": 300-1200, "targetSeconds": requested duration in seconds or null, "steps": [{"type": one of ${VERA_STEP_TYPES.join("|")}, "label": short}]}`,
+    `Shape: {"kind": one of ${VERA_PLAN_KINDS.join("|")}, "title": short, "goal": short, "brief": the user's goal restated, "tool": one of /voice /dialogue /video /ad /editor /batch (audiobooks/chapter batches are setup-only; exact estimate happens in Batch Studio), "voices": 1-2 of ${VERA_STOCK_VOICES.join(" ")}, "scriptSource": "ai", "scriptText": "", "targetChars": 300-1200, "targetSeconds": requested duration in seconds or null, "steps": [{"type": one of ${VERA_STEP_TYPES.join("|")}, "label": short}]}`,
     `Rules: never include voice cloning; generate_speech only for short stock-voice narration/intro; dialogue/video/ad/dub are setup steps (generation happens in the studio); always include save_script when a script is written. If the goal names a duration (e.g. "10 second intro"), set targetSeconds and targetChars = seconds × ${VERA_CHARS_PER_SECOND} (10s = 150 chars, ~25 words). The user approves before anything spends — you never execute.`,
   ].join("\n");
 }
