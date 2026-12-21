@@ -4,7 +4,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Download, Sparkles, Wand2, AudioLines, Loader2, Trash2 } from "lucide-react";
+import { Download, Sparkles, Wand2, AudioLines, Loader2, Star, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
@@ -35,6 +35,9 @@ import { previewSlice, spokenChars, spokenText } from "@/lib/emotion-tags";
 import { captionFile, type CharacterAlignment, type TimedWord } from "@/lib/captions";
 import { notifyVocalisCompletion } from "@/lib/push-client";
 import { readVeraSetup, veraSetupKey } from "@/lib/vera-actions";
+import { useVoiceFavs } from "@/hooks/useVoiceFavs";
+import { isFavourite, voiceKindOf, type VoiceRef } from "@/lib/voice-favs";
+import { VoiceCompare } from "@/components/VoiceCompare";
 
 export const Route = createFileRoute("/voice")({
   validateSearch: (s: Record<string, unknown>): { script?: string; idea?: string } => ({
@@ -118,6 +121,13 @@ function Studio() {
   );
   const [takes, setTakes] = useState<Take[]>([]);
   const { user } = useAuth();
+  const voiceFavs = useVoiceFavs(user?.id);
+  const favState = { favourites: voiceFavs.favourites, recents: voiceFavs.recents };
+  const currentRef: VoiceRef = {
+    sel: voice,
+    name: libraryName || voice,
+    kind: voiceKindOf(voice),
+  };
   const [scriptId, setScriptId] = useState<string | null>(null);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
   const loaded = useRef(false);
@@ -296,6 +306,7 @@ function Studio() {
         ...t,
       ]);
       notifyVocalisCompletion("generation", "/voice");
+      voiceFavs.noteUsed(currentRef);
       if (user) {
         saveClip({
           dataUrl: url,
@@ -492,37 +503,96 @@ function Studio() {
                   My voices
                 </Link>
               </div>
-              <div className="mt-4 grid grid-cols-2 gap-2">
+              {(voiceFavs.favourites.length > 0 || voiceFavs.recents.length > 0) && (
+                <div className="mt-4 space-y-2">
+                  {(
+                    [
+                      ["★ Favourites", voiceFavs.favourites],
+                      ["Recently used", voiceFavs.recents],
+                    ] as const
+                  ).map(
+                    ([label, refs]) =>
+                      refs.length > 0 && (
+                        <div key={label}>
+                          <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
+                            {label}
+                          </p>
+                          <div className="mt-1 flex flex-wrap gap-1.5">
+                            {refs.map((r) => (
+                              <Button
+                                key={r.sel}
+                                size="sm"
+                                variant={voice === r.sel ? "default" : "outline"}
+                                className="h-7 rounded-full px-2.5 text-[11px]"
+                                aria-pressed={voice === r.sel}
+                                onClick={() => {
+                                  setVoice(r.sel);
+                                  setLibraryName(r.kind === "stock" ? "" : r.name);
+                                }}
+                              >
+                                {r.name}
+                              </Button>
+                            ))}
+                          </div>
+                        </div>
+                      ),
+                  )}
+                  {!user && (
+                    <p className="text-[10px] text-muted-foreground">
+                      Favourites save on this device signed out, and to your account when signed in.
+                    </p>
+                  )}
+                </div>
+              )}
+              <div className="mt-4 grid grid-cols-[1fr_auto_1fr_auto] items-center gap-1.5">
                 {VOICES.map((v) => (
-                  <Button
-                    key={v}
-                    variant="ghost"
-                    aria-pressed={voice === v}
-                    onClick={() => {
-                      setVoice(v);
-                      setLibraryName("");
-                    }}
-                    className={`h-auto justify-start gap-2.5 rounded-xl border p-2.5 text-left transition-all ${voice === v ? "border-primary/50 bg-primary/10" : "border-transparent bg-surface hover:border-border hover:bg-secondary"}`}
-                  >
-                    <span
-                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg font-display text-xs font-bold ${voice === v ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground"}`}
+                  <>
+                    <Button
+                      key={v}
+                      variant="ghost"
+                      aria-pressed={voice === v}
+                      onClick={() => {
+                        setVoice(v);
+                        setLibraryName("");
+                      }}
+                      className={`h-auto justify-start gap-2.5 rounded-xl border p-2.5 text-left transition-all ${voice === v ? "border-primary/50 bg-primary/10" : "border-transparent bg-surface hover:border-border hover:bg-secondary"}`}
                     >
-                      {v[0]}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-xs font-semibold">{v}</span>
-                      <span className="mt-0.5 block text-[9px] text-muted-foreground">
-                        Stock voice
+                      <span
+                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg font-display text-xs font-bold ${voice === v ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground"}`}
+                      >
+                        {v[0]}
                       </span>
-                    </span>
-                    {voice === v && <AudioLines className="h-3.5 w-3.5 text-primary" />}
-                  </Button>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-xs font-semibold">{v}</span>
+                        <span className="mt-0.5 block text-[9px] text-muted-foreground">
+                          Stock voice
+                        </span>
+                      </span>
+                      {voice === v && <AudioLines className="h-3.5 w-3.5 text-primary" />}
+                    </Button>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      className="-ml-1 h-8 w-6 shrink-0 self-center"
+                      aria-label={`${isFavourite(favState, v) ? "Unfavourite" : "Favourite"} ${v}`}
+                      aria-pressed={isFavourite(favState, v)}
+                      onClick={() => voiceFavs.toggle({ sel: v, name: v, kind: "stock" })}
+                    >
+                      <Star
+                        className={`h-3.5 w-3.5 ${isFavourite(favState, v) ? "fill-primary text-primary" : "text-muted-foreground"}`}
+                      />
+                    </Button>
+                  </>
                 ))}
               </div>
               <VoiceLibrary
                 value={voice}
                 signedIn={!!user}
                 disabled={!!busy}
+                favourites={new Set(voiceFavs.favourites.map((f) => f.sel))}
+                onToggleFavourite={(sel, v) =>
+                  voiceFavs.toggle({ sel, name: v.name, kind: "premium" })
+                }
                 onSelect={(sel, v) => {
                   setVoice(sel);
                   setLibraryName(v.name);
@@ -607,6 +677,20 @@ function Studio() {
                 Saved to My Library when it’s ready
               </p>
             </section>
+            <VoiceCompare
+              text={text}
+              pronouncedText={pronounced.text}
+              style={style}
+              useDictionary={useDictionary}
+              currentSel={voice}
+              currentName={libraryName || voice}
+              signedIn={!!user}
+              userId={user?.id}
+              favs={favState}
+              onToggleFav={voiceFavs.toggle}
+              onUsed={voiceFavs.noteUsed}
+              disabled={!!busy}
+            />
             <section className="studio-panel p-5">
               <div className="flex items-center justify-between">
                 <h2 className="font-display text-lg font-semibold">Generated takes</h2>

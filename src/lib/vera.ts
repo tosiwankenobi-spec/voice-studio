@@ -1429,6 +1429,27 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/templates", "/timeline", "/batch"],
   },
   {
+    id: "voice-favourites-compare",
+    title: "Favourite voices, recents, and A/B compare",
+    keywords: [
+      "favourite voice",
+      "favorite voice",
+      "favourites",
+      "favorites",
+      "star a voice",
+      "recent voices",
+      "recently used",
+      "compare voices",
+      "a/b",
+      "ab test",
+      "which voice is better",
+      "two voices same script",
+    ],
+    answer:
+      "Star any voice to favourite it — stock voices in the Voice studio grid, premium library voices in the library list (with a Favourites filter), and any cast voice in Multi-voice, including your copied voices. Favourites and your recently used voices (recorded after a successful generation, never a preview) sit at the top of the Voice picker and the Multi-voice cast list. Signed in they save to your account; signed out they stay on this device. To compare, open the A/B compare panel in the Voice studio: voice A is your current pick, choose voice B (favourites and recents are listed first), and you see the exact combined estimate before spending — stock 1 credit per 1,000 spoken characters, premium/copied 3, emotion tags never charged, dictionary applied. Tap Approve & generate both and both takes play side by side; save either or both to My Library, star the winner, or send the winner straight to Timeline. If one side fails, Vocalis says so plainly with the credits charged and never retries silently.",
+    actions: ["/voice", "/dialogue"],
+  },
+  {
     id: "vera-help",
     title: "About Vera",
     keywords: ["vera", "who are you", "help agent", "assistant", "chatbot", "ask vera"],

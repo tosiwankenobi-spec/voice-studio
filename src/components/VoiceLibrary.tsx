@@ -1,16 +1,11 @@
 import { useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { AudioLines, Play, Search } from "lucide-react";
+import { AudioLines, Play, Search, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { listVoiceLibrary } from "@/lib/studio.functions";
-import {
-  elevenSelection,
-  filterVoices,
-  voiceFacets,
-  type LibraryVoice,
-} from "@/lib/voice-library";
+import { elevenSelection, filterVoices, voiceFacets, type LibraryVoice } from "@/lib/voice-library";
 
 export function useVoiceLibrary(signedIn: boolean) {
   const list = useServerFn(listVoiceLibrary);
@@ -27,25 +22,35 @@ export function VoiceLibrary({
   signedIn,
   disabled,
   onSelect,
+  favourites,
+  onToggleFavourite,
 }: {
   value: string;
   signedIn: boolean;
   disabled?: boolean;
   onSelect: (selection: string, voice: LibraryVoice) => void;
+  /** Selection strings starred by the user; star buttons render when set. */
+  favourites?: ReadonlySet<string>;
+  onToggleFavourite?: (selection: string, voice: LibraryVoice) => void;
 }) {
   const lib = useVoiceLibrary(signedIn);
   const [query, setQuery] = useState("");
   const [gender, setGender] = useState("");
   const [accent, setAccent] = useState("");
   const [previewId, setPreviewId] = useState<string | null>(null);
+  const [favOnly, setFavOnly] = useState(false);
   const voices = useMemo(() => lib.data?.voices ?? [], [lib.data]);
-  const shown = useMemo(
-    () => filterVoices(voices, { query, gender, accent }),
-    [voices, query, gender, accent],
-  );
+  const shown = useMemo(() => {
+    const base = filterVoices(voices, { query, gender, accent });
+    return favOnly && favourites ? base.filter((v) => favourites.has(elevenSelection(v.id))) : base;
+  }, [voices, query, gender, accent, favOnly, favourites]);
 
   if (!signedIn)
-    return <p className="text-xs text-muted-foreground">Sign in to browse the ElevenLabs voice library.</p>;
+    return (
+      <p className="text-xs text-muted-foreground">
+        Sign in to browse the ElevenLabs voice library.
+      </p>
+    );
   if (lib.isLoading) return <p className="text-xs text-muted-foreground">Loading voice library…</p>;
   if (!lib.data?.available || !voices.length)
     return (
@@ -88,6 +93,17 @@ export function VoiceLibrary({
             ))}
           </select>
         ))}
+        {favourites && (
+          <Button
+            size="sm"
+            variant={favOnly ? "default" : "outline"}
+            className="h-8 shrink-0 rounded-md px-2 text-[11px]"
+            aria-pressed={favOnly}
+            onClick={() => setFavOnly(!favOnly)}
+          >
+            <Star className={`h-3.5 w-3.5 ${favOnly ? "fill-current" : ""}`} /> Favourites
+          </Button>
+        )}
       </div>
       <div className="mt-2 max-h-72 space-y-1.5 overflow-y-auto pr-1">
         {shown.slice(0, 60).map((v) => {
@@ -113,6 +129,20 @@ export function VoiceLibrary({
                       .join(" · ") || v.category}
                   </span>
                 </button>
+                {onToggleFavourite && (
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="h-7 w-7 shrink-0"
+                    aria-label={`${favourites?.has(sel) ? "Unfavourite" : "Favourite"} ${v.name}`}
+                    aria-pressed={!!favourites?.has(sel)}
+                    onClick={() => onToggleFavourite(sel, v)}
+                  >
+                    <Star
+                      className={`h-3.5 w-3.5 ${favourites?.has(sel) ? "fill-primary text-primary" : "text-muted-foreground"}`}
+                    />
+                  </Button>
+                )}
                 {v.previewUrl && (
                   <Button
                     size="icon"
