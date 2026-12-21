@@ -449,6 +449,12 @@ export function planFromQuestion(question: string): VeraPlan | null {
     !/\b(podcast intro|intro for|ad for|narration|audiobook)\b/i.test(q)
   )
     return null;
+  // Timeline transitions are guidance (inspector control), not make plans.
+  if (
+    /\b(transitions?|cross ?fade|dip to (black|white)|fade between clips)\b/i.test(q) &&
+    !/\b(podcast intro|intro for|ad for|narration|audiobook)\b/i.test(q)
+  )
+    return null;
   const userText = quotedText(q);
   const hit = TEMPLATES.find((t) => t.match.test(q));
   if (!hit) {

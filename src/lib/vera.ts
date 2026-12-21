@@ -1072,8 +1072,28 @@ export const VERA_TOPICS: VeraTopic[] = [
       "edit like descript",
     ],
     answer:
-      "Timeline Studio (/timeline) is the multitrack editor: Video/B-roll, Voice, Music, Effects and Captions tracks. Add clips from My Library or upload files, drag to move, drag edges to trim, split at the playhead (S key), duplicate, mute/solo tracks, set per-clip volume and fades. Music can duck automatically under voice clips, and the free built-in Sounds & music beds panel adds royalty-free beds and effects at the playhead. Captions can be typed, added from a saved script, or auto-built from your voice clips' text. Projects save to your account and autosave. Export is free: MP4/WebM video (16:9, 9:16, 1:1) with burned captions, brand kit and AI label, plus MP3/WAV audio and .srt/.vtt caption files — rendering happens in your browser, so keep the tab open. Video clips on the timeline play muted; put sound on the Voice, Music or Effects tracks. Timeline editing itself costs no credits.",
+      "Timeline Studio (/timeline) is the multitrack editor: Video/B-roll, Voice, Music, Effects and Captions tracks. Add clips from My Library or upload files, drag to move, drag edges to trim, split at the playhead (S key), duplicate, mute/solo tracks, set per-clip volume and fades. Music can duck automatically under voice clips, the free built-in Sounds & music beds panel adds royalty-free beds and effects at the playhead, and video clips can transition into each other (crossfade, dip to black/white, slide, zoom). Captions can be typed, added from a saved script, or auto-built from your voice clips' text. Projects save to your account and autosave. Export is free: MP4/WebM video (16:9, 9:16, 1:1) with burned captions, brand kit and AI label, plus MP3/WAV audio and .srt/.vtt caption files — rendering happens in your browser, so keep the tab open. Video clips on the timeline play muted; put sound on the Voice, Music or Effects tracks. Timeline editing itself costs no credits.",
     actions: ["/timeline", "/library"],
+  },
+  {
+    id: "timeline-transitions",
+    title: "Timeline transitions",
+    keywords: [
+      "transition",
+      "transitions",
+      "crossfade",
+      "cross fade",
+      "fade between clips",
+      "dip to black",
+      "dip to white",
+      "slide transition",
+      "zoom transition",
+      "blend clips",
+      "smooth cut",
+    ],
+    answer:
+      "Timeline Studio video clips can transition into each other — free, no credits. Select a clip on the Video/B-roll track and use 'Transition in' in the inspector: Crossfade, Dip to black, Dip to white, Slide or Zoom, with a length from 0.2 to 2 seconds. The transition plays at that clip's start, blending from the previous visual (or from black if it's the first clip), and the clip shows a badge with the type and length. It renders in both the preview and the exported video, with captions staying on top. A whoosh from Sounds & music beds on the Effects track pairs well with a slide or zoom.",
+    actions: ["/timeline"],
   },
   {
     id: "sounds-music-beds",
@@ -1562,6 +1582,14 @@ export function instantAnswer(
     )
   ) {
     return topicInstant(topicById("sounds-music-beds"));
+  }
+  // Transition cues: "add a crossfade between clips", "dip to black".
+  if (
+    /\b(transitions?|cross ?fade|dip to (black|white)|fade between clips|blend (the )?clips)\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("timeline-transitions"));
   }
   // Voice-design cues: "find me a warm narrator voice".
   if (

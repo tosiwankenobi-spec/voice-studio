@@ -29,6 +29,14 @@ import { saveVideo } from "@/lib/library";
 import { RecordStudio } from "@/components/RecordStudio";
 import { SoundsPanel } from "@/components/SoundsPanel";
 import { soundFileName, type BuiltInSound } from "@/lib/sounds";
+import {
+  TRANSITION_TYPES,
+  clampTransition,
+  transitionFrame,
+  transitionLabel,
+  transitionProgress,
+  type TransitionType,
+} from "@/lib/transitions";
 import type { RecordMode } from "@/lib/recording";
 import { toSrt, toVtt } from "@/lib/captions";
 import { exportVideo } from "@/lib/video-export";
@@ -105,6 +113,7 @@ export function TimelineStudio() {
   const undoStack = useRef<TimelineProject[]>([]);
   const audioEls = useRef(new Map<string, HTMLAudioElement>());
   const videoEl = useRef<HTMLVideoElement | null>(null);
+  const prevVideoEl = useRef<HTMLVideoElement | null>(null);
   const rafRef = useRef(0);
   const playState = useRef({ startedAt: 0, from: 0 });
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -114,6 +123,28 @@ export function TimelineStudio() {
   const selected = project.clips.find((c) => c.id === selectedId) ?? null;
   const activeVisual = clipAt(project, "video", playhead);
   const activeCaption = clipAt(project, "captions", playhead);
+  const previousVisual = activeVisual
+    ? trackClips(project, "video")
+        .filter((c) => c.id !== activeVisual.id && clipEnd(c) <= activeVisual.start + 0.001)
+        .at(-1)
+    : undefined;
+  const activeTransition = activeVisual?.transitionIn
+    ? clampTransition(
+        activeVisual.transitionIn,
+        activeVisual.duration,
+        previousVisual && !previousVisual.muted && previousVisual.src
+          ? previousVisual.duration
+          : undefined,
+      )
+    : undefined;
+  const transitionLocal = activeVisual ? playhead - activeVisual.start : 0;
+  const frameNow =
+    activeTransition && transitionLocal < activeTransition.duration
+      ? transitionFrame(
+          activeTransition.type,
+          transitionProgress(transitionLocal, activeTransition.duration),
+        )
+      : null;
 
   const setProject = useCallback((next: TimelineProject, undoable = true) => {
     setProjectState((prev) => {
@@ -211,6 +242,7 @@ export function TimelineStudio() {
   const stopAudio = useCallback(() => {
     for (const el of audioEls.current.values()) el.pause();
     videoEl.current?.pause();
+    prevVideoEl.current?.pause();
   }, []);
 
   useEffect(() => {
@@ -269,6 +301,20 @@ export function TimelineStudio() {
         if (Math.abs(v.currentTime - want) > 0.4) v.currentTime = want;
         if (v.paused) void v.play().catch(() => undefined);
       }
+      // Outgoing video keeps playing through the incoming clip's transition.
+      const prev = visual
+        ? trackClips(project, "video")
+            .filter((c) => c.id !== visual.id && clipEnd(c) <= visual.start + 0.001)
+            .at(-1)
+        : undefined;
+      const pv = prevVideoEl.current;
+      const inWindow =
+        !!visual?.transitionIn && !!prev && t - visual.start < visual.transitionIn.duration;
+      if (pv && inWindow && prev.kind === "video" && prev.src) {
+        const want = prev.offset + (t - prev.start);
+        if (Math.abs(pv.currentTime - want) > 0.4) pv.currentTime = want;
+        if (pv.paused) void pv.play().catch(() => undefined);
+      } else if (pv && !pv.paused) pv.pause();
       rafRef.current = requestAnimationFrame(tick);
     };
     rafRef.current = requestAnimationFrame(tick);
@@ -716,28 +762,76 @@ export function TimelineStudio() {
         {/* Preview */}
         <section aria-label="Preview" className="rounded-2xl border bg-card p-3">
           <div className={`relative mx-auto w-full overflow-hidden rounded-xl bg-black ${aspect}`}>
-            {activeVisual?.kind === "video" && activeVisual.src ? (
-              <video
-                key={activeVisual.id}
-                ref={videoEl}
-                src={activeVisual.src}
-                muted
-                playsInline
-                className="h-full w-full object-contain"
-              />
-            ) : activeVisual?.src ? (
-              <img
-                src={activeVisual.src}
-                alt={activeVisual.name}
-                className="h-full w-full object-contain"
-              />
-            ) : (
-              <div className="flex h-full items-center justify-center text-sm text-white/60">
-                Add a video or image clip to see it here
+            {frameNow && previousVisual?.src && !previousVisual.muted && (
+              <div
+                className="absolute inset-0"
+                style={{
+                  opacity: frameNow.prevAlpha,
+                  transform: `translateX(${frameNow.prevOffsetX * 100}%)`,
+                }}
+              >
+                {previousVisual.kind === "video" ? (
+                  <video
+                    key={previousVisual.id}
+                    ref={prevVideoEl}
+                    src={previousVisual.src}
+                    muted
+                    playsInline
+                    className="h-full w-full object-contain"
+                  />
+                ) : (
+                  <img
+                    src={previousVisual.src}
+                    alt={previousVisual.name}
+                    className="h-full w-full object-contain"
+                  />
+                )}
               </div>
             )}
+            {activeVisual?.src ? (
+              <div
+                className="absolute inset-0"
+                style={
+                  frameNow
+                    ? {
+                        opacity: frameNow.currentAlpha,
+                        transform: `translateX(${frameNow.currentOffsetX * 100}%) scale(${frameNow.currentScale})`,
+                      }
+                    : undefined
+                }
+              >
+                {activeVisual.kind === "video" ? (
+                  <video
+                    key={activeVisual.id}
+                    ref={videoEl}
+                    src={activeVisual.src}
+                    muted
+                    playsInline
+                    className="h-full w-full object-contain"
+                  />
+                ) : (
+                  <img
+                    src={activeVisual.src}
+                    alt={activeVisual.name}
+                    className="h-full w-full object-contain"
+                  />
+                )}
+              </div>
+            ) : (
+              !frameNow && (
+                <div className="flex h-full items-center justify-center text-sm text-white/60">
+                  Add a video or image clip to see it here
+                </div>
+              )
+            )}
+            {frameNow && frameNow.dipAlpha > 0 && (
+              <div
+                className="pointer-events-none absolute inset-0"
+                style={{ background: frameNow.dipColor, opacity: frameNow.dipAlpha }}
+              />
+            )}
             {activeCaption?.text && !activeCaption.muted && (
-              <p className="absolute inset-x-4 bottom-4 rounded-lg bg-black/70 px-3 py-1.5 text-center text-sm font-semibold text-white">
+              <p className="absolute inset-x-4 bottom-4 z-10 rounded-lg bg-black/70 px-3 py-1.5 text-center text-sm font-semibold text-white">
                 {activeCaption.text}
               </p>
             )}
@@ -787,6 +881,66 @@ export function TimelineStudio() {
                 <p className="text-xs text-muted-foreground">
                   {selected.track} · starts {fmt(selected.start)} · {selected.duration.toFixed(1)}s
                 </p>
+                {selected.track === "video" && (
+                  <div className="space-y-1.5 rounded-lg border p-2">
+                    <label className="block text-xs font-medium">
+                      Transition in
+                      <select
+                        aria-label="Transition in"
+                        className="mt-1 h-8 w-full rounded-md border bg-background px-2 text-sm"
+                        value={selected.transitionIn?.type ?? "none"}
+                        onChange={(e) =>
+                          setProjectState(
+                            patchClip(project, selected.id, {
+                              transitionIn:
+                                e.target.value === "none"
+                                  ? undefined
+                                  : {
+                                      type: e.target.value as TransitionType,
+                                      duration: selected.transitionIn?.duration ?? 0.6,
+                                    },
+                            }),
+                          )
+                        }
+                      >
+                        <option value="none">None (hard cut)</option>
+                        {TRANSITION_TYPES.map(({ type, label }) => (
+                          <option key={type} value={type}>
+                            {label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    {selected.transitionIn && (
+                      <label className="block text-xs">
+                        Length {selected.transitionIn.duration.toFixed(1)}s
+                        <input
+                          aria-label="Transition length in seconds"
+                          type="range"
+                          min={0.2}
+                          max={2}
+                          step={0.1}
+                          value={selected.transitionIn.duration}
+                          className="w-full"
+                          onChange={(e) =>
+                            setProjectState(
+                              patchClip(project, selected.id, {
+                                transitionIn: {
+                                  type: selected.transitionIn!.type,
+                                  duration: Number(e.target.value),
+                                },
+                              }),
+                            )
+                          }
+                        />
+                      </label>
+                    )}
+                    <p className="text-[11px] text-muted-foreground">
+                      Plays at this clip's start, blending from the previous visual — or from black
+                      if it's first. Shows in preview and export, free.
+                    </p>
+                  </div>
+                )}
                 {selected.kind === "caption" && (
                   <textarea
                     aria-label="Caption text"
@@ -1138,7 +1292,7 @@ export function TimelineStudio() {
                       key={clip.id}
                       role="button"
                       tabIndex={0}
-                      aria-label={`${clip.name}, ${clip.duration.toFixed(1)} seconds`}
+                      aria-label={`${clip.name}, ${clip.duration.toFixed(1)} seconds${clip.transitionIn ? `, ${transitionLabel(clip.transitionIn.type)} transition in` : ""}`}
                       className={`absolute top-2 flex h-12 touch-none select-none items-center overflow-hidden rounded-lg px-2 text-[11px] font-semibold text-white shadow ${TRACK_COLORS[kind]} ${clip.muted ? "opacity-40" : ""} ${selectedId === clip.id ? "ring-2 ring-foreground" : ""}`}
                       style={{ left: clip.start * zoom, width: Math.max(18, clip.duration * zoom) }}
                       onPointerDown={(e) => onClipPointerDown(e, clip, "move")}
@@ -1151,6 +1305,12 @@ export function TimelineStudio() {
                         className="absolute inset-y-0 left-0 w-2 cursor-ew-resize bg-black/25"
                         onPointerDown={(e) => onClipPointerDown(e, clip, "start")}
                       />
+                      {clip.transitionIn && (
+                        <span className="ml-1 shrink-0 rounded bg-black/45 px-1 py-0.5 text-[9px] font-bold uppercase tracking-wide">
+                          {transitionLabel(clip.transitionIn.type)}{" "}
+                          {clip.transitionIn.duration.toFixed(1)}s
+                        </span>
+                      )}
                       <span className="min-w-0 flex-1 truncate px-1">
                         {clip.kind === "caption" ? clip.text : clip.name}
                       </span>

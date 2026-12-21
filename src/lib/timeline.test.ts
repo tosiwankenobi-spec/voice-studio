@@ -228,6 +228,122 @@ describe("export plan", () => {
     expect(timelineCues(p, "subtitle")[0]!.text).toContain("Second");
   });
 
+  it("transition attaches to the incoming clip's first scene only, clamped", () => {
+    let p = emptyProject();
+    p = addClip(
+      p,
+      clip({
+        track: "video",
+        kind: "image",
+        src: "a.png",
+        start: 0,
+        duration: 4,
+        sourceDuration: 3600,
+      }),
+    );
+    p = addClip(
+      p,
+      clip({
+        track: "video",
+        kind: "image",
+        src: "b.png",
+        start: 4,
+        duration: 4,
+        sourceDuration: 3600,
+        transitionIn: { type: "crossfade", duration: 9 },
+      }),
+    );
+    // A caption boundary inside the window must not cut the transition scene.
+    p = addClip(
+      p,
+      clip({
+        track: "captions",
+        kind: "caption",
+        src: undefined,
+        start: 4.5,
+        duration: 2,
+        text: "Hi",
+      }),
+    );
+    const plan = timelineExportPlan(p, "subtitle");
+    const withTransition = plan.scenes.filter((sc) => sc.transition);
+    expect(withTransition).toHaveLength(1);
+    expect(withTransition[0]).toMatchObject({
+      image: "b.png",
+      transition: { type: "crossfade", duration: 2 },
+    });
+    expect(withTransition[0]!.seconds).toBeGreaterThanOrEqual(2);
+    expect(plan.scenes.reduce((a, sc) => a + sc.seconds, 0)).toBeCloseTo(8);
+  });
+
+  it("transition at project start or after a gap has no previous clip to clamp to", () => {
+    let p = emptyProject();
+    p = addClip(
+      p,
+      clip({
+        track: "video",
+        kind: "image",
+        src: "a.png",
+        start: 2,
+        duration: 3,
+        sourceDuration: 3600,
+        transitionIn: { type: "dip-black", duration: 1 },
+      }),
+    );
+    const plan = timelineExportPlan(p, "none");
+    expect(plan.scenes[0]!.image).toBeUndefined(); // black gap scene
+    expect(plan.scenes[1]).toMatchObject({
+      image: "a.png",
+      transition: { type: "dip-black", duration: 1 },
+    });
+  });
+
+  it("split keeps the transition on the left half only; stored junk is dropped", () => {
+    let p = emptyProject();
+    const a = clip({
+      track: "video",
+      kind: "video",
+      src: "a.mp4",
+      start: 0,
+      duration: 6,
+      transitionIn: { type: "zoom", duration: 0.8 },
+    });
+    p = splitClip(addClip(p, a), a.id, 3, "right");
+    expect(p.clips[0]!.transitionIn).toEqual({ type: "zoom", duration: 0.8 });
+    expect(p.clips[1]!.transitionIn).toBeUndefined();
+    const parsed = parseTimelineProject({
+      clips: [
+        {
+          id: "v",
+          track: "video",
+          kind: "image",
+          start: 0,
+          duration: 4,
+          transitionIn: { type: "slide", duration: 9 },
+        },
+        {
+          id: "w",
+          track: "video",
+          kind: "image",
+          start: 4,
+          duration: 4,
+          transitionIn: { type: "spin", duration: 1 },
+        },
+        {
+          id: "x",
+          track: "voice",
+          kind: "audio",
+          start: 0,
+          duration: 4,
+          transitionIn: { type: "zoom", duration: 1 },
+        },
+      ],
+    });
+    expect(parsed?.clips[0]!.transitionIn).toEqual({ type: "slide", duration: 2 });
+    expect(parsed?.clips[1]!.transitionIn).toBeUndefined();
+    expect(parsed?.clips[2]!.transitionIn).toBeUndefined();
+  });
+
   it("parseTimelineProject validates stored JSON", () => {
     expect(parseTimelineProject(null)).toBeNull();
     expect(parseTimelineProject({ clips: "no" })).toBeNull();

@@ -1,5 +1,8 @@
 import { buildCues, estimateWordTimes, type CaptionStyle, type Cue } from "./captions";
+import { clampTransition, parseTransition, type ClipTransition } from "./transitions";
 import type { RenderScene } from "./video-export";
+
+export type { ClipTransition, TransitionType } from "./transitions";
 
 /**
  * Multitrack Timeline Studio model — pure, tested, no React/storage.
@@ -45,6 +48,8 @@ export type TimelineClip = {
   fadeIn: number; // seconds
   fadeOut: number; // seconds
   muted?: boolean | undefined;
+  /** Video-track only: transition into this clip from the previous visual. */
+  transitionIn?: ClipTransition | undefined;
   /** Caption text, or the spoken text of a voice clip (for auto-captions). */
   text?: string | undefined;
 };
@@ -191,6 +196,7 @@ export function splitClip(
   const left = { ...clip, duration: round3(local) };
   const right: TimelineClip = {
     ...clip,
+    transitionIn: undefined,
     id: newId,
     name: `${clip.name} (2)`,
     start: round3(at),
@@ -215,6 +221,8 @@ export function patchClip(
   next.volume = Math.max(0, Math.min(1.5, next.volume));
   next.fadeIn = Math.max(0, Math.min(next.duration, next.fadeIn));
   next.fadeOut = Math.max(0, Math.min(next.duration, next.fadeOut));
+  next.transitionIn =
+    next.track === "video" ? clampTransition(next.transitionIn, next.duration) : undefined;
   return replace(project, next);
 }
 
@@ -323,13 +331,28 @@ export function timelineExportPlan(
   captionStyle: CaptionStyle,
 ): TimelineExportPlan {
   const duration = projectDuration(project);
+  // Transition windows stay inside one scene: caption boundaries falling
+  // inside a window don't split it (caption word timings still place the
+  // text correctly within the merged scene).
+  const windows = project.clips
+    .filter((c) => c.track === "video" && c.transitionIn && !c.muted && c.src)
+    .map((c) => {
+      const t = clampTransition(c.transitionIn, c.duration);
+      return t ? { start: c.start, end: c.start + t.duration } : null;
+    })
+    .filter((w): w is { start: number; end: number } => !!w);
+  const inWindow = (t: number) => windows.some((w) => t > w.start + 0.001 && t < w.end - 0.001);
   const bounds = new Set<number>([0, duration]);
   for (const clip of project.clips) {
-    if (clip.track === "video" || clip.track === "captions") {
+    if (clip.track === "video") {
       bounds.add(round3(clip.start));
       bounds.add(round3(clipEnd(clip)));
+    } else if (clip.track === "captions") {
+      if (!inWindow(clip.start)) bounds.add(round3(clip.start));
+      if (!inWindow(clipEnd(clip))) bounds.add(round3(clipEnd(clip)));
     }
   }
+  for (const w of windows) bounds.add(round3(w.end));
   const cuts = [...bounds].filter((t) => t >= 0 && t <= duration).sort((a, b) => a - b);
   const scenes: RenderScene[] = [];
   for (let i = 0; i + 1 < cuts.length; i++) {
@@ -337,7 +360,10 @@ export function timelineExportPlan(
     const seconds = round3(cuts[i + 1]! - at);
     if (seconds <= 0) continue;
     const visual = clipAt(project, "video", at + seconds / 2);
-    const caption = clipAt(project, "captions", at + seconds / 2);
+    const caption =
+      clipAt(project, "captions", at + seconds / 2) ??
+      trackClips(project, "captions").find((c) => c.start < at + seconds && clipEnd(c) > at) ??
+      null;
     const scene: RenderScene = { seconds };
     if (visual && !visual.muted && visual.src) {
       if (visual.kind === "video") {
@@ -345,6 +371,19 @@ export function timelineExportPlan(
         scene.videoStart = round3(visual.offset + (at - visual.start));
       } else {
         scene.image = visual.src;
+      }
+      // Transition rides the first sub-scene of the incoming clip only,
+      // clamped against the previous visual clip when one exists (a gap or
+      // project start transitions from black).
+      if (visual.transitionIn && Math.abs(at - visual.start) < 0.001) {
+        const prev = trackClips(project, "video")
+          .filter((c) => c.id !== visual.id && clipEnd(c) <= visual.start + 0.001)
+          .at(-1);
+        scene.transition = clampTransition(
+          visual.transitionIn,
+          visual.duration,
+          prev && !prev.muted && prev.src ? prev.duration : undefined,
+        );
       }
     }
     if (caption && !caption.muted && caption.text?.trim()) {
@@ -462,6 +501,10 @@ export function parseTimelineProject(raw: unknown): TimelineProject | null {
       fadeIn: Math.max(0, c.fadeIn ?? 0),
       fadeOut: Math.max(0, c.fadeOut ?? 0),
       muted: c.muted === true,
+      transitionIn:
+        c.track === "video"
+          ? clampTransition(parseTransition(c.transitionIn), c.duration)
+          : undefined,
       text: typeof c.text === "string" ? c.text.slice(0, 5000) : undefined,
     });
   }

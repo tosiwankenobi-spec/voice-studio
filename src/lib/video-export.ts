@@ -7,6 +7,7 @@ import {
   type Cue,
 } from "./captions";
 import { contrastText, type BrandKit } from "./brand";
+import { transitionFrame, transitionProgress, type ClipTransition } from "./transitions";
 import type { Word } from "./audio";
 
 export type RenderScene = {
@@ -19,6 +20,8 @@ export type RenderScene = {
   /** Original recording offset; narration audio is already trimmed. */
   videoStart?: number;
   words?: Word[];
+  /** Timeline transition into this scene from the previous scene's visual. */
+  transition?: ClipTransition | undefined;
 };
 
 export type VideoFormat = "16:9" | "9:16" | "1:1";
@@ -400,7 +403,7 @@ export async function exportVideo(
       cues: Cue[];
     }[] = [];
     // Sequential preload bounds decoder/network pressure on phones.
-    for (const scene of scenes) {
+    for (const [sceneIndex, scene] of scenes.entries()) {
       signal.throwIfAborted();
       let video: HTMLVideoElement | null = null;
       let image: HTMLImageElement | null = null;
@@ -410,7 +413,9 @@ export async function exportVideo(
         videos.push(video);
         video.crossOrigin = "anonymous";
         video.muted = true;
-        video.loop = true;
+        // A following transition extends this video past its scene; looping
+        // would jump-cut mid-blend, so freeze on the last frame instead.
+        video.loop = !scenes[sceneIndex + 1]?.transition;
         video.playsInline = true;
         video.preload = "auto";
         const loaded = new Promise<void>((resolve, reject) => {
@@ -502,12 +507,41 @@ export async function exportVideo(
         );
         return;
       }
+      const drawVisual = (
+        item: (typeof prepared)[number],
+        itemLocal: number,
+        alpha: number,
+        offsetX: number,
+        scale: number,
+      ) => {
+        if (alpha <= 0 || (!item.video?.videoWidth && !item.image)) return;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+        if (offsetX) ctx.translate(offsetX * W, 0);
+        if (item.video?.videoWidth)
+          drawFitted(ctx, item.video, item.video.videoWidth, item.video.videoHeight, scale, W, H);
+        else if (item.image)
+          drawFitted(
+            ctx,
+            item.image,
+            item.image.naturalWidth,
+            item.image.naturalHeight,
+            scale * (1 + 0.12 * Math.min(1, itemLocal / item.scene.seconds)),
+            W,
+            H,
+          );
+        ctx.restore();
+      };
       let at = intro;
       for (let i = 0; i < prepared.length; i++) {
         const p = prepared[i]!;
         if (time < at + p.scene.seconds) {
+          const local = time - at;
+          const transition = p.scene.transition;
+          const inTransition = !!transition && local < transition.duration;
           if (current !== i) {
-            if (current >= 0) prepared[current]?.video?.pause();
+            // Keep the outgoing video running through the transition window.
+            if (current >= 0 && !inTransition) prepared[current]?.video?.pause();
             current = i;
             onProgress(i);
             if (p.video) {
@@ -517,25 +551,48 @@ export async function exportVideo(
               });
             }
           }
-          const local = time - at;
           ctx.fillStyle = "#000";
           ctx.fillRect(0, 0, W, H);
-          if (p.video?.videoWidth)
-            drawFitted(ctx, p.video, p.video.videoWidth, p.video.videoHeight, 1, W, H);
-          else if (p.image)
-            drawFitted(
-              ctx,
-              p.image,
-              p.image.naturalWidth,
-              p.image.naturalHeight,
-              1 + 0.12 * Math.min(1, local / p.scene.seconds),
-              W,
-              H,
+          if (transition && inTransition) {
+            const frame = transitionFrame(
+              transition.type,
+              transitionProgress(local, transition.duration),
             );
+            const prev = i > 0 ? prepared[i - 1]! : null;
+            if (prev) {
+              // Outgoing video keeps playing past its scene end (freezing on
+              // its last frame if the source runs out) so the blend is live.
+              if (prev.video) {
+                const want = (prev.scene.videoStart ?? 0) + prev.scene.seconds + local;
+                if (Number.isFinite(prev.video.duration) && want < prev.video.duration) {
+                  if (Math.abs(prev.video.currentTime - want) > 0.4) prev.video.currentTime = want;
+                  if (prev.video.paused)
+                    prev.video.play().catch((error) => {
+                      playbackError = error;
+                    });
+                } else if (!prev.video.paused) prev.video.pause();
+              }
+              drawVisual(prev, prev.scene.seconds + local, frame.prevAlpha, frame.prevOffsetX, 1);
+            }
+            drawVisual(p, local, frame.currentAlpha, frame.currentOffsetX, frame.currentScale);
+            if (frame.dipAlpha > 0) {
+              ctx.save();
+              ctx.globalAlpha = frame.dipAlpha;
+              ctx.fillStyle = frame.dipColor;
+              ctx.fillRect(0, 0, W, H);
+              ctx.restore();
+            }
+          } else {
+            if (transition && i > 0) prepared[i - 1]?.video?.pause();
+            drawVisual(p, local, 1, 0, 1);
+          }
           const cue = cueAt(p.cues, local);
           if (cue) drawCaption(ctx, cue, local, style, W, H, font, highlight);
           drawOverlays(ctx, W, H, opts, logo, font);
-          const fade = Math.max(0, Math.min(1, local / 0.4, (p.scene.seconds - local) / 0.4));
+          // The 0.4s edge fade yields to a real transition at either edge.
+          const fadeIn = transition ? 1 : local / 0.4;
+          const fadeOut = prepared[i + 1]?.scene.transition ? 1 : (p.scene.seconds - local) / 0.4;
+          const fade = Math.max(0, Math.min(1, fadeIn, fadeOut));
           if (fade < 1) {
             ctx.fillStyle = "rgba(0,0,0," + (1 - fade) + ")";
             ctx.fillRect(0, 0, W, H);
