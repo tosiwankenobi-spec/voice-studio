@@ -556,7 +556,7 @@ function HomePage() {
             <h2 className="mt-2 font-display text-xl font-semibold">Make it sound like you</h2>
             <div className="mt-5 space-y-2">
               <Link
-                to="/pronunciations"
+                to="/pronunciation"
                 search={{ term: "" }}
                 className="flex items-center gap-3 rounded-xl bg-surface p-3 transition-colors hover:bg-secondary"
               >

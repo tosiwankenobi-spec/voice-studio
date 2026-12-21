@@ -195,7 +195,7 @@ export function VeraAgent() {
     setOpen(false);
     void navigate({
       to: action.route,
-      search: action.route === "/pronunciations" ? { term: "" } : undefined,
+      search: action.route === "/pronunciation" ? { term: "" } : undefined,
     } as never);
   }
 

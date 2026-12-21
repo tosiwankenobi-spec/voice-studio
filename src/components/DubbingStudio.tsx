@@ -20,6 +20,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { RecordStudio } from "@/components/RecordStudio";
 import { useAuth } from "@/hooks/useAuth";
+import { usePronunciationDictionary } from "@/hooks/usePronunciation";
+import { applyPronunciationsDetailed, dictionaryAppliedNote } from "@/lib/pronunciation";
 import { useMonthUsage } from "@/hooks/useMonthUsage";
 import { supabase } from "@/integrations/supabase/client";
 import { DUB_LANGUAGES, languageName, timingReview } from "@/lib/dub";
@@ -130,10 +132,13 @@ export function DubbingStudio() {
   const transcribeEst = source ? transcribeEstimate(source.seconds) : null;
   const translateEst = hasTranscript ? translateCredits(sourceChars(segments)) : 0;
   // Before translation exists, price revoice from the source length and say so.
-  const revoiceEst = revoiceCredits(
-    voice.kind,
+  // The dictionary substitutes server-side, so price the substituted text.
+  const dictionary = usePronunciationDictionary();
+  const revoicePronounced = applyPronunciationsDetailed(
     hasTranslation ? translationText : segments.map((s) => s.source).join(" "),
+    dictionary.entries,
   );
+  const revoiceEst = revoiceCredits(voice.kind, revoicePronounced.text);
   const approveAllTotal =
     (source && stage === "source" ? (transcribeEst?.expected ?? 0) : 0) +
     (stage !== "translated" && stage !== "revoiced" ? translateEst : 0) +
@@ -674,6 +679,8 @@ export function DubbingStudio() {
             {sourceChars(segments).toLocaleString()} chars) · revoice {revoiceEst} credit
             {revoiceEst === 1 ? "" : "s"}
             {hasTranslation ? "" : " (priced from source length until translated)"}
+            {revoicePronounced.count > 0 &&
+              ` · ${dictionaryAppliedNote(revoicePronounced).toLowerCase()}`}
             {creditsLeft !== null && ` · you have ${creditsLeft.toLocaleString()} credits left`}
             {overBudget && " — not enough credits for the remaining stages."}
           </p>

@@ -49,7 +49,7 @@ const CREATE = [
 const LIBRARY = [
   { to: "/library", label: "My Library", icon: Library },
   { to: "/voices", label: "My Voices", icon: Mic2 },
-  { to: "/pronunciations", label: "Pronunciations", icon: Languages, search: { term: "" } },
+  { to: "/pronunciation", label: "Pronunciation", icon: Languages, search: { term: "" } },
   { to: "/brand", label: "Brand Kit", icon: Palette },
   { to: "/pricing", label: "Plans & pricing", icon: Coins },
 ] as const;

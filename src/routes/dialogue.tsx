@@ -10,7 +10,9 @@ import { AISignIn } from "@/components/AISignIn";
 import { CostHint } from "@/components/CostHint";
 import { PronunciationHints } from "@/components/PronunciationHints";
 import { EmotionTagPicker } from "@/components/EmotionTagPicker";
-import { spokenChars } from "@/lib/emotion-tags";
+import { spokenText } from "@/lib/emotion-tags";
+import { usePronunciationDictionary } from "@/hooks/usePronunciation";
+import { applyPronunciationsDetailed } from "@/lib/pronunciation";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/hooks/useAuth";
@@ -211,14 +213,18 @@ function Dialogue() {
   }
 
   const missing = lines.map((l, i) => (clips[keyOf(i)] ? null : l)).filter(Boolean) as typeof lines;
+  // Estimates count dictionary-substituted spoken text, like the ledger.
+  const dictionary = usePronunciationDictionary();
+  const pronouncedChars = (text: string) =>
+    applyPronunciationsDetailed(spokenText(text), dictionary.entries).text.length;
   const stockChars = missing
     .filter(
       (l) => !castFor(l.speaker).startsWith("saved:") && !isElevenSelection(castFor(l.speaker)),
     )
-    .map((l) => spokenChars(l.text));
+    .map((l) => pronouncedChars(l.text));
   const minechars = missing
     .filter((l) => castFor(l.speaker).startsWith("saved:") || isElevenSelection(castFor(l.speaker)))
-    .map((l) => spokenChars(l.text));
+    .map((l) => pronouncedChars(l.text));
 
   return (
     <div className="min-h-screen bg-background bg-glow font-sans">

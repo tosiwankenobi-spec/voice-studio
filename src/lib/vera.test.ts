@@ -33,7 +33,7 @@ describe("Vera knowledge base coverage", () => {
       "/ad",
       "/library",
       "/voices",
-      "/pronunciations",
+      "/pronunciation",
       "/brand",
       "/usage",
       "/pricing",

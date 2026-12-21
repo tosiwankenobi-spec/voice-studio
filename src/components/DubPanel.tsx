@@ -30,15 +30,23 @@ export function DubPanel({ text, sourceUrl }: { text: string; sourceUrl: string 
   const [lang, setLang] = useState("fr");
   const [voice, setVoice] = useState("");
   const [busy, setBusy] = useState("");
-  const [out, setOut] = useState<{ text: string; url: string; mime: string; lang: string; orig: number; dub: number } | null>(
-    null,
-  );
+  const [out, setOut] = useState<{
+    text: string;
+    url: string;
+    mime: string;
+    lang: string;
+    orig: number;
+    dub: number;
+  } | null>(null);
   const [draft, setDraft] = useState<{ text: string; lang: string } | null>(null);
   const dict = useQuery({
     queryKey: ["pronunciations", user?.id],
     enabled: !!user,
     queryFn: async () => {
-      const { data, error } = await supabase.from("pronunciations").select("term, say_as").order("term");
+      const { data, error } = await supabase
+        .from("pronunciations")
+        .select("term, say_as")
+        .order("term");
       if (error) throw error;
       return data;
     },
@@ -155,7 +163,11 @@ export function DubPanel({ text, sourceUrl }: { text: string; sourceUrl: string 
         disabled={!user || !text.trim() || !!busy}
         onClick={doTranslate}
       >
-        {busy === "Translating…" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Languages className="h-4 w-4" />}
+        {busy === "Translating…" ? (
+          <Loader2 className="h-4 w-4 animate-spin" />
+        ) : (
+          <Languages className="h-4 w-4" />
+        )}
         {busy === "Translating…" ? busy : draft ? "Translate again" : "1. Translate"}
       </Button>
       <div className="mt-2 text-center text-xs text-muted-foreground">
@@ -163,26 +175,56 @@ export function DubPanel({ text, sourceUrl }: { text: string; sourceUrl: string 
       </div>
       {draft && (
         <div className="mt-4 grid gap-2">
-          <label className="grid gap-1 text-xs font-semibold">Review the translation
-            <Textarea aria-label="Translation to speak" rows={5} value={draft.text} disabled={!!busy}
-              onChange={(e) => setDraft({ ...draft, text: e.target.value })} />
+          <label className="grid gap-1 text-xs font-semibold">
+            Review the translation
+            <Textarea
+              aria-label="Translation to speak"
+              rows={5}
+              value={draft.text}
+              disabled={!!busy}
+              onChange={(e) => setDraft({ ...draft, text: e.target.value })}
+            />
           </label>
-          <p className="text-xs text-muted-foreground">Fix any wording before it's spoken. Shorter lines fit the original timing better.</p>
+          <p className="text-xs text-muted-foreground">
+            Fix any wording before it's spoken. Shorter lines fit the original timing better.
+          </p>
           <div className="rounded-xl bg-muted p-3 text-xs">
             <p className="font-semibold">Pronunciation check</p>
             {heard.length ? (
-              <ul className="mt-1 grid gap-0.5">{heard.map((h) => <li key={h.term}><span className="font-medium">{h.term}</span> will be said as “{h.say_as}”</li>)}</ul>
+              <ul className="mt-1 grid gap-0.5">
+                {heard.map((h) => (
+                  <li key={h.term}>
+                    <span className="font-medium">{h.term}</span> will be said as “{h.say_as}”
+                  </li>
+                ))}
+              </ul>
             ) : (
-              <p className="mt-1 text-muted-foreground">No words from your dictionary appear here.</p>
+              <p className="mt-1 text-muted-foreground">
+                No words from your dictionary appear here.
+              </p>
             )}
-            <Link to="/pronunciations" search={{ term: "" }} className="mt-1 inline-block text-primary underline">Add or change pronunciations</Link>
+            <Link
+              to="/pronunciation"
+              search={{ term: "" }}
+              className="mt-1 inline-block text-primary underline"
+            >
+              Add or change pronunciations
+            </Link>
           </div>
           <Button className="w-full" disabled={!!busy || !draft.text.trim()} onClick={run}>
-            {busy && busy !== "Translating…" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Languages className="h-4 w-4" />}
+            {busy && busy !== "Translating…" ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Languages className="h-4 w-4" />
+            )}
             {busy && busy !== "Translating…" ? busy : "2. Speak the dub"}
           </Button>
           <div className="text-center text-xs text-muted-foreground">
-            <CostHint kind={chosen.startsWith("saved:") ? "cloned_tts" : "tts"} units={draft.text.length} /> (up to 2 takes to fit timing)
+            <CostHint
+              kind={chosen.startsWith("saved:") ? "cloned_tts" : "tts"}
+              units={draft.text.length}
+            />{" "}
+            (up to 2 takes to fit timing)
           </div>
         </div>
       )}
@@ -191,7 +233,12 @@ export function DubPanel({ text, sourceUrl }: { text: string; sourceUrl: string 
           <audio controls src={out.url} className="w-full" />
           {review && (
             <p className="mt-2 text-xs" data-testid="dub-timing">
-              {review.fit === "fits" ? "Timing fits" : review.fit === "long" ? "Runs long" : "Runs short"}: original {out.orig.toFixed(1)} s, dub {out.dub.toFixed(1)} s ({review.percent}%).
+              {review.fit === "fits"
+                ? "Timing fits"
+                : review.fit === "long"
+                  ? "Runs long"
+                  : "Runs short"}
+              : original {out.orig.toFixed(1)} s, dub {out.dub.toFixed(1)} s ({review.percent}%).
               {review.fit === "long" && " Shorten the translation above and speak it again."}
               {review.fit === "short" && " Add a few words or speak it again with a slower voice."}
             </p>

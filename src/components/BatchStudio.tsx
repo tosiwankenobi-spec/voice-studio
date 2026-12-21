@@ -26,6 +26,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { EmotionTagPicker } from "@/components/EmotionTagPicker";
 import { useAuth } from "@/hooks/useAuth";
+import { usePronunciationDictionary } from "@/hooks/usePronunciation";
+import {
+  applyPronunciations,
+  applyPronunciationsDetailed,
+  dictionaryAppliedNote,
+} from "@/lib/pronunciation";
 import { useMonthUsage } from "@/hooks/useMonthUsage";
 import { supabase } from "@/integrations/supabase/client";
 import { saveClip } from "@/lib/library";
@@ -323,12 +329,35 @@ export function BatchStudio() {
   }
 
   /* ---------- estimate + budget ---------- */
-  const estimate = useMemo(() => estimateBatch(items), [items]);
+  // Dictionary substitution happens server-side; price the substituted text
+  // so the estimate matches the ledger. Chapter text itself is unchanged.
+  const dictionary = usePronunciationDictionary();
+  const pricedItems = useMemo(
+    () =>
+      dictionary.entries.length
+        ? items.map((i) => ({ ...i, text: applyPronunciations(i.text, dictionary.entries) }))
+        : items,
+    [items, dictionary.entries],
+  );
+  const dictionaryNote = useMemo(() => {
+    if (!dictionary.entries.length) return "";
+    const total = items
+      .filter((i) => i.included)
+      .reduce(
+        (acc, i) => {
+          const r = applyPronunciationsDetailed(i.text, dictionary.entries);
+          return { count: acc.count + r.count, terms: [...new Set([...acc.terms, ...r.terms])] };
+        },
+        { count: 0, terms: [] as string[] },
+      );
+    return dictionaryAppliedNote({ text: "", ...total });
+  }, [items, dictionary.entries]);
+  const estimate = useMemo(() => estimateBatch(pricedItems), [pricedItems]);
   const creditsLeft = user ? usage.left : null;
   const premiumLeft = user ? (usage.eleven?.remaining ?? null) : null;
   const budget = useMemo(
-    () => checkBudget(items, creditsLeft, premiumLeft),
-    [items, creditsLeft, premiumLeft],
+    () => checkBudget(pricedItems, creditsLeft, premiumLeft),
+    [pricedItems, creditsLeft, premiumLeft],
   );
   const progress = queueProgress(items);
   const doneItems = items.filter((i) => i.status === "done" && i.path);
@@ -848,7 +877,9 @@ export function BatchStudio() {
                   </details>
                   <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                     <span>
-                      {est.spokenChars.toLocaleString()} spoken chars · {est.credits} credit
+                      {est.spokenChars.toLocaleString()} spoken chars
+                      {dictionaryNote ? ` · ${dictionaryNote.toLowerCase()}` : ""} · {est.credits}{" "}
+                      credit
                       {est.credits === 1 ? "" : "s"}
                       {est.premiumChars > 0 &&
                         ` · ${est.premiumChars.toLocaleString()} premium chars`}{" "}

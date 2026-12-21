@@ -48,7 +48,10 @@ export function VideoDrafts({
         .order("updated_at", { ascending: false });
       if (error) throw error;
       // Timeline Studio projects share this table with a marker — keep them out.
-      return data.filter((d) => d.look !== "__timeline__" && d.look !== "__template__");
+      return data.filter(
+        (d) =>
+          d.look !== "__timeline__" && d.look !== "__template__" && d.look !== "__pronunciation__",
+      );
     },
   });
   const [current, setCurrent] = useState<{

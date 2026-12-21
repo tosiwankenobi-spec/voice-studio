@@ -6,6 +6,7 @@ const state = vi.hoisted(() => ({
   insertFails: false,
   ownsVoice: false,
   pronunciations: [] as { term: string; say_as: string }[],
+  pronunciationSettings: null as unknown,
   stored: [] as string[],
   removed: [] as string[],
   heard: "",
@@ -57,28 +58,47 @@ vi.mock("@tanstack/react-start", () => ({
                       eq: async () => ({ data: state.pronunciations, error: null }),
                     }),
                   }
-                : {
-                    insert: () => ({
+                : table === "video_drafts"
+                  ? {
                       select: () => ({
-                        single: async () => {
-                          state.registered = !state.insertFails;
-                          return state.insertFails
-                            ? { error: new Error("Save failed"), data: null }
-                            : { data: { id: "saved-id" }, error: null };
-                        },
-                      }),
-                    }),
-                    select: () => ({
-                      eq: () => ({
                         eq: () => ({
-                          maybeSingle: async () => ({
-                            data: state.ownsVoice ? { id: "owned" } : null,
-                            error: null,
+                          eq: () => ({
+                            order: () => ({
+                              limit: () => ({
+                                maybeSingle: async () => ({
+                                  data: state.pronunciationSettings
+                                    ? { scenes: [state.pronunciationSettings] }
+                                    : null,
+                                  error: null,
+                                }),
+                              }),
+                            }),
                           }),
                         }),
                       }),
-                    }),
-                  },
+                    }
+                  : {
+                      insert: () => ({
+                        select: () => ({
+                          single: async () => {
+                            state.registered = !state.insertFails;
+                            return state.insertFails
+                              ? { error: new Error("Save failed"), data: null }
+                              : { data: { id: "saved-id" }, error: null };
+                          },
+                        }),
+                      }),
+                      select: () => ({
+                        eq: () => ({
+                          eq: () => ({
+                            maybeSingle: async () => ({
+                              data: state.ownsVoice ? { id: "owned" } : null,
+                              error: null,
+                            }),
+                          }),
+                        }),
+                      }),
+                    },
         };
         return fn({ data: validate(opts.data), context: { userId: "owner", supabase } });
       },
@@ -106,6 +126,7 @@ beforeEach(() => {
   state.insertFails = false;
   state.ownsVoice = false;
   state.pronunciations = [];
+  state.pronunciationSettings = null;
   state.stored = [];
   state.previews = 0;
   state.removed = [];
@@ -269,6 +290,40 @@ describe("Take generation", () => {
     state.pronunciations = [{ term: "Vocalis", say_as: "voh cal iss" }];
     await speakWithMyVoice({ data: { text: "Vocalis", voiceId: "testVoice12345" } });
     expect(JSON.parse(String(vi.mocked(fetch).mock.calls[0]?.[1]?.body)).text).toBe("voh cal iss");
+  });
+  it("charges usage on the substituted spoken text", async () => {
+    state.signedIn = true;
+    state.pronunciations = [{ term: "Vocalis", say_as: "voh cal iss" }];
+    await generateSpeech({ data: { text: "Welcome to Vocalis", voice: "Kore" } });
+    expect(recordAIUsage).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: "owner" }),
+      "tts",
+      "Welcome to voh cal iss".length,
+    );
+  });
+  it("honours the per-generation dictionary opt-out", async () => {
+    state.signedIn = true;
+    state.pronunciations = [{ term: "Vocalis", say_as: "voh cal iss" }];
+    await generateSpeech({
+      data: { text: "Welcome to Vocalis", voice: "Kore", useDictionary: false },
+    });
+    expect(
+      JSON.parse(String(vi.mocked(fetch).mock.calls[0]?.[1]?.body)).contents[0].parts[0].text,
+    ).toBe("Welcome to Vocalis");
+  });
+  it("honours the global dictionary switch and disabled entries", async () => {
+    state.signedIn = true;
+    state.pronunciations = [{ term: "Vocalis", say_as: "voh cal iss" }];
+    state.pronunciationSettings = { enabled: false, meta: {} };
+    await generateSpeech({ data: { text: "Welcome to Vocalis", voice: "Kore" } });
+    expect(
+      JSON.parse(String(vi.mocked(fetch).mock.calls[0]?.[1]?.body)).contents[0].parts[0].text,
+    ).toBe("Welcome to Vocalis");
+    state.pronunciationSettings = { enabled: true, meta: { vocalis: { enabled: false } } };
+    await generateSpeech({ data: { text: "Welcome to Vocalis", voice: "Kore" } });
+    expect(
+      JSON.parse(String(vi.mocked(fetch).mock.calls[1]?.[1]?.body)).contents[0].parts[0].text,
+    ).toBe("Welcome to Vocalis");
   });
   it("uses the with-timestamps endpoint and returns word timings for cloned speech", async () => {
     state.signedIn = true;

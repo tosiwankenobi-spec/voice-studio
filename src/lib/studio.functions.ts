@@ -108,6 +108,7 @@ export const generateSpeech = createServerFn({ method: "POST" })
       style?: string;
       delivery?: Partial<Delivery>;
       preview?: boolean;
+      useDictionary?: boolean;
     }) => {
       const text = String(d.text ?? "").trim();
       if (!text || !spokenText(text)) throw new Error("Write something first.");
@@ -121,6 +122,7 @@ export const generateSpeech = createServerFn({ method: "POST" })
         style: String(d.style ?? "").slice(0, 200),
         delivery: d.delivery ? deliverySettings(d.delivery) : null,
         preview: d.preview === true,
+        useDictionary: d.useDictionary !== false,
       };
     },
   )
@@ -128,13 +130,23 @@ export const generateSpeech = createServerFn({ method: "POST" })
     // Emotion tags are direction, never speech: segment first, then voice
     // each segment with its own style prompt. Tags don't count as characters.
     const segments = parseTaggedScript(data.text);
-    const spoken = segments.map((s) => s.text).join(" ");
+    // Pronunciation dictionary substitutes the SPOKEN text only (scripts and
+    // Library text keep the original spelling) and credits/preview caps are
+    // counted on the substituted text, exactly as estimates show.
+    const { loadPronunciationDictionary, pronounceSegments } =
+      await import("./pronunciation.server");
+    const dictionary = data.useDictionary
+      ? await loadPronunciationDictionary(context.supabase, context.userId)
+      : [];
+    const { pronounced, spoken } = pronounceSegments(
+      segments.map((s) => s.text),
+      dictionary,
+    );
     const baseStyle = [data.style, data.delivery ? deliveryPrompt(data.delivery) : ""]
       .filter(Boolean)
       .join(". ");
     if (data.preview) await reservePreview(context, spoken);
     else await recordAIUsage(context, "tts", speechUnits(spoken, baseStyle));
-    const { spokenPronunciation } = await import("./pronunciation.server");
     const parts: Uint8Array[] = [];
     let mime = "audio/wav";
     for (const [si, segment] of segments.entries()) {
@@ -146,10 +158,9 @@ export const generateSpeech = createServerFn({ method: "POST" })
       ]
         .filter(Boolean)
         .join(". ");
-      const pronounced = await spokenPronunciation(context.supabase, context.userId, segment.text);
       // Long-form: chunk to the per-request cap (leaving room for the style
       // prompt), voice each chunk in order, then stitch into one file.
-      const chunks = chunkText(pronounced, MAX_TTS_REQUEST_CHARS - style.length - 2);
+      const chunks = chunkText(pronounced[si]!, MAX_TTS_REQUEST_CHARS - style.length - 2);
       for (const [ci, chunk] of chunks.entries()) {
         // The delivery end-pause belongs only on the very final chunk.
         const isFinal = si === segments.length - 1 && ci === chunks.length - 1;
@@ -547,23 +558,32 @@ async function elevenSpeak(
     delivery: Delivery | null;
     speed: number | null;
     preview: boolean;
+    useDictionary?: boolean;
   },
   context: Ctx,
 ) {
   // Emotion tags map to per-segment voice settings; [pause] becomes an
   // ElevenLabs break tag. Tags are never spoken and never counted.
   const segments = parseTaggedScript(data.text);
-  const spoken = segments.map((s) => s.text).join(" ");
+  // Dictionary substitution before usage: premium cap + credits count the
+  // substituted spoken text, matching the estimates users approve.
+  const { loadPronunciationDictionary, pronounceSegments } = await import("./pronunciation.server");
+  const dictionary =
+    data.useDictionary === false
+      ? []
+      : await loadPronunciationDictionary(context.supabase, context.userId);
+  const { pronounced, spoken } = pronounceSegments(
+    segments.map((s) => s.text),
+    dictionary,
+  );
   if (data.preview) await reservePreview(context, spoken, "elevenlabs_preview");
   else await recordAIUsage(context, "cloned_tts", spoken.length);
-  const { spokenPronunciation } = await import("./pronunciation.server");
   const parts: Uint8Array[] = [];
   // Flatten to (segment, chunk) jobs so alignment offsets stay in order.
   const jobs: { segment: TaggedSegment; chunk: string; last: boolean }[] = [];
-  for (const segment of segments) {
-    const pronounced = await spokenPronunciation(context.supabase, context.userId, segment.text);
-    for (const chunk of chunkText(pronounced)) jobs.push({ segment, chunk, last: false });
-  }
+  segments.forEach((segment, i) => {
+    for (const chunk of chunkText(pronounced[i]!)) jobs.push({ segment, chunk, last: false });
+  });
   if (jobs.length) jobs[jobs.length - 1]!.last = true;
   const merged: CharacterAlignment = {
     characters: [],
@@ -650,6 +670,7 @@ const elevenInput = (d: {
   delivery?: Partial<Delivery>;
   speed?: number;
   preview?: boolean;
+  useDictionary?: boolean;
 }) => {
   const text = String(d.text ?? "").trim();
   if (!text || !spokenText(text)) throw new Error("Write something first.");
@@ -664,6 +685,7 @@ const elevenInput = (d: {
     delivery: d.delivery ? deliverySettings(d.delivery) : null,
     speed: d.speed === undefined ? null : Math.min(1.2, Math.max(0.7, Number(d.speed) || 1)),
     preview: d.preview === true,
+    useDictionary: d.useDictionary !== false,
   };
 };
 
@@ -687,6 +709,7 @@ export const speakWithMyVoice = createServerFn({ method: "POST" })
       delivery?: Partial<Delivery>;
       speed?: number;
       preview?: boolean;
+      useDictionary?: boolean;
     }) => {
       const text = String(d.text ?? "").trim();
       if (!text || !spokenText(text)) throw new Error("Write something first.");
@@ -703,6 +726,7 @@ export const speakWithMyVoice = createServerFn({ method: "POST" })
         delivery: d.delivery ? deliverySettings(d.delivery) : null,
         speed,
         preview: d.preview === true,
+        useDictionary: d.useDictionary !== false,
       };
     },
   )

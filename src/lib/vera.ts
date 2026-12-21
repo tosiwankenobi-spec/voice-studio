@@ -43,7 +43,7 @@ export const VERA_ROUTES = {
   "/images": "Open Image Studio",
   "/library": "Open My Library",
   "/voices": "Open My Voices",
-  "/pronunciations": "Open Pronunciations",
+  "/pronunciation": "Open Pronunciation dictionary",
   "/brand": "Open Brand Kit",
   "/usage": "Open Usage & credits",
   "/pricing": "See plans & pricing",
@@ -304,11 +304,11 @@ export const VERA_PAGES: Record<VeraRoute, VeraPage> = {
       "What is the premium-voice character cap?",
     ],
   },
-  "/pronunciations": {
-    route: "/pronunciations",
+  "/pronunciation": {
+    route: "/pronunciation",
     label: "Pronunciation dictionary",
     greeting:
-      "You're in Pronunciations. Ask me how to teach Vocalis to say a name or brand word correctly every time.",
+      "You're in the Pronunciation dictionary. Ask me how to teach Vocalis to say a name or brand word correctly every time.",
     suggestions: [
       "How do I fix how a word is pronounced?",
       "Does my dictionary apply to cloned voices too?",
@@ -406,7 +406,7 @@ export const VERA_NUDGES: Record<VeraRoute, string> = {
   "/library":
     "Tip: scripts and clips here are private to your account; share files, not private links.",
   "/voices": "Tip: copying your voice needs the spoken consent sentence and the Creator plan.",
-  "/pronunciations": "Tip: teach a name once here and every studio says it right after that.",
+  "/pronunciation": "Tip: teach a name once here and every studio says it right after that.",
   "/brand": "Tip: brand colours/logo you set here flow into video and ad exports.",
   "/usage":
     "Tip: previews, cleanup and export are free — this page shows what actually cost credits.",
@@ -867,8 +867,8 @@ export const VERA_TOPICS: VeraTopic[] = [
       "mispronounces",
     ],
     answer:
-      'In Pronunciations, add the term and how it should sound ("Vocalis" → "voh-cal-iss"), then test it with a voice before saving. Your dictionary applies automatically to all stock and cloned speech — whole-term replacement, applied once so spellings can\'t cascade — and your scripts stay unchanged. Edit or delete entries any time.',
-    actions: ["/pronunciations", "/voice"],
+      'In Pronunciation, add the word or phrase and how it should sound ("Verolane" → "veh-roh-LANE"), with an optional note, case-sensitive matching, and an on/off switch per entry — plus a global "Use my dictionary" switch. Try a sentence to see the substituted spoken text highlighted, hear it with a free preview (no credits, counts toward the daily preview allowance), and import/export JSON or CSV. Your dictionary applies automatically to every speech path — Voice, Multi-voice, Batch, Dubbing revoice and my approved plans, stock, premium and copied voices — whole-term, longest phrase first, applied once so spellings can\'t cascade, and never inside [emotion tags] or URLs. Scripts, captions and Library text keep the original spelling; estimates and credits count the substituted spoken text, and the Voice studio shows "Dictionary applied" with a per-generation opt-out checkbox.',
+    actions: ["/pronunciation", "/voice"],
   },
   {
     id: "brand-kit",
@@ -1093,7 +1093,7 @@ export const VERA_TOPICS: VeraTopic[] = [
     ],
     answer:
       "Direction that works in Vocalis: pick the voice by previewing your actual first line, not a demo sentence. Keep one delivery idea per line (warm, urgent, deadpan) and use line takes for the lines that matter instead of regenerating everything. About 15 characters ≈ 1 second of speech: a 30-second ad is ~450 characters, a minute ~900. Short sentences, spelled-out numbers, and a pause after the hook line read best. Save a winning voice+delivery combo as a preset, and teach the dictionary any name that keeps tripping.",
-    actions: ["/voice", "/pronunciations"],
+    actions: ["/voice", "/pronunciation"],
   },
   {
     id: "emotion-tags",
@@ -1341,7 +1341,7 @@ export const VERA_PLANS: VeraPlan[] = [
       "Add names/places to Pronunciations once so every chapter says them right, then Approve & generate; keep the tab open while the queue runs.",
       "Download the numbered zip, one combined MP3 + chapters.txt, or send the chapters to Timeline; every chapter also lands in My Library.",
     ],
-    actions: ["/batch", "/pronunciations", "/library"],
+    actions: ["/batch", "/pronunciation", "/library"],
   },
   {
     id: "product-ad-plan",
@@ -1438,7 +1438,7 @@ export const VERA_PLANS: VeraPlan[] = [
       "Voice/Video/Avatar/Dialogue/Editor: choose your saved voice wherever a voice picker appears (3 credits/1,000 chars, premium cap applies).",
       "Save favourite delivery settings as a voice preset for repeatable results.",
     ],
-    actions: ["/voices", "/pronunciations", "/voice"],
+    actions: ["/voices", "/pronunciation", "/voice"],
   },
 ];
 
