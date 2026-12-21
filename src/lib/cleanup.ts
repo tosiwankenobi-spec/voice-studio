@@ -286,14 +286,19 @@ export function integratedLoudness(channels: Float32Array[], sr: number): number
   const n = channels[0].length,
     block = Math.min(n, Math.round(sr * 0.4)),
     step = Math.max(1, Math.round(sr * 0.1));
+  // Running sum of channel-weighted energy (LFE excluded, surrounds 1.41). Plain loops: this
+  // runs several times per Studio Sound pass on files up to 15 minutes long.
   const energy = new Float64Array(n + 1);
-  for (let i = 0; i < n; i++)
-    energy[i + 1] =
-      (energy[i] ?? 0) +
-      weighted.reduce(
-        (sum, ch, k) => sum + (k === 3 ? 0 : k > 3 ? 1.41 : 1) * (ch[i] ?? 0) ** 2,
-        0,
-      );
+  for (let k = 0; k < weighted.length; k++) {
+    const w = k === 3 ? 0 : k > 3 ? 1.41 : 1;
+    const ch = weighted[k];
+    if (!w || !ch) continue;
+    for (let i = 0; i < n; i++) {
+      const v = ch[i] ?? 0;
+      energy[i + 1] = (energy[i + 1] ?? 0) + w * v * v;
+    }
+  }
+  for (let i = 0; i < n; i++) energy[i + 1] = (energy[i + 1] ?? 0) + (energy[i] ?? 0);
   const blocks: number[] = [];
   for (let i = 0; i + block <= n; i += step) {
     const e = ((energy[i + block] ?? 0) - (energy[i] ?? 0)) / block;

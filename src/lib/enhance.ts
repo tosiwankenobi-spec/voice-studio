@@ -10,10 +10,16 @@
  *   gain reduction when high-frequency energy dominates) → feedforward
  *   compressor → loudness normalize → lookahead limiter (-1 dB ceiling).
  *
- * Loudness is an RMS-based approximation of LUFS (no K-weighting filter
- * bank, no gating) and is labelled approximate everywhere it is shown.
- * The limiter ceiling is a hard guarantee: no output sample exceeds it.
+ * Loudness is integrated LUFS per ITU-R BS.1770 (K-weighting, 400 ms
+ * blocks, absolute and relative gating), the same measure Apple Podcasts
+ * and Spotify use, via `integratedLoudness` in cleanup.ts. Normalization
+ * re-measures after the limiter so the result lands on the target instead
+ * of drifting when pauses or limiting skew a plain average. Peaks are
+ * sample peaks (not true peak), and the limiter ceiling is a hard
+ * guarantee: no output sample exceeds it.
  */
+
+import { integratedLoudness } from "./cleanup";
 
 export type EnhancePresetId = "podcast" | "voiceover" | "cleanup" | "gentle";
 
@@ -23,7 +29,7 @@ export type EnhanceSettings = {
   noiseReduction: number;
   /** 0..1 — presence EQ amount. */
   clarity: number;
-  /** Target approximate loudness, LUFS-ish. */
+  /** Target integrated loudness, LUFS (BS.1770). */
   loudnessTarget: number;
   /** Compressor ratio (1 = off). */
   compression: number;
@@ -46,22 +52,22 @@ export const ENHANCE_PRESETS: Record<
 > = {
   podcast: {
     label: "Podcast",
-    blurb: "Balanced cleanup and level for spoken-word shows (-16 LUFS approx).",
+    blurb: "Balanced cleanup and level for spoken-word shows (-16 LUFS).",
     settings: { noiseReduction: 0.6, clarity: 0.5, loudnessTarget: -16, compression: 3 },
   },
   voiceover: {
     label: "Voiceover",
-    blurb: "Brighter presence and streaming loudness (-14 LUFS approx) for ads and narration.",
+    blurb: "Brighter presence and streaming loudness (-14 LUFS) for ads and narration.",
     settings: { noiseReduction: 0.4, clarity: 0.75, loudnessTarget: -14, compression: 3.5 },
   },
   cleanup: {
     label: "Cleanup (strong)",
-    blurb: "Aggressive noise gating for rough rooms and laptop mics (-16 LUFS approx).",
+    blurb: "Aggressive noise gating for rough rooms and laptop mics (-16 LUFS).",
     settings: { noiseReduction: 1, clarity: 0.4, loudnessTarget: -16, compression: 4 },
   },
   gentle: {
     label: "Gentle",
-    blurb: "Light touch — a little polish, dynamics mostly untouched (-16 LUFS approx).",
+    blurb: "Light touch — a little polish, dynamics mostly untouched (-16 LUFS).",
     settings: { noiseReduction: 0.25, clarity: 0.25, loudnessTarget: -16, compression: 2 },
   },
 };
@@ -105,8 +111,8 @@ export type AudioStats = {
   seconds: number;
   peakDb: number;
   rmsDb: number;
-  /** RMS-based loudness approximation (not true K-weighted LUFS). */
-  loudnessApprox: number;
+  /** Integrated loudness, LUFS (ITU-R BS.1770: K-weighted, gated). */
+  loudnessLufs: number;
   /** 10th-percentile frame level — an estimate of the background noise. */
   noiseFloorDb: number;
 };
@@ -136,7 +142,12 @@ export function frameLevelsDb(channels: Float32Array[], sampleRate: number): num
   return levels.length ? levels : [-Infinity];
 }
 
-export function analyzeAudio(channels: Float32Array[], sampleRate: number): AudioStats {
+export function analyzeAudio(
+  channels: Float32Array[],
+  sampleRate: number,
+  /** Integrated loudness already measured for exactly these channels, to skip a re-measure. */
+  knownLufs?: number,
+): AudioStats {
   const n = channels[0]?.length ?? 0;
   let peak = 0;
   let sumSq = 0;
@@ -159,9 +170,7 @@ export function analyzeAudio(channels: Float32Array[], sampleRate: number): Audi
     seconds: sampleRate > 0 ? n / sampleRate : 0,
     peakDb: db(peak),
     rmsDb: db(rms),
-    // RMS loudness approximation; the -0.691 offset mirrors the LUFS
-    // calibration constant so figures land near familiar LUFS numbers.
-    loudnessApprox: rms > 0 ? db(rms) - 0.691 : -Infinity,
+    loudnessLufs: rms > 0 ? (knownLufs ?? integratedLoudness(channels, sampleRate)) : -Infinity,
     noiseFloorDb,
   };
 }
@@ -429,16 +438,34 @@ export function enhanceChannels(
 
   let appliedGainDb = 0;
   if (!b.normalize) {
-    const current = analyzeAudio(channels, sampleRate);
-    if (Number.isFinite(current.loudnessApprox)) {
+    const measured = integratedLoudness(channels, sampleRate);
+    if (Number.isFinite(measured)) {
       // Cap the boost so quiet/noisy sources aren't amplified absurdly.
-      appliedGainDb = clamp(settings.loudnessTarget - current.loudnessApprox, -24, 24);
-      const g = lin(appliedGainDb);
-      channels = channels.map((ch) => {
-        const out = new Float32Array(ch.length);
-        for (let i = 0; i < ch.length; i++) out[i] = ch[i]! * g;
-        return out;
-      });
+      appliedGainDb = clamp(settings.loudnessTarget - measured, -24, 24);
+      const preGain = channels;
+      const render = (gainDb: number) => {
+        const g = lin(gainDb);
+        const scaled = preGain.map((ch) => {
+          const out = new Float32Array(ch.length);
+          for (let i = 0; i < ch.length; i++) out[i] = ch[i]! * g;
+          return out;
+        });
+        return b.limiter ? scaled : applyLimiter(scaled, sampleRate);
+      };
+      channels = render(appliedGainDb);
+      // Limiting lowers integrated loudness after the gain; re-measure and
+      // top up (within the cap) so the exported file really hits the target.
+      let last = b.limiter ? undefined : integratedLoudness(channels, sampleRate);
+      for (let pass = 0; pass < 3 && last !== undefined; pass++) {
+        const miss = settings.loudnessTarget - last;
+        if (!Number.isFinite(last) || Math.abs(miss) < 0.1) break;
+        const next = clamp(appliedGainDb + miss, -24, 24);
+        if (Math.abs(next - appliedGainDb) < 0.01) break;
+        appliedGainDb = next;
+        channels = render(appliedGainDb);
+        last = integratedLoudness(channels, sampleRate);
+      }
+      return { channels, before, after: analyzeAudio(channels, sampleRate, last), appliedGainDb };
     }
   }
   if (!b.limiter) channels = applyLimiter(channels, sampleRate);

@@ -47,13 +47,14 @@ const rmsOf = (ch: Float32Array, from = 0, to = ch.length) => {
 };
 
 describe("analyzeAudio", () => {
-  it("measures peak, RMS, loudness approx and noise floor", () => {
+  it("measures peak, RMS, integrated LUFS and noise floor", () => {
     const stats = analyzeAudio([noisySpeech()], SR);
     expect(stats.seconds).toBeCloseTo(2, 1);
     expect(stats.peakDb).toBeGreaterThan(-10);
     expect(stats.peakDb).toBeLessThan(-5);
     expect(stats.noiseFloorDb).toBeLessThan(-30);
-    expect(stats.loudnessApprox).toBeLessThan(stats.rmsDb);
+    // Gating ignores the quiet gaps, so integrated loudness sits above plain RMS.
+    expect(stats.loudnessLufs).toBeGreaterThan(stats.rmsDb);
   });
 
   it("handles silence without NaN", () => {
@@ -116,12 +117,40 @@ describe("limiter", () => {
 
 describe("enhanceChannels", () => {
   it("normalizes toward the loudness target and respects the ceiling", () => {
-    const quiet = sine(220, 2, 0.03); // very quiet, ~-36 LUFS approx
+    const quiet = sine(220, 2, 0.03); // very quiet, about -36 LUFS
     const result = enhanceChannels([quiet], SR, presetSettings("podcast"));
-    expect(result.after.loudnessApprox).toBeGreaterThan(-19);
-    expect(result.after.loudnessApprox).toBeLessThan(-13);
+    expect(result.after.loudnessLufs).toBeGreaterThan(-16.3);
+    expect(result.after.loudnessLufs).toBeLessThan(-15.7);
     expect(result.after.peakDb).toBeLessThanOrEqual(LIMITER_CEILING_DB + 0.01);
     expect(result.appliedGainDb).toBeGreaterThan(5);
+  });
+
+  it("lands on the target for speech with pauses, where plain RMS overshoots", () => {
+    // Talk 2 of every 3 beats with near-silent gaps, like a real episode.
+    const src = new Float32Array(SR * 12);
+    for (let i = 0; i < src.length; i++) {
+      const t = i / SR;
+      const talking = Math.floor(t / 1.3) % 3 !== 2;
+      const env = talking ? 0.5 + 0.5 * Math.abs(Math.sin(2 * Math.PI * 3 * t)) : 0;
+      src[i] =
+        0.2 * env * (0.6 * Math.sin(2 * Math.PI * 180 * t) + 0.3 * Math.sin(2 * Math.PI * 900 * t));
+    }
+    for (const id of ["podcast", "voiceover"] as const) {
+      const settings = presetSettings(id);
+      const result = enhanceChannels([src], SR, settings);
+      expect(Math.abs(result.after.loudnessLufs - settings.loudnessTarget)).toBeLessThan(0.3);
+      expect(result.after.peakDb).toBeLessThanOrEqual(LIMITER_CEILING_DB + 0.01);
+    }
+  });
+
+  it("keeps hitting the target when the limiter has to work hard", () => {
+    // A hot, peaky source forces heavy limiting after the normalize gain.
+    const src = sine(220, 3, 0.05);
+    for (let i = 0; i < src.length; i += SR / 10) src[i] = 0.95;
+    const settings = { ...presetSettings("voiceover"), loudnessTarget: -12 };
+    const result = enhanceChannels([src], SR, settings);
+    expect(Math.abs(result.after.loudnessLufs - -12)).toBeLessThan(0.3);
+    expect(result.after.peakDb).toBeLessThanOrEqual(LIMITER_CEILING_DB + 0.01);
   });
 
   it("cleanup preset lowers the measured noise floor", () => {
