@@ -1,3 +1,6 @@
+## Current marketing work
+- [ ] Review Instagram @verolane.ca posts for a podcaster-focused Vocalis introduction; save verified findings without private insights or publishing.
+
 ## Next original-feature releases (one at a time)
 - [x] Products and checkout: one Stripe Creator plan at CA$39/month with 2,000 credits, billing/cancellation rules, signed-in return and purchase confirmation; unused Paddle checkout removed. Checkout entry and signed event delivery verified without making a live card purchase.
 - [x] Recording-to-social-clips: suggested moments, editable titles/ranges, preview, captions, vertical export and private library save.
