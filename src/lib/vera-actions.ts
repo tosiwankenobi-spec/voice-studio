@@ -382,13 +382,14 @@ const TEMPLATES: { match: RegExp; template: Template }[] = [
     template: {
       kind: "dub",
       title: "Dub / translate",
-      tool: "/editor",
+      tool: "/dubbing",
       voices: ["Kore"],
       targetChars: 0,
       steps: [
         {
           type: "setup_studio",
-          label: "Open the Recording Editor — upload, review the translation, then speak it",
+          label:
+            "Open the Dubbing studio — transcribe, review the translation, then revoice it (priced there per stage)",
         },
       ],
     },

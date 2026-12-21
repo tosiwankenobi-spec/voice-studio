@@ -38,6 +38,7 @@ const CREATE = [
   { to: "/timeline", label: "Timeline", icon: Layers },
   { to: "/batch", label: "Batch", icon: BookOpen },
   { to: "/voice-changer", label: "Voice changer", icon: Repeat2 },
+  { to: "/dubbing", label: "Dubbing", icon: Languages },
   { to: "/templates", label: "Templates", icon: LayoutTemplate },
   { to: "/ad", label: "Product Ad", icon: Megaphone },
   { to: "/avatar", label: "Talking Avatar", icon: ScanFace },

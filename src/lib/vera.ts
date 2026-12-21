@@ -35,6 +35,7 @@ export const VERA_ROUTES = {
   "/timeline": "Open Timeline Studio",
   "/batch": "Open Batch Studio",
   "/voice-changer": "Open Voice changer",
+  "/dubbing": "Open Dubbing studio",
   "/templates": "Open Templates",
   "/ad": "Open Product Ad",
   "/avatar": "Open Talking Avatar",
@@ -206,6 +207,18 @@ export const VERA_PAGES: Record<VeraRoute, VeraPage> = {
       "What are the voice changer limits?",
     ],
   },
+  "/dubbing": {
+    route: "/dubbing",
+    label: "Dubbing studio",
+    greeting:
+      "You're in the Dubbing studio. Transcribe, translate segment by segment, then revoice — ask me about stages, languages, or cost.",
+    suggestions: [
+      "How does dubbing work step by step?",
+      "What does dubbing a minute cost?",
+      "Can I dub in my own voice?",
+      "Which languages can I dub into?",
+    ],
+  },
   "/templates": {
     route: "/templates",
     label: "Templates",
@@ -368,6 +381,8 @@ export const VERA_NUDGES: Record<VeraRoute, string> = {
     "Tip: the estimate is exact before you approve — an over-budget batch blocks with a trim option, never a surprise partial spend.",
   "/voice-changer":
     "Tip: perform expressively — the conversion keeps your timing and emotion, so give it a performance worth keeping.",
+  "/dubbing":
+    "Tip: paste a transcript to skip transcription — translation is 1 credit per 2,000 characters, then normal speech cost.",
   "/templates":
     "Tip: template setup is free — generation still shows its exact estimate and waits for your approval.",
   "/ad": "Tip: reading your product page is free; the ad script is 2 credits.",
@@ -595,8 +610,8 @@ export const VERA_TOPICS: VeraTopic[] = [
       "language version",
     ],
     answer:
-      'Dubbing works in two places. In Video Studio, "Translate & dub into" translates your scene narration — you review the translated text first, then press Make all scenes to voice it; pick a saved voice to dub in your own voice. In the Recording Editor, Translate & dub translates the transcript, you review/edit the text, then "Speak the dub" re-speaks it and nudges speed once so the dub runs about as long as the original, with a timing-fit readout. Languages: English, French, Spanish, German, Portuguese, Italian, Hindi, Japanese, Korean and Chinese (Mandarin). Translation costs 1 credit per 2,000 characters, plus normal speech cost for the dub.',
-    actions: ["/video", "/editor"],
+      "The Dubbing studio (/dubbing) does the full pipeline: upload/record/pick a Library clip (up to 15 minutes, 25 MB) or paste a transcript to skip transcription, then transcribe (1 credit per minute plus word timing 1–2 credits per minute), translate segment by segment with timing preserved (1 credit per 2,000 characters), review/edit every segment, and revoice with a stock, premium or copied voice at the normal speech rate — exact estimate and an approve tap before each stage, or approve-all with an itemised total. A/B the original against the dub, save it labelled AI-generated, download SRT/VTT captions, or send it to Timeline with translated captions. No lip-sync is claimed and segment timing is approximate; your voice identity carries over only with your own copied voice. Video Studio and the Recording Editor also have quicker translate-and-dub built in. Languages: English, French, Spanish, German, Portuguese, Italian, Hindi, Japanese, Korean and Chinese (Mandarin).",
+    actions: ["/dubbing", "/video", "/editor"],
   },
   {
     id: "avatar",
@@ -1329,11 +1344,11 @@ export const VERA_PLANS: VeraPlan[] = [
       "localise",
     ],
     steps: [
-      'Video: open the project in Video Studio, choose "Translate & dub into" your language, review the translated narration, then Make all scenes — pick your saved voice to dub in your own voice.',
-      "Recording: open it in the Editor, Translate & dub, review/edit the translated text, then Speak the dub and check the timing-fit readout.",
-      "Translation is 1 credit per 2,000 characters plus normal speech cost; export with captions in the new language.",
+      "Open the Dubbing studio: upload/record/pick the clip (or paste a transcript to skip transcription), approve transcription, review the translation segment by segment, then approve revoicing — exact estimate per stage.",
+      "Pick your copied voice to keep your identity; stock/premium voices speak all 10 languages but sound like themselves. No lip-sync; segment timing is approximate.",
+      "A/B original vs dub, save labelled AI-generated, download SRT/VTT, or send to Timeline with translated captions. Translation is 1 credit per 2,000 characters plus normal speech cost.",
     ],
-    actions: ["/video", "/editor"],
+    actions: ["/dubbing", "/timeline"],
   },
   {
     id: "talking-presenter",

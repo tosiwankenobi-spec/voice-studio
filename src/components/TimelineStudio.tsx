@@ -54,6 +54,7 @@ import {
 import { exportVideo } from "@/lib/video-export";
 import { readVeraSetup, veraSetupKey } from "@/lib/vera-actions";
 import { batchTimelineKey, readBatchTimelineHandoff } from "@/lib/batch";
+import { dubbingTimelineKey, readDubbingTimelineHandoff } from "@/lib/dubbing";
 import {
   capturePersonalTemplate,
   readTemplateSetup,
@@ -356,6 +357,61 @@ export function TimelineStudio() {
       toast.success(
         `${clips.length} batch chapter${clips.length === 1 ? "" : "s"} on the Voice track, in order.`,
       );
+    })();
+  }, [user]);
+
+  /* ---------- Dubbing handoff: dubbed voice + translated captions ---------- */
+  const dubbingHandoffDone = useRef(false);
+  useEffect(() => {
+    if (!user || dubbingHandoffDone.current) return;
+    dubbingHandoffDone.current = true;
+    const dub = readDubbingTimelineHandoff(
+      sessionStorage.getItem(dubbingTimelineKey(user.id)),
+      user.id,
+    );
+    if (!dub) return;
+    sessionStorage.removeItem(dubbingTimelineKey(user.id));
+    void (async () => {
+      const { data } = await supabase.storage.from("clips").createSignedUrls([dub.path], 21600);
+      const url = data?.[0]?.signedUrl;
+      setProjectState((prev) => {
+        let next = prev.clips.length ? prev : { ...prev, title: dub.title };
+        const start = trackEnd(next, "voice");
+        next = addClip(next, {
+          id: crypto.randomUUID(),
+          track: "voice",
+          kind: "audio",
+          name: dub.title,
+          src: url ?? undefined,
+          path: dub.path,
+          start,
+          duration: Math.max(0.5, dub.seconds),
+          offset: 0,
+          sourceDuration: Math.max(0.5, dub.seconds),
+          volume: 1,
+          fadeIn: 0,
+          fadeOut: 0,
+          text: dub.text,
+        });
+        for (const cap of dub.captions) {
+          next = addClip(next, {
+            id: crypto.randomUUID(),
+            track: "captions",
+            kind: "caption",
+            name: cap.text.slice(0, 40),
+            start: start + cap.start,
+            duration: Math.max(0.3, cap.end - cap.start),
+            offset: 0,
+            sourceDuration: STILL_SOURCE_SECONDS,
+            volume: 1,
+            fadeIn: 0,
+            fadeOut: 0,
+            text: cap.text,
+          });
+        }
+        return next;
+      });
+      toast.success("Dub on the Voice track with translated captions, ready to style.");
     })();
   }, [user]);
 

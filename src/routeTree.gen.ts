@@ -16,6 +16,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AvatarRouteImport } from './routes/avatar'
 import { Route as BatchRouteImport } from './routes/batch'
 import { Route as DialogueRouteImport } from './routes/dialogue'
+import { Route as DubbingRouteImport } from './routes/dubbing'
 import { Route as EditorRouteImport } from './routes/editor'
 import { Route as ImagesRouteImport } from './routes/images'
 import { Route as PricingRouteImport } from './routes/pricing'
@@ -67,6 +68,11 @@ const BatchRoute = BatchRouteImport.update({
 const DialogueRoute = DialogueRouteImport.update({
   id: '/dialogue',
   path: '/dialogue',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DubbingRoute = DubbingRouteImport.update({
+  id: '/dubbing',
+  path: '/dubbing',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EditorRoute = EditorRouteImport.update({
@@ -168,6 +174,7 @@ export interface FileRoutesByFullPath {
   '/avatar': typeof AvatarRoute
   '/batch': typeof BatchRoute
   '/dialogue': typeof DialogueRoute
+  '/dubbing': typeof DubbingRoute
   '/editor': typeof EditorRoute
   '/images': typeof ImagesRoute
   '/pricing': typeof PricingRoute
@@ -194,6 +201,7 @@ export interface FileRoutesByTo {
   '/avatar': typeof AvatarRoute
   '/batch': typeof BatchRoute
   '/dialogue': typeof DialogueRoute
+  '/dubbing': typeof DubbingRoute
   '/editor': typeof EditorRoute
   '/images': typeof ImagesRoute
   '/pricing': typeof PricingRoute
@@ -222,6 +230,7 @@ export interface FileRoutesById {
   '/avatar': typeof AvatarRoute
   '/batch': typeof BatchRoute
   '/dialogue': typeof DialogueRoute
+  '/dubbing': typeof DubbingRoute
   '/editor': typeof EditorRoute
   '/images': typeof ImagesRoute
   '/pricing': typeof PricingRoute
@@ -250,6 +259,7 @@ export interface FileRouteTypes {
     | '/avatar'
     | '/batch'
     | '/dialogue'
+    | '/dubbing'
     | '/editor'
     | '/images'
     | '/pricing'
@@ -276,6 +286,7 @@ export interface FileRouteTypes {
     | '/avatar'
     | '/batch'
     | '/dialogue'
+    | '/dubbing'
     | '/editor'
     | '/images'
     | '/pricing'
@@ -303,6 +314,7 @@ export interface FileRouteTypes {
     | '/avatar'
     | '/batch'
     | '/dialogue'
+    | '/dubbing'
     | '/editor'
     | '/images'
     | '/pricing'
@@ -331,6 +343,7 @@ export interface RootRouteChildren {
   AvatarRoute: typeof AvatarRoute
   BatchRoute: typeof BatchRoute
   DialogueRoute: typeof DialogueRoute
+  DubbingRoute: typeof DubbingRoute
   EditorRoute: typeof EditorRoute
   ImagesRoute: typeof ImagesRoute
   PricingRoute: typeof PricingRoute
@@ -395,6 +408,13 @@ declare module '@tanstack/react-router' {
       path: '/dialogue'
       fullPath: '/dialogue'
       preLoaderRoute: typeof DialogueRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dubbing': {
+      id: '/dubbing'
+      path: '/dubbing'
+      fullPath: '/dubbing'
+      preLoaderRoute: typeof DubbingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/editor': {
@@ -553,6 +573,7 @@ const rootRouteChildren: RootRouteChildren = {
   AvatarRoute: AvatarRoute,
   BatchRoute: BatchRoute,
   DialogueRoute: DialogueRoute,
+  DubbingRoute: DubbingRoute,
   EditorRoute: EditorRoute,
   ImagesRoute: ImagesRoute,
   PricingRoute: PricingRoute,

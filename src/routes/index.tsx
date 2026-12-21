@@ -55,7 +55,8 @@ const STUDIOS: ReadonlyArray<{
     | "/timeline"
     | "/batch"
     | "/voice-changer"
-    | "/templates";
+    | "/templates"
+    | "/dubbing";
   title: string;
   description: string;
   icon: typeof AudioLines;
@@ -138,6 +139,15 @@ const STUDIOS: ReadonlyArray<{
     eyebrow: "Speech to speech",
   },
   {
+    to: "/dubbing",
+    title: "Dubbing Studio",
+    description:
+      "Transcribe, translate and revoice a recording segment by segment — exact estimate per stage.",
+    icon: Languages,
+    art: "voice",
+    eyebrow: "Another language",
+  },
+  {
     to: "/templates",
     title: "Templates",
     description:
@@ -151,7 +161,7 @@ const QUICK = [
   { label: "Podcast intro", idea: "A warm thirty-second podcast intro for a small business show" },
   { label: "Product ad from a link", idea: "", to: "/ad" },
   { label: "Clean up a recording", idea: "", to: "/editor" },
-  { label: "Dub into French", idea: "", to: "/editor" },
+  { label: "Dub into French", idea: "", to: "/dubbing" },
 ] as const;
 
 type Recent = { id: string; title: string; studio: string; date: string };
