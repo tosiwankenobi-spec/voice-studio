@@ -2,12 +2,18 @@ import { describe, expect, it } from "vitest";
 import { creditsFor } from "./costs";
 import {
   VERA_SPEECH_MAX_CHARS,
+  applyRequestedDuration,
   approvePlan,
   consumeApproval,
+  durationTarget,
   estimateFromQuestion,
   estimatePlanCredits,
+  fitScriptToDuration,
+  parseRequestedDurationSeconds,
+  planDurationLabel,
   planFromQuestion,
   readVeraSetup,
+  scriptInstruction,
   validateVeraPlan,
 } from "./vera-actions";
 
@@ -62,6 +68,85 @@ describe("vera action plans", () => {
     expect(estimateFromQuestion("how much is Creator?")).toBeNull();
     const plan = planFromQuestion("make an ad for my candle shop")!;
     expect(estimatePlanCredits(plan).credits).toBe(creditsFor("claude", 1));
+  });
+});
+
+describe("requested duration", () => {
+  it("parses seconds and minutes from the goal", () => {
+    expect(parseRequestedDurationSeconds("make a 10 second podcast intro")).toBe(10);
+    expect(parseRequestedDurationSeconds("make my podcast intro, 10 seconds")).toBe(10);
+    expect(parseRequestedDurationSeconds("create a 30-second ad")).toBe(30);
+    expect(parseRequestedDurationSeconds("write a 2 minute narration")).toBe(120);
+    expect(parseRequestedDurationSeconds("make a 1.5-minute video")).toBe(90);
+    expect(parseRequestedDurationSeconds("90 secs intro please")).toBe(90);
+    expect(parseRequestedDurationSeconds("make a ten second intro")).toBe(10);
+    expect(parseRequestedDurationSeconds("half a minute promo")).toBe(30);
+    expect(parseRequestedDurationSeconds("make my podcast intro")).toBeNull();
+  });
+
+  it("10s budget is 150 chars / 25 words", () => {
+    expect(durationTarget(10)).toEqual({ seconds: 10, maxChars: 150, maxWords: 25 });
+    expect(durationTarget(60)).toEqual({ seconds: 60, maxChars: 900, maxWords: 150 });
+  });
+
+  it("plan carries the duration into target, estimate and card label", () => {
+    const plan = planFromQuestion("make a 10 second podcast intro for Small Shop Stories")!;
+    expect(plan.targetSeconds).toBe(10);
+    expect(plan.targetChars).toBe(150);
+    expect(plan.estimateCredits).toBe(1 + creditsFor("tts", 150));
+    expect(plan.estimateNote).toContain("~10s (≤150 characters)");
+    expect(planDurationLabel(plan)).toBe("target ~10s (≤25 words)");
+    expect(planDurationLabel(planFromQuestion("make my podcast intro")!)).toBeNull();
+  });
+
+  it("script instruction states the hard word/char limit", () => {
+    const plan = planFromQuestion("make a 10 second podcast intro")!;
+    const instruction = scriptInstruction(plan);
+    expect(instruction).toContain("about 10 seconds");
+    expect(instruction).toContain("AT MOST 25 words");
+    expect(instruction).toContain("AT MOST 150 characters");
+  });
+
+  it("model plan length is overridden by the goal duration", () => {
+    const raw = JSON.parse(JSON.stringify(planFromQuestion("make my podcast intro")));
+    raw.targetChars = 450;
+    const plan = applyRequestedDuration(validateVeraPlan(raw)!, "make a 10 second intro");
+    expect(plan.targetSeconds).toBe(10);
+    expect(plan.targetChars).toBe(150);
+  });
+
+  it("long requested duration drops in-panel generation", () => {
+    const plan = planFromQuestion("make a 3 minute podcast intro")!;
+    expect(plan.targetChars).toBe(2700);
+    expect(plan.steps.some((s) => s.type === "generate_speech")).toBe(false);
+  });
+
+  it("trims an over-long script at a sentence boundary to fit", () => {
+    // ~26s of speech for a 10s target, like the live defect.
+    const script =
+      "Welcome to Small Shop Stories, the show for people building something of their own. " +
+      "Every week we share one honest lesson from a real small business owner. " +
+      "No fluff, no hype, just what actually worked and what it cost. " +
+      "Grab a coffee, settle in, and let's get started with today's story.";
+    expect(script.length).toBeGreaterThan(150 * 1.3);
+    const fitted = fitScriptToDuration(script, 10);
+    expect(fitted.trimmed).toBe(true);
+    expect(fitted.text.length).toBeLessThanOrEqual(150);
+    expect(fitted.text.endsWith(".")).toBe(true);
+  });
+
+  it("leaves scripts within 130% of budget untouched", () => {
+    const script = "Welcome to the show. ".repeat(8).trim(); // 175 chars < 195
+    expect(fitScriptToDuration(script, 10)).toEqual({ text: script, trimmed: false });
+    expect(fitScriptToDuration(script, null)).toEqual({ text: script, trimmed: false });
+  });
+
+  it("word-boundary cuts a single over-long sentence to the word limit", () => {
+    const script = `${"word ".repeat(60).trim()}.`;
+    const fitted = fitScriptToDuration(script, 10);
+    expect(fitted.trimmed).toBe(true);
+    expect(fitted.text.split(/\s+/).length).toBeLessThanOrEqual(25);
+    expect(fitted.text.length).toBeLessThanOrEqual(151);
   });
 });
 

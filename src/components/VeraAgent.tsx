@@ -21,9 +21,12 @@ import { firstProjectKey, firstProjectSchema } from "@/lib/first-project";
 import {
   VERA_SPEECH_MAX_CHARS,
   VERA_STOCK_VOICES,
+  applyRequestedDuration,
   approvePlan,
   consumeApproval,
   estimateFromQuestion,
+  fitScriptToDuration,
+  planDurationLabel,
   planFromQuestion,
   scriptInstruction,
   validateVeraPlan,
@@ -250,8 +253,15 @@ export function VeraAgent() {
           const r = await claudeFn({
             data: { text: script, instruction: scriptInstruction(plan) },
           });
-          script = r.text.trim();
-          done.push("Script written");
+          // Fit to the requested duration before saving/speaking — a
+          // deterministic trim, never a second paid rewrite.
+          const fitted = fitScriptToDuration(r.text, plan.targetSeconds);
+          script = fitted.text;
+          done.push(
+            fitted.trimmed
+              ? `Script written and trimmed to fit ~${plan.targetSeconds}s`
+              : "Script written",
+          );
         } else if (step.type === "save_script") {
           if (!script) continue;
           patchPlan(plan.id, { progress: "Saving to My Library…" });
@@ -567,6 +577,7 @@ export function VeraAgent() {
                         {veraAction(m.plan.tool).label.replace(/^Open /, "")} · voice
                         {m.plan.voices.length > 1 ? "s" : ""} {m.plan.voices.join(" + ")} · script{" "}
                         {m.plan.scriptSource === "ai" ? "written by AI" : "from you"}
+                        {planDurationLabel(m.plan) ? ` · ${planDurationLabel(m.plan)}` : ""}
                       </p>
                       <ol className="mt-2 list-decimal space-y-1 pl-5 text-xs leading-5">
                         {m.plan.steps.map((s) => (
@@ -668,11 +679,14 @@ export function VeraAgent() {
                               type="button"
                               onClick={() => {
                                 patchPlan(m.plan!.id, {
-                                  plan: withEstimate({
-                                    ...m.plan!,
-                                    brief: editBrief.trim() || m.plan!.brief,
-                                    goal: editBrief.trim() || m.plan!.goal,
-                                  }),
+                                  plan: applyRequestedDuration(
+                                    {
+                                      ...m.plan!,
+                                      brief: editBrief.trim() || m.plan!.brief,
+                                      goal: editBrief.trim() || m.plan!.goal,
+                                    },
+                                    editBrief,
+                                  ),
                                 });
                                 approvals.current.delete(m.plan!.id);
                                 setEditingPlan(null);

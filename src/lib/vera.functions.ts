@@ -10,7 +10,12 @@ import {
   type VeraAction,
   type VeraHistoryItem,
 } from "@/lib/vera";
-import { buildVeraPlanPrompt, validateVeraPlan, type VeraPlan } from "@/lib/vera-actions";
+import {
+  applyRequestedDuration,
+  buildVeraPlanPrompt,
+  validateVeraPlan,
+  type VeraPlan,
+} from "@/lib/vera-actions";
 
 /**
  * Vera's deeper answers: signed-in only (house rule — no anonymous AI
@@ -76,5 +81,7 @@ export const planWithVera = createServerFn({ method: "POST" })
       ...(raw as Record<string, unknown>),
       id: `vera-plan-ai-${Date.now().toString(36)}`,
     };
-    return { plan: validateVeraPlan(candidate) };
+    const plan = validateVeraPlan(candidate);
+    // The goal's own duration wins over whatever length the model proposed.
+    return { plan: plan ? applyRequestedDuration(plan, data.question) : null };
   });
