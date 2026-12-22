@@ -1845,6 +1845,22 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
+    id: "bpm-key",
+    title: "BPM & key detection",
+    keywords: [
+      "bpm",
+      "tempo detection",
+      "detect tempo",
+      "what key",
+      "key detection",
+      "tap tempo",
+      "beats per minute",
+    ],
+    answer:
+      "The BPM & key detection panel on the Studio Sound page (/enhance, under the Ringtone maker) estimates the tempo and musical key of your recording, free and entirely in your browser — analysis only, nothing is changed, saved or sent anywhere, it costs no credits, and it works signed out. Load the recording the same way as Studio Sound (upload, record, or My Library clip; the first 120 seconds are analysed). Tempo comes from an onset envelope plus autocorrelation over 40–240 BPM, with a confidence percentage, the beat length, an estimated first-beat time, and half-time/double-time alternatives — that half-or-double question is the usual ambiguity, so if the beat feels twice or half as fast, use that number. There's also a tap-tempo button: tap along and it reads your taps (a pause over 2 seconds starts fresh). Key comes from a chromagram matched against Krumhansl–Schmuckler major/minor profiles, showing the top three keys with scores, the relative major/minor, and pitch-class energy bars. Copy results puts a plain-text summary on your clipboard, and 'Open metronome' hands the detected (or tapped) BPM to the Tone generator's metronome. Honest limits: these are estimates that work best on music with a steady beat and clear harmony — speech, rubato and heavily syncopated tracks can read wrong, so trust your ears over the number.",
+    actions: ["/enhance", "/tone-generator", "/library"],
+  },
+  {
     id: "vera-help",
     title: "About Vera",
     keywords: ["vera", "who are you", "help agent", "assistant", "chatbot", "ask vera"],
@@ -2444,6 +2460,16 @@ export function instantAnswer(
     )
   ) {
     return topicInstant(topicById("chapter-splitter"));
+  }
+  // BPM/key cues: "what BPM is this song", "what key is it in" —
+  // before tone-generator, whose metronome wording must not swallow
+  // detection requests (making a click track still lands there).
+  if (
+    /\b(bpm|tempo (detection|of)|detect (the )?(tempo|bpm|key)|what (bpm|tempo|key)|key (detection|of (the|this|my))|tap tempo|beats per minute|song key)\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("bpm-key"));
   }
   // Ringtone cues: "make a ringtone", "m4r" — before clip-trim/tone,
   // whose cut/tone wording must not swallow phone-ringtone requests.

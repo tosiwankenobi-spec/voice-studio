@@ -45,6 +45,7 @@ import {
   type ToneSettings,
   type Waveform,
 } from "@/lib/tone-generator";
+import { BPM_HANDOFF_KEY } from "@/lib/bpm-key";
 
 /**
  * Tone & metronome generator (/tone-generator) — test tones, sweeps,
@@ -75,6 +76,23 @@ export function ToneGenerator() {
   const note = nearestNote(clean.frequencyHz);
   const renderKey = JSON.stringify(clean);
   const previewReady = rendered?.key === renderKey;
+
+  // BPM & key detection can hand a detected tempo over: open the
+  // metronome at that BPM, consumed once.
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem(BPM_HANDOFF_KEY);
+      if (raw) {
+        sessionStorage.removeItem(BPM_HANDOFF_KEY);
+        const bpm = Number(raw);
+        if (Number.isFinite(bpm)) {
+          setSettings((prev) => sanitizeTone({ ...prev, mode: "metronome", bpm }));
+        }
+      }
+    } catch {
+      // Storage unavailable — metronome keeps its default BPM.
+    }
+  }, []);
 
   useEffect(() => {
     setSavedPath(null);
