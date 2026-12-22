@@ -37,6 +37,7 @@ import { RingtoneMaker } from "@/components/RingtoneMaker";
 import { BpmKey } from "@/components/BpmKey";
 import { AudioConverter } from "@/components/AudioConverter";
 import { LrcMaker } from "@/components/LrcMaker";
+import { TagEditor } from "@/components/TagEditor";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { encodeWav } from "@/lib/audio";
@@ -682,6 +683,7 @@ export function StudioSound() {
       <BpmKey source={source} />
       <AudioConverter source={source} />
       <LrcMaker source={source} />
+      <TagEditor />
     </div>
   );
 }

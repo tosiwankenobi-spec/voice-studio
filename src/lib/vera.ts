@@ -1893,6 +1893,23 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/timeline", "/library"],
   },
   {
+    id: "tag-editor",
+    title: "Metadata tag editor",
+    keywords: [
+      "id3",
+      "metadata tags",
+      "edit tags",
+      "mp3 tags",
+      "cover art",
+      "album art",
+      "tag editor",
+      "strip tags",
+    ],
+    answer:
+      "The Metadata tag editor panel on the Studio Sound page (/enhance, under the Karaoke lyrics / LRC maker) edits an MP3 or WAV file's tags free in your browser — nothing is uploaded, it costs no credits, and it works signed out. Upload the file and its existing tags are read first (ID3v2 on MP3, INFO tags on WAV, old ID3v1 tags too), then edit title, artist, album, track, year, genre and comment, add JPEG/PNG cover art on MP3 (up to 5 MB), and download the tagged file — the audio itself is preserved byte-exact, only the tag changes, and the download is named from artist and title when you set them. Strip all tags downloads the same audio with every tag removed. Honest limits: only MP3 and WAV — MP3 gets a standard ID3v2.3 tag with cover art, WAV gets INFO tags with no cover art and some players ignore WAV tags entirely, so MP3 is the safer choice when the picture matters.",
+    actions: ["/enhance", "/library"],
+  },
+  {
     id: "vera-help",
     title: "About Vera",
     keywords: ["vera", "who are you", "help agent", "assistant", "chatbot", "ask vera"],
@@ -2492,6 +2509,15 @@ export function instantAnswer(
     )
   ) {
     return topicInstant(topicById("chapter-splitter"));
+  }
+  // Tag-editor cues: "edit the id3 tags", "add cover art to my mp3" —
+  // before lrc/converter wording.
+  if (
+    /\b(id3|metadata tags?|tag editor|edit (the |my )?(mp3 |audio |file )?tags|mp3 tags|cover art|album art|strip (all )?(the )?tags|add (a )?(title|artist) to (my|the) (mp3|file|song))\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("tag-editor"));
   }
   // LRC-maker cues: "make an lrc file", "sync lyrics to my song" —
   // before converter/caption wording.

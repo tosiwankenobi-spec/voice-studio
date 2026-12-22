@@ -29,8 +29,8 @@ function EnhancePage() {
           radio), a 5-band EQ, a reverse & loop maker, stereo tools, a vocal remover / centre
           extractor, a compressor, a de-esser with breath control, spectral noise reduction, an
           audio joiner, a hum remover, a spectrogram with audio analysis, a ringtone maker, BPM &
-          key detection, a batch audio converter and a karaoke lyrics / LRC maker, all on this
-          device, free, no credits.
+          key detection, a batch audio converter, a karaoke lyrics / LRC maker and a metadata tag
+          editor, all on this device, free, no credits.
         </p>
         <div className="mt-5">
           <StudioSound />
