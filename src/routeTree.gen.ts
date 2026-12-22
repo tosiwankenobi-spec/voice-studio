@@ -28,6 +28,7 @@ import { Route as ProjectsRouteImport } from './routes/projects'
 import { Route as PronunciationRouteImport } from './routes/pronunciation'
 import { Route as PublishRouteImport } from './routes/publish'
 import { Route as ResponsibleUseRouteImport } from './routes/responsible-use'
+import { Route as TeleprompterRouteImport } from './routes/teleprompter'
 import { Route as TemplatesRouteImport } from './routes/templates'
 import { Route as TimelineRouteImport } from './routes/timeline'
 import { Route as ToneGeneratorRouteImport } from './routes/tone-generator'
@@ -140,6 +141,11 @@ const PublishRoute = PublishRouteImport.update({
 const ResponsibleUseRoute = ResponsibleUseRouteImport.update({
   id: '/responsible-use',
   path: '/responsible-use',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TeleprompterRoute = TeleprompterRouteImport.update({
+  id: '/teleprompter',
+  path: '/teleprompter',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TemplatesRoute = TemplatesRouteImport.update({
@@ -258,6 +264,7 @@ export interface FileRoutesByFullPath {
   '/pronunciation': typeof PronunciationRoute
   '/publish': typeof PublishRoute
   '/responsible-use': typeof ResponsibleUseRoute
+  '/teleprompter': typeof TeleprompterRoute
   '/templates': typeof TemplatesRoute
   '/timeline': typeof TimelineRoute
   '/tone-generator': typeof ToneGeneratorRoute
@@ -297,6 +304,7 @@ export interface FileRoutesByTo {
   '/pronunciation': typeof PronunciationRoute
   '/publish': typeof PublishRoute
   '/responsible-use': typeof ResponsibleUseRoute
+  '/teleprompter': typeof TeleprompterRoute
   '/templates': typeof TemplatesRoute
   '/timeline': typeof TimelineRoute
   '/tone-generator': typeof ToneGeneratorRoute
@@ -338,6 +346,7 @@ export interface FileRoutesById {
   '/pronunciation': typeof PronunciationRoute
   '/publish': typeof PublishRoute
   '/responsible-use': typeof ResponsibleUseRoute
+  '/teleprompter': typeof TeleprompterRoute
   '/templates': typeof TemplatesRoute
   '/timeline': typeof TimelineRoute
   '/tone-generator': typeof ToneGeneratorRoute
@@ -379,6 +388,7 @@ export interface FileRouteTypes {
     | '/pronunciation'
     | '/publish'
     | '/responsible-use'
+    | '/teleprompter'
     | '/templates'
     | '/timeline'
     | '/tone-generator'
@@ -418,6 +428,7 @@ export interface FileRouteTypes {
     | '/pronunciation'
     | '/publish'
     | '/responsible-use'
+    | '/teleprompter'
     | '/templates'
     | '/timeline'
     | '/tone-generator'
@@ -458,6 +469,7 @@ export interface FileRouteTypes {
     | '/pronunciation'
     | '/publish'
     | '/responsible-use'
+    | '/teleprompter'
     | '/templates'
     | '/timeline'
     | '/tone-generator'
@@ -499,6 +511,7 @@ export interface RootRouteChildren {
   PronunciationRoute: typeof PronunciationRoute
   PublishRoute: typeof PublishRoute
   ResponsibleUseRoute: typeof ResponsibleUseRoute
+  TeleprompterRoute: typeof TeleprompterRoute
   TemplatesRoute: typeof TemplatesRoute
   TimelineRoute: typeof TimelineRoute
   ToneGeneratorRoute: typeof ToneGeneratorRoute
@@ -648,6 +661,13 @@ declare module '@tanstack/react-router' {
       path: '/responsible-use'
       fullPath: '/responsible-use'
       preLoaderRoute: typeof ResponsibleUseRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/teleprompter': {
+      id: '/teleprompter'
+      path: '/teleprompter'
+      fullPath: '/teleprompter'
+      preLoaderRoute: typeof TeleprompterRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/templates': {
@@ -825,6 +845,7 @@ const rootRouteChildren: RootRouteChildren = {
   PronunciationRoute: PronunciationRoute,
   PublishRoute: PublishRoute,
   ResponsibleUseRoute: ResponsibleUseRoute,
+  TeleprompterRoute: TeleprompterRoute,
   TemplatesRoute: TemplatesRoute,
   TimelineRoute: TimelineRoute,
   ToneGeneratorRoute: ToneGeneratorRoute,

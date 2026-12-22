@@ -12,6 +12,7 @@ import {
   Mic2,
   Music,
   Scissors,
+  ScrollText,
   Sparkles,
   Users,
   Wand2,
@@ -312,6 +313,14 @@ const FEATURES = [
     example: "A440 tuning, 1 kHz line-up tone, 120 BPM count-in.",
     to: "/tone-generator" as const,
     cta: "Open Tone generator",
+  },
+  {
+    icon: ScrollText,
+    title: "Teleprompter",
+    body: "Paste a script and it scrolls at exactly your reading pace — mirror modes for beam-splitter rigs, focus band, countdown, fullscreen, record while you read.",
+    example: "140 wpm, mirrored for the glass, take saved to My Library.",
+    to: "/teleprompter" as const,
+    cta: "Open Teleprompter",
   },
 ];
 

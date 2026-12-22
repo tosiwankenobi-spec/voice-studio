@@ -25,6 +25,7 @@ import {
   Users,
   Code2,
   Rocket,
+  ScrollText,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -48,6 +49,7 @@ const CREATE = [
   { to: "/enhance", label: "Studio Sound", icon: Wand2 },
   { to: "/audiogram", label: "Audiogram", icon: AudioWaveform },
   { to: "/tone-generator", label: "Tone generator", icon: Activity },
+  { to: "/teleprompter", label: "Teleprompter", icon: ScrollText },
   { to: "/templates", label: "Templates", icon: LayoutTemplate },
   { to: "/publish", label: "Publish kit", icon: Rocket },
   { to: "/ad", label: "Product Ad", icon: Megaphone },

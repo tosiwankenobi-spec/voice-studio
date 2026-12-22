@@ -39,6 +39,7 @@ export const VERA_ROUTES = {
   "/enhance": "Open Studio Sound",
   "/audiogram": "Open Audiogram maker",
   "/tone-generator": "Open Tone & metronome generator",
+  "/teleprompter": "Open Teleprompter",
   "/templates": "Open Templates",
   "/publish": "Open Publish Kit",
   "/ad": "Open Product Ad",
@@ -262,6 +263,18 @@ export const VERA_PAGES: Record<VeraRoute, VeraPage> = {
       "Is the tone generator free?",
     ],
   },
+  "/teleprompter": {
+    route: "/teleprompter",
+    label: "Teleprompter",
+    greeting:
+      "You're in the Teleprompter. Paste a script, set your pace in words per minute, and press play — ask me about mirror mode or recording your take.",
+    suggestions: [
+      "How does the teleprompter work?",
+      "How do I mirror it for a beam-splitter rig?",
+      "Can I record while I read?",
+      "Is the teleprompter free?",
+    ],
+  },
   "/templates": {
     route: "/templates",
     label: "Templates",
@@ -477,6 +490,8 @@ export const VERA_NUDGES: Record<VeraRoute, string> = {
     "Tip: 9:16 for Shorts/Reels/TikTok, and keep the tab in front while export records in real time.",
   "/tone-generator":
     "Tip: start quiet — high tones and sweeps carry further than they seem, especially on headphones.",
+  "/teleprompter":
+    "Tip: Space plays and pauses, arrow keys change speed, R restarts — no mouse needed mid-take.",
   "/templates":
     "Tip: template setup is free — generation still shows its exact estimate and waits for your approval.",
   "/ad": "Tip: reading your product page is free; the ad script is 2 credits.",
@@ -2018,6 +2033,22 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library"],
   },
   {
+    id: "teleprompter",
+    title: "Teleprompter",
+    keywords: [
+      "teleprompter",
+      "autocue",
+      "auto cue",
+      "scrolling script",
+      "read my script on camera",
+      "beam splitter",
+      "prompting",
+    ],
+    answer:
+      "The Teleprompter (/teleprompter) scrolls your script at exactly your reading pace, free and entirely in your browser — no credits. Paste a script (works signed out) or load one from My Scripts when signed in; word count and reading time update live. Set speed from 80 to 220 words per minute, font size and side margins — scroll speed is computed from the measured script height, so the whole read takes the stated time at any size. Play/pause, restart, speed +/-, optional 3-2-1 countdown, a focus-line highlight band, dark or light background, and fullscreen. Mirror horizontal/vertical flips the text for beam-splitter teleprompter rigs so it reads correctly in the glass. Keyboard: Space play/pause, arrow keys change speed, R restarts. Progress bar with elapsed and remaining time runs under the stage. You can record your voice while prompting (mic only, up to 30 minutes, nothing leaves the device until you save), play the take back, and save it to My Library labelled 'Teleprompter take' — saving and My Scripts need sign-in. Honest limit: it paces to your chosen WPM, it does not listen and follow your actual voice.",
+    actions: ["/teleprompter", "/library", "/editor"],
+  },
+  {
     id: "vera-help",
     title: "About Vera",
     keywords: ["vera", "who are you", "help agent", "assistant", "chatbot", "ask vera"],
@@ -2474,6 +2505,14 @@ export function instantAnswer(
     /\b(make|add|put|use|tag|last line|first line|ending|beginning)\b/.test(norm)
   ) {
     return topicInstant(topicById("emotion-tags"));
+  }
+  // Teleprompter cues: "teleprompter", "scroll my script while I record".
+  if (
+    /\b(teleprompter|autocue|auto cue|scroll(ing)? (my |the )?script|read (my |the )?script (on camera|while recording)|beam[- ]splitter|prompt(er|ing)? (for|while))\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("teleprompter"));
   }
   // Batch-normalize cues: "batch normalize my chapters", "make all
   // episodes the same volume" — before ACX and batch/audiobook so the
