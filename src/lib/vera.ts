@@ -1741,6 +1741,23 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
+    id: "audio-joiner",
+    title: "Audio joiner",
+    keywords: [
+      "audio joiner",
+      "join clips",
+      "merge clips",
+      "combine clips",
+      "stitch clips",
+      "join recordings",
+      "merge audio",
+      "concatenate",
+    ],
+    answer:
+      "The Audio joiner panel on the Studio Sound page (/enhance, under Noise reduction) combines clips end to end, free and entirely in your browser — nothing leaves your device until you tap Save, and the originals are never overwritten. Add clips from multi-file upload, the recording loaded above, or My Library picks, reorder them with the up/down buttons, and set each join to a silence gap (0–10 seconds) or an equal-power crossfade (0–5 seconds), with a global default you can apply to all joins. The joined length is exact — clips plus gaps minus crossfade overlaps — and each clip shows its duration and measured loudness. Turn on Match clip loudness to gain every clip toward a common LUFS target before joining (gain capped at ±24 dB, -1 dB limiter still applies, so a very quiet clip may not fully reach the target). Mixed sample rates are resampled to the highest rate present and mono clips are duplicated when any clip is stereo. Preview the joined render, then save to My Library labelled like 'Joined · 3 clips', download WAV/MP3, or send it to Timeline. Signed out you can join and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
     id: "vera-help",
     title: "About Vera",
     keywords: ["vera", "who are you", "help agent", "assistant", "chatbot", "ask vera"],
@@ -2399,6 +2416,15 @@ export function instantAnswer(
     )
   ) {
     return topicInstant(topicById("sounds-music-beds"));
+  }
+  // Audio-joiner cues: "join these clips", "merge my recordings" —
+  // before transitions so crossfade-between-clips lands here.
+  if (
+    /\b(audio joiner|join(er)? (these |my |the |two |multiple )?(clips|recordings|audio|files|takes|chapters)|merge (my |the |these )?(clips|recordings|audio|files)|combine (my |the |these )?(clips|recordings|audio|files)|stitch (clips|recordings|audio)|concatenate|cross ?fade between (clips|recordings))\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("audio-joiner"));
   }
   // Transition cues: "add a crossfade between clips", "dip to black".
   if (

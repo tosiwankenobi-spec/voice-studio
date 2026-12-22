@@ -170,6 +170,9 @@ describe("Vera instant answers", () => {
       "noise-reduction",
     );
     expect(instantAnswer("What is a noise profile?", "/")?.topicId).toBe("noise-reduction");
+    expect(instantAnswer("How do I join these clips together?", "/")?.topicId).toBe("audio-joiner");
+    expect(instantAnswer("Merge my recordings into one file", "/")?.topicId).toBe("audio-joiner");
+    expect(instantAnswer("Add a crossfade between clips", "/")?.topicId).toBe("audio-joiner");
   });
 
   it("describes loudness as true gated BS.1770 LUFS, never RMS-based or approximate", () => {

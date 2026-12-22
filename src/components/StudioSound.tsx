@@ -30,6 +30,7 @@ import { VocalRemover } from "@/components/VocalRemover";
 import { Compressor } from "@/components/Compressor";
 import { Deesser } from "@/components/Deesser";
 import { NoiseReduction } from "@/components/NoiseReduction";
+import { AudioJoiner } from "@/components/AudioJoiner";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { encodeWav } from "@/lib/audio";
@@ -668,6 +669,7 @@ export function StudioSound() {
       <Compressor source={source} />
       <Deesser source={source} />
       <NoiseReduction source={source} />
+      <AudioJoiner source={source} />
     </div>
   );
 }
