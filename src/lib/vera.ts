@@ -1910,6 +1910,23 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library"],
   },
   {
+    id: "loudness-timeline",
+    title: "Loudness timeline & true-peak meter",
+    keywords: [
+      "loudness timeline",
+      "true peak",
+      "short-term lufs",
+      "momentary lufs",
+      "loudness range",
+      "lra",
+      "dbtp",
+      "intersample peak",
+    ],
+    answer:
+      "The Loudness timeline & true-peak meter panel on the Studio Sound page (/enhance, under the Metadata tag editor) measures your recording free in your browser — nothing is uploaded, it costs no credits, and it works signed out. Load the recording the same way as Studio Sound (upload, record, or My Library clip) and you get a graph of short-term (3 second) and momentary (400ms) LUFS over time with dashed YouTube/TikTok/Reels -14, podcast -16 and broadcast-ish -23 target lines, plus integrated gated BS.1770 loudness, a loudness-range (LRA) estimate, sample peak, crest factor, and an estimated true peak. Pick a target and it gives a plain verdict: on target (within 1 LU and true peak under -1 dBTP), too quiet, louder than target (platforms turn it down), or true peak over the ceiling. Click the graph to play from that point with the cursor following playback, and download the loudness-over-time CSV or the graph PNG. Honest limit: true peak is estimated by 4x oversampling interpolation, not a certified BS.1770 true-peak meter, so treat readings right at the ceiling as approximate. To fix the level, use the loudness presets on export or Studio Sound normalize.",
+    actions: ["/enhance", "/library"],
+  },
+  {
     id: "vera-help",
     title: "About Vera",
     keywords: ["vera", "who are you", "help agent", "assistant", "chatbot", "ask vera"],
@@ -2509,6 +2526,15 @@ export function instantAnswer(
     )
   ) {
     return topicInstant(topicById("chapter-splitter"));
+  }
+  // Loudness-timeline cues: "true peak", "short-term LUFS" — before
+  // tag-editor/studio-sound loudness wording.
+  if (
+    /\b(loudness timeline|true[- ]peak|short[- ]term lufs|momentary lufs|loudness range|\blra\b|dbtp|intersample|how loud is (my|the|this)|loudness (graph|meter|over time))\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("loudness-timeline"));
   }
   // Tag-editor cues: "edit the id3 tags", "add cover art to my mp3" —
   // before lrc/converter wording.

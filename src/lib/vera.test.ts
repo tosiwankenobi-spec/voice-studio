@@ -187,6 +187,15 @@ describe("Vera instant answers", () => {
       "spectrogram",
     );
     expect(instantAnswer("Is my audio clipping?", "/")?.topicId).toBe("spectrogram");
+    expect(instantAnswer("What is the true peak of my recording?", "/")?.topicId).toBe(
+      "loudness-timeline",
+    );
+    expect(instantAnswer("Show me short-term LUFS over time", "/")?.topicId).toBe(
+      "loudness-timeline",
+    );
+    expect(instantAnswer("What is the loudness range of this episode?", "/")?.topicId).toBe(
+      "loudness-timeline",
+    );
     expect(instantAnswer("How do I edit the ID3 tags on my MP3?", "/")?.topicId).toBe("tag-editor");
     expect(instantAnswer("Add cover art to my mp3", "/")?.topicId).toBe("tag-editor");
     expect(instantAnswer("Strip all tags from this file", "/")?.topicId).toBe("tag-editor");
