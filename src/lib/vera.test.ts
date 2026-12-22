@@ -164,8 +164,12 @@ describe("Vera instant answers", () => {
       "studio-sound",
     );
     expect(instantAnswer("Remove the background noise from my recording", "/")?.topicId).toBe(
-      "studio-sound",
+      "noise-reduction",
     );
+    expect(instantAnswer("How do I reduce fan noise under my voice?", "/")?.topicId).toBe(
+      "noise-reduction",
+    );
+    expect(instantAnswer("What is a noise profile?", "/")?.topicId).toBe("noise-reduction");
   });
 
   it("describes loudness as true gated BS.1770 LUFS, never RMS-based or approximate", () => {

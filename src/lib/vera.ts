@@ -1410,8 +1410,6 @@ export const VERA_TOPICS: VeraTopic[] = [
       "enhance",
       "enhance audio",
       "audio enhance",
-      "noise reduction",
-      "background noise",
       "clean up recording",
       "cleanup recording",
       "de-ess",
@@ -1723,6 +1721,23 @@ export const VERA_TOPICS: VeraTopic[] = [
     ],
     answer:
       "The De-esser & breath control panel on the Studio Sound page (/enhance, under the Compressor) tames harsh 's' and 'sh' sounds and turns down breaths between sentences, free and entirely in your browser — nothing leaves your device until you tap Save, and the original is never overwritten. Load the recording the same way as Studio Sound (upload, record, or My Library clip). The de-esser is split-band: reduction applies only above the split frequency (around 5 kHz) and only while that band is loud, so the voice body stays untouched; start from Gentle, Standard or Strong, or set amount, threshold and split frequency yourself. The readout measures this clip: maximum and average sibilance reduction and how much of the clip is active. Breath control detects likely breaths — quiet broadband bursts between louder speech — lists their timestamps, and turns them down by the amount you choose (reduced, never removed, so speech still sounds human). The two stages have separate toggles and combine in one render. A/B the original against the render, then save to My Library labelled like 'De-essed · Breaths -6dB', download WAV/MP3, or send it to Timeline; renders are limited to a -1 dB ceiling. Honest limits: this is classic DSP plus a heuristic, not AI — too much de-essing dulls consonants toward a lisp, quiet words can be mistaken for breaths, and breaths overlapping speech are missed, so check the timestamps and preview before saving. Signed out you can render and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
+    id: "noise-reduction",
+    title: "Noise reduction",
+    keywords: [
+      "noise reduction",
+      "background noise",
+      "fan noise",
+      "hiss",
+      "room tone",
+      "air conditioning noise",
+      "spectral gating",
+      "noise profile",
+    ],
+    answer:
+      "The Noise reduction panel on the Studio Sound page (/enhance, under the De-esser) turns down steady background noise underneath speech — fan, hiss, air conditioning, room tone — free and entirely in your browser, nothing leaves your device until you tap Save, and the original is never overwritten. Load the recording the same way as Studio Sound (upload, record, or My Library clip), then start from Gentle, Standard or Strong, or set the reduction amount and sensitivity yourself. It measures a noise profile from the quietest frames of the clip, or from a sample at the start if you point it there (keep speech out of that stretch), and the readout estimates the noise floor before and after plus how much of the clip is treated. Render B, A/B it against the original, and listen to 'What's removed' — that should sound like noise only; clear voice in it means the settings are eating speech, so back them off. Then save to My Library labelled like 'Noise reduced · Standard', download WAV/MP3, or send it to Timeline; renders are limited to a -1 dB ceiling. Honest limits: this is classic spectral gating, not AI — it works best when the noise stays the same, changing noise (traffic, other voices) separates poorly, and strong settings can make speech watery. Mains hum is a narrow tone, so a notch or EQ cut is often cleaner. Signed out you can render and download; saving needs sign-in.",
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
@@ -2352,9 +2367,18 @@ export function instantAnswer(
   ) {
     return topicInstant(topicById("export-loudness"));
   }
-  // Studio Sound cues: "enhance my recording", "remove background noise".
+  // Noise-reduction cues: "remove background noise", "fan noise" —
+  // before Studio Sound generic enhance.
   if (
-    /\b(studio sound|enhance (my|the|this|audio)|audio enhance|noise reduction|remove (the )?background noise|clean up (my|the) recording|de-?ess)\b/.test(
+    /\b(noise reduction|reduce (the )?noise|remove (the )?(background )?noise|background noise|fan noise|hiss(ing)? (in|on) (my|the) (recording|clip|audio)|room tone|air conditioning noise|spectral gating|noise profile|get rid of (the )?(fan|hiss|hum) (noise )?(in|on))\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("noise-reduction"));
+  }
+  // Studio Sound cues: "enhance my recording".
+  if (
+    /\b(studio sound|enhance (my|the|this|audio)|audio enhance|clean up (my|the) recording|de-?ess)\b/.test(
       norm,
     )
   ) {
