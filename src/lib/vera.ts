@@ -1829,6 +1829,22 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library"],
   },
   {
+    id: "ringtone",
+    title: "Ringtone maker",
+    keywords: [
+      "ringtone",
+      "phone ringtone",
+      "iphone ringtone",
+      "android ringtone",
+      "m4r",
+      "notification sound",
+      "alarm sound",
+    ],
+    answer:
+      "The Ringtone maker panel on the Studio Sound page (/enhance, under the Spectrogram) cuts a phone-length ringtone from your recording, free and entirely in your browser — nothing leaves your device until you tap Save, and the original is never overwritten. Load the recording the same way as Studio Sound (upload, record, or My Library clip), drag the waveform handles or tap a 15/30/40 second preset — the selection is capped at 40 seconds because that's the iPhone ringtone limit. Add fade in/out, an optional loop crossfade that blends the tail into the head so repeats don't jump (it shortens the file by that much), and loudness normalize to -14 LUFS with a -1 dB peak ceiling. Render B, loop the preview to hear the join, then save to My Library labelled like 'Ringtone · 30s', download, or send it to Timeline. Format honesty: downloads are MP3 (Android: Settings → Sound & vibration → Phone ringtone, wording varies by maker) and WAV. iPhones only accept .m4r (AAC) and browsers here can't encode AAC, so there's no direct .m4r export and renaming an MP3 won't work — import the file into GarageBand and Share → Ringtone, or convert to AAC on a computer, rename .m4a to .m4r and sync via Finder/iTunes; the 40s cap keeps either route valid. Signed out you can render and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
     id: "vera-help",
     title: "About Vera",
     keywords: ["vera", "who are you", "help agent", "assistant", "chatbot", "ask vera"],
@@ -2428,6 +2444,13 @@ export function instantAnswer(
     )
   ) {
     return topicInstant(topicById("chapter-splitter"));
+  }
+  // Ringtone cues: "make a ringtone", "m4r" — before clip-trim/tone,
+  // whose cut/tone wording must not swallow phone-ringtone requests.
+  if (
+    /\b(ringtone|m4r|notification sound|alarm sound|phone (ring|sound)|ring ?tone)\b/.test(norm)
+  ) {
+    return topicInstant(topicById("ringtone"));
   }
   // Clip-trim cues: "trim my clip", "cut off the start", "fade out".
   // Before silence-trim/transitions so fades on a recording land here.

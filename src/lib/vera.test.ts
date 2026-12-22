@@ -187,6 +187,11 @@ describe("Vera instant answers", () => {
       "spectrogram",
     );
     expect(instantAnswer("Is my audio clipping?", "/")?.topicId).toBe("spectrogram");
+    expect(instantAnswer("How do I make a ringtone from this song?", "/")?.topicId).toBe(
+      "ringtone",
+    );
+    expect(instantAnswer("Can I export an m4r for my iPhone?", "/")?.topicId).toBe("ringtone");
+    expect(instantAnswer("Make a notification sound from my clip", "/")?.topicId).toBe("ringtone");
     expect(instantAnswer("How do I remove the hum from my recording?", "/")?.topicId).toBe(
       "hum-remover",
     );
