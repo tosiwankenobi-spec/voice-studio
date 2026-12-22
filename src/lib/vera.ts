@@ -1878,6 +1878,21 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library"],
   },
   {
+    id: "lrc-maker",
+    title: "Karaoke lyrics / LRC maker",
+    keywords: [
+      "lrc",
+      "karaoke lyrics",
+      "synced lyrics",
+      "lyrics file",
+      "stamp lyrics",
+      "timed lyrics",
+    ],
+    answer:
+      "The Karaoke lyrics / LRC maker panel on the Studio Sound page (/enhance, under the Audio converter) syncs lyrics to your recording free in your browser — nothing is uploaded, it costs no credits, and it works signed out. Load the recording the same way as Studio Sound (upload, record, or My Library clip), paste the lyrics one line per row (blank rows are section breaks), add title/artist for the file header, then press play and tap Stamp — or Space while the panel has focus — as each line starts. Undo removes the last stamp, every line's time is editable (mm:ss.xx or plain seconds) with ±0.1/±0.5 second nudges, and Auto-distribute evenly spreads lines across the recording as a rough start. The current line highlights during playback and clicking a timed line plays from there. Import an existing .lrc/.srt/.vtt to adjust it. Exports: standard .lrc ([mm:ss.xx] stamps with title/artist/album header), SRT and VTT captions, or send the captions straight to the Timeline Captions track (sign-in needed for that one). Optional enhanced LRC adds word-by-word tags, but those word timings are estimated by spreading words across each line — not measured — and the file says so; line stamps you tap yourself are the accurate part.",
+    actions: ["/enhance", "/timeline", "/library"],
+  },
+  {
     id: "vera-help",
     title: "About Vera",
     keywords: ["vera", "who are you", "help agent", "assistant", "chatbot", "ask vera"],
@@ -2477,6 +2492,15 @@ export function instantAnswer(
     )
   ) {
     return topicInstant(topicById("chapter-splitter"));
+  }
+  // LRC-maker cues: "make an lrc file", "sync lyrics to my song" —
+  // before converter/caption wording.
+  if (
+    /\b(lrc|karaoke lyrics|sync(ed)? lyrics|timed lyrics|lyrics file|stamp (the )?lyrics|lyrics timing)\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("lrc-maker"));
   }
   // Audio-converter cues: "convert wav to mp3", "extract audio from
   // this video" — before ringtone/tone wording.

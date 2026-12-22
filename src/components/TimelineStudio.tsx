@@ -57,6 +57,7 @@ import { loudnessSummary } from "@/lib/loudness";
 import { readVeraSetup, veraSetupKey } from "@/lib/vera-actions";
 import { batchTimelineKey, readBatchTimelineHandoff } from "@/lib/batch";
 import { dubbingTimelineKey, readDubbingTimelineHandoff } from "@/lib/dubbing";
+import { lrcTimelineKey, readLrcTimelineHandoff } from "@/lib/lrc-maker";
 import {
   capturePersonalTemplate,
   readTemplateSetup,
@@ -424,6 +425,38 @@ export function TimelineStudio({ initialDraftId }: { initialDraftId?: string | u
       });
       toast.success("Dub on the Voice track with translated captions, ready to style.");
     })();
+  }, [user]);
+
+  /* ---------- LRC handoff: karaoke captions only ---------- */
+  const lrcHandoffDone = useRef(false);
+  useEffect(() => {
+    if (!user || lrcHandoffDone.current) return;
+    lrcHandoffDone.current = true;
+    const lrc = readLrcTimelineHandoff(sessionStorage.getItem(lrcTimelineKey(user.id)));
+    if (!lrc) return;
+    sessionStorage.removeItem(lrcTimelineKey(user.id));
+    setProjectState((prev) => {
+      let next = prev.clips.length ? prev : { ...prev, title: lrc.title };
+      const start = trackEnd(next, "captions");
+      for (const cap of lrc.captions) {
+        next = addClip(next, {
+          id: crypto.randomUUID(),
+          track: "captions",
+          kind: "caption",
+          name: cap.text.slice(0, 40),
+          start: start + cap.start,
+          duration: Math.max(0.3, cap.end - cap.start),
+          offset: 0,
+          sourceDuration: STILL_SOURCE_SECONDS,
+          volume: 1,
+          fadeIn: 0,
+          fadeOut: 0,
+          text: cap.text,
+        });
+      }
+      return next;
+    });
+    toast.success(`${lrc.captions.length} lyric captions on the Captions track, ready to style.`);
   }, [user]);
 
   /* ---------- Template handoff: one-click studio setup ---------- */

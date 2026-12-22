@@ -36,6 +36,7 @@ import { Spectrogram } from "@/components/Spectrogram";
 import { RingtoneMaker } from "@/components/RingtoneMaker";
 import { BpmKey } from "@/components/BpmKey";
 import { AudioConverter } from "@/components/AudioConverter";
+import { LrcMaker } from "@/components/LrcMaker";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { encodeWav } from "@/lib/audio";
@@ -680,6 +681,7 @@ export function StudioSound() {
       <RingtoneMaker source={source} />
       <BpmKey source={source} />
       <AudioConverter source={source} />
+      <LrcMaker source={source} />
     </div>
   );
 }
