@@ -1710,6 +1710,22 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
+    id: "deesser-breath",
+    title: "De-esser & breath control",
+    keywords: [
+      "de-esser",
+      "de-ess",
+      "sibilance",
+      "harsh s sounds",
+      "breath control",
+      "reduce breaths",
+      "loud breaths",
+    ],
+    answer:
+      "The De-esser & breath control panel on the Studio Sound page (/enhance, under the Compressor) tames harsh 's' and 'sh' sounds and turns down breaths between sentences, free and entirely in your browser — nothing leaves your device until you tap Save, and the original is never overwritten. Load the recording the same way as Studio Sound (upload, record, or My Library clip). The de-esser is split-band: reduction applies only above the split frequency (around 5 kHz) and only while that band is loud, so the voice body stays untouched; start from Gentle, Standard or Strong, or set amount, threshold and split frequency yourself. The readout measures this clip: maximum and average sibilance reduction and how much of the clip is active. Breath control detects likely breaths — quiet broadband bursts between louder speech — lists their timestamps, and turns them down by the amount you choose (reduced, never removed, so speech still sounds human). The two stages have separate toggles and combine in one render. A/B the original against the render, then save to My Library labelled like 'De-essed · Breaths -6dB', download WAV/MP3, or send it to Timeline; renders are limited to a -1 dB ceiling. Honest limits: this is classic DSP plus a heuristic, not AI — too much de-essing dulls consonants toward a lisp, quiet words can be mistaken for breaths, and breaths overlapping speech are missed, so check the timestamps and preview before saving. Signed out you can render and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
     id: "vera-help",
     title: "About Vera",
     keywords: ["vera", "who are you", "help agent", "assistant", "chatbot", "ask vera"],
@@ -2213,6 +2229,15 @@ export function instantAnswer(
     )
   ) {
     return topicInstant(topicById("audiogram"));
+  }
+  // De-esser/breath cues: "harsh s sounds", "reduce the breaths" —
+  // before compressor/EQ neighbours.
+  if (
+    /\b(de[- ]?ess(er|ing)?|sibilance|sibilant|harsh (s|ess|sh) sounds?|spitty|breath (control|reduction|removal)|reduce (the )?breaths?|remove (the )?breaths?|loud breaths?|mouth (breaths?|noises?)|breathing (sounds?|noise) (in|on) (my|the) (recording|clip|audio|podcast))\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("deesser-breath"));
   }
   // Compressor cues: "compress my podcast voice", "even out the
   // levels", "gain reduction" — before vocal-remover neighbours.

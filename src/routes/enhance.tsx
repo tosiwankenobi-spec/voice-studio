@@ -27,7 +27,8 @@ function EnhancePage() {
           loudness, a silence trimmer for long pauses, a clip trimmer with fades, a chapter splitter
           for long recordings, a speed changer, a pitch shifter, an effects rack (reverb, echo, old
           radio), a 5-band EQ, a reverse & loop maker, stereo tools, a vocal remover / centre
-          extractor and a compressor, all on this device, free, no credits.
+          extractor, a compressor and a de-esser with breath control, all on this device, free, no
+          credits.
         </p>
         <div className="mt-5">
           <StudioSound />
