@@ -305,6 +305,14 @@ const FEATURES = [
     to: "/audiogram" as const,
     cta: "Open Audiogram maker",
   },
+  {
+    icon: AudioWaveform,
+    title: "Tone & metronome generator",
+    body: "Test tones, sweeps, noise colours and click tracks with exact duration — free, in your browser.",
+    example: "A440 tuning, 1 kHz line-up tone, 120 BPM count-in.",
+    to: "/tone-generator" as const,
+    cta: "Open Tone generator",
+  },
 ];
 
 const USE_CASES = [

@@ -178,6 +178,11 @@ describe("Vera instant answers", () => {
     );
     expect(instantAnswer("There's a 60hz buzz in my audio", "/")?.topicId).toBe("hum-remover");
     expect(instantAnswer("Get rid of the hum in my clip", "/")?.topicId).toBe("hum-remover");
+    expect(instantAnswer("How do I generate a 440 Hz tuning tone?", "/")?.topicId).toBe(
+      "tone-generator",
+    );
+    expect(instantAnswer("I need a metronome click track", "/")?.topicId).toBe("tone-generator");
+    expect(instantAnswer("Make me some pink noise", "/")?.topicId).toBe("tone-generator");
   });
 
   it("describes loudness as true gated BS.1770 LUFS, never RMS-based or approximate", () => {

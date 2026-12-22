@@ -30,6 +30,7 @@ import { Route as PublishRouteImport } from './routes/publish'
 import { Route as ResponsibleUseRouteImport } from './routes/responsible-use'
 import { Route as TemplatesRouteImport } from './routes/templates'
 import { Route as TimelineRouteImport } from './routes/timeline'
+import { Route as ToneGeneratorRouteImport } from './routes/tone-generator'
 import { Route as VideoRouteImport } from './routes/video'
 import { Route as VoiceRouteImport } from './routes/voice'
 import { Route as VoiceChangerRouteImport } from './routes/voice-changer'
@@ -151,6 +152,11 @@ const TimelineRoute = TimelineRouteImport.update({
   path: '/timeline',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ToneGeneratorRoute = ToneGeneratorRouteImport.update({
+  id: '/tone-generator',
+  path: '/tone-generator',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const VideoRoute = VideoRouteImport.update({
   id: '/video',
   path: '/video',
@@ -254,6 +260,7 @@ export interface FileRoutesByFullPath {
   '/responsible-use': typeof ResponsibleUseRoute
   '/templates': typeof TemplatesRoute
   '/timeline': typeof TimelineRoute
+  '/tone-generator': typeof ToneGeneratorRoute
   '/video': typeof VideoRoute
   '/voice': typeof VoiceRoute
   '/voice-changer': typeof VoiceChangerRoute
@@ -292,6 +299,7 @@ export interface FileRoutesByTo {
   '/responsible-use': typeof ResponsibleUseRoute
   '/templates': typeof TemplatesRoute
   '/timeline': typeof TimelineRoute
+  '/tone-generator': typeof ToneGeneratorRoute
   '/video': typeof VideoRoute
   '/voice': typeof VoiceRoute
   '/voice-changer': typeof VoiceChangerRoute
@@ -332,6 +340,7 @@ export interface FileRoutesById {
   '/responsible-use': typeof ResponsibleUseRoute
   '/templates': typeof TemplatesRoute
   '/timeline': typeof TimelineRoute
+  '/tone-generator': typeof ToneGeneratorRoute
   '/video': typeof VideoRoute
   '/voice': typeof VoiceRoute
   '/voice-changer': typeof VoiceChangerRoute
@@ -372,6 +381,7 @@ export interface FileRouteTypes {
     | '/responsible-use'
     | '/templates'
     | '/timeline'
+    | '/tone-generator'
     | '/video'
     | '/voice'
     | '/voice-changer'
@@ -410,6 +420,7 @@ export interface FileRouteTypes {
     | '/responsible-use'
     | '/templates'
     | '/timeline'
+    | '/tone-generator'
     | '/video'
     | '/voice'
     | '/voice-changer'
@@ -449,6 +460,7 @@ export interface FileRouteTypes {
     | '/responsible-use'
     | '/templates'
     | '/timeline'
+    | '/tone-generator'
     | '/video'
     | '/voice'
     | '/voice-changer'
@@ -489,6 +501,7 @@ export interface RootRouteChildren {
   ResponsibleUseRoute: typeof ResponsibleUseRoute
   TemplatesRoute: typeof TemplatesRoute
   TimelineRoute: typeof TimelineRoute
+  ToneGeneratorRoute: typeof ToneGeneratorRoute
   VideoRoute: typeof VideoRoute
   VoiceRoute: typeof VoiceRoute
   VoiceChangerRoute: typeof VoiceChangerRoute
@@ -651,6 +664,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TimelineRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tone-generator': {
+      id: '/tone-generator'
+      path: '/tone-generator'
+      fullPath: '/tone-generator'
+      preLoaderRoute: typeof ToneGeneratorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/video': {
       id: '/video'
       path: '/video'
@@ -807,6 +827,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResponsibleUseRoute: ResponsibleUseRoute,
   TemplatesRoute: TemplatesRoute,
   TimelineRoute: TimelineRoute,
+  ToneGeneratorRoute: ToneGeneratorRoute,
   VideoRoute: VideoRoute,
   VoiceRoute: VoiceRoute,
   VoiceChangerRoute: VoiceChangerRoute,

@@ -38,6 +38,7 @@ export const VERA_ROUTES = {
   "/dubbing": "Open Dubbing studio",
   "/enhance": "Open Studio Sound",
   "/audiogram": "Open Audiogram maker",
+  "/tone-generator": "Open Tone & metronome generator",
   "/templates": "Open Templates",
   "/publish": "Open Publish Kit",
   "/ad": "Open Product Ad",
@@ -247,6 +248,18 @@ export const VERA_PAGES: Record<VeraRoute, VeraPage> = {
       "Which format for TikTok or Reels?",
       "Can it use my brand colours and logo?",
       "How long can an audiogram be?",
+    ],
+  },
+  "/tone-generator": {
+    route: "/tone-generator",
+    label: "Tone & metronome generator",
+    greeting:
+      "You're in the Tone & metronome generator. Test tones, sweeps, noise and click tracks, free on your device — ask me about presets or safe volume.",
+    suggestions: [
+      "How do I generate a 440 Hz tuning tone?",
+      "How do I make a metronome click track?",
+      "White, pink or brown noise — which one?",
+      "Is the tone generator free?",
     ],
   },
   "/templates": {
@@ -462,6 +475,8 @@ export const VERA_NUDGES: Record<VeraRoute, string> = {
     "Tip: A/B with the buttons to keep your place — Podcast preset targets -16 LUFS, streaming -14.",
   "/audiogram":
     "Tip: 9:16 for Shorts/Reels/TikTok, and keep the tab in front while export records in real time.",
+  "/tone-generator":
+    "Tip: start quiet — high tones and sweeps carry further than they seem, especially on headphones.",
   "/templates":
     "Tip: template setup is free — generation still shows its exact estimate and waits for your approval.",
   "/ad": "Tip: reading your product page is free; the ad script is 2 credits.",
@@ -1776,6 +1791,26 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
+    id: "tone-generator",
+    title: "Tone & metronome generator",
+    keywords: [
+      "tone generator",
+      "test tone",
+      "440 hz",
+      "tuning tone",
+      "frequency sweep",
+      "metronome",
+      "click track",
+      "pink noise",
+      "white noise",
+      "brown noise",
+      "sine wave",
+    ],
+    answer:
+      "The Tone & metronome generator (/tone-generator) makes test tones, sweeps, noise and click tracks free and entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits. Tones: sine, square, triangle or sawtooth from 20 Hz to 20 kHz with a log slider, exact frequency box, or musical note picker (A440 tuning and 1 kHz test presets included), duration, volume, fades and mono/stereo. Sweep mode glides logarithmically between two frequencies for speaker checks. Noise mode renders white, pink or brown noise. Metronome mode renders an exact click track — 30–300 BPM, beats per bar, accented downbeat, beep/wood/tick/cowbell clicks, bar count and an optional count-in bar. Preview the render, then save to My Library labelled like 'Tone · 440 Hz sine' or 'Metronome · 120 BPM 4/4', download WAV/MP3, or send it to Timeline; renders pass a -1 dB limiter. Safety: volume defaults to a modest -18 dB and loud or high-frequency settings warn — start quiet, especially on headphones, because high tones can damage hearing and tweeters. Signed out you can render and download; saving needs sign-in.",
+    actions: ["/tone-generator", "/enhance", "/library"],
+  },
+  {
     id: "vera-help",
     title: "About Vera",
     keywords: ["vera", "who are you", "help agent", "assistant", "chatbot", "ask vera"],
@@ -2401,6 +2436,15 @@ export function instantAnswer(
     )
   ) {
     return topicInstant(topicById("export-loudness"));
+  }
+  // Tone-generator cues: "440 hz tone", "metronome", "pink noise" —
+  // before hum/noise, whose removal cues must not swallow generation.
+  if (
+    /\b(tone generator|test tone|tuning tone|440 ?hz|frequency sweep|sweep (tone|test)|metronome|click track|(white|pink|brown) noise|sine wave|generate (a )?(tone|beep|click track))\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("tone-generator"));
   }
   // Hum-remover cues: "remove the hum", "60hz buzz" — before
   // noise reduction, whose fan/hiss cues must not swallow hum.
