@@ -162,61 +162,45 @@ export const askClaude = createServerFn({ method: "POST" })
     return { text: String(d.text ?? "").slice(0, 8000), instruction: instruction.slice(0, 1000) };
   })
   .handler(async ({ data, context }) => {
+    const { callClaude } = await import("./claude.server");
     const reservation = await recordAIUsage(context, "claude", 1);
     return refundOnProviderFailure(context, reservation, async () => {
-      const res = await fetch(`${GATEWAY}/v1/messages`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${key()}`,
-          "Content-Type": "application/json",
-          "X-Lovable-AIG-SDK": "fetch",
-        },
-        body: JSON.stringify({
-          model: CLAUDE_MODEL,
-          max_tokens: 4000,
-          stream: true,
-          system:
-            "You are a voiceover script writer inside a voice studio. Return ONLY the finished script text that will be read aloud — no titles, notes, markdown, or commentary. Write for the ear: natural rhythm, clear sentences, spelled-out numbers.",
-          messages: [
-            {
-              role: "user",
-              content: `Current script:\n"""\n${data.text || "(empty)"}\n"""\n\nRequest: ${data.instruction}`,
-            },
-          ],
-        }),
+      const out = await callClaude({
+        maxTokens: 4000,
+        system:
+          "You are a voiceover script writer inside a voice studio. Return ONLY the finished script text that will be read aloud — no titles, notes, markdown, or commentary. Write for the ear: natural rhythm, clear sentences, spelled-out numbers.",
+        user: `Current script:\n"""\n${data.text || "(empty)"}\n"""\n\nRequest: ${data.instruction}`,
       });
-      if (!res.ok || !res.body) throw await failure(res);
-      const reader = res.body.getReader();
-      const dec = new TextDecoder();
-      let buf = "";
-      let out = "";
-      let refused = false;
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buf += dec.decode(value, { stream: true });
-        const lines = buf.split("\n");
-        buf = lines.pop() ?? "";
-        for (const line of lines) {
-          if (!line.startsWith("data:")) continue;
-          try {
-            const ev = JSON.parse(line.slice(5).trim());
-            if (ev.type === "content_block_delta" && ev.delta?.type === "text_delta")
-              out += ev.delta.text;
-            if (ev.type === "message_delta" && ev.delta?.stop_reason === "refusal") refused = true;
-            if (ev.type === "error") throw new Error(ev.error?.message ?? "Claude failed.");
-          } catch (e) {
-            if (e instanceof Error && !(e instanceof SyntaxError)) throw e;
-          }
-        }
-      }
-      if (refused) throw new Error("Claude declined this request.");
-      if (!out.trim()) throw new Error("Claude returned nothing.");
       return { text: out.trim() };
     });
   });
 
 const MAX_UPLOAD = 25 * 1024 * 1024;
+
+/**
+ * ElevenLabs Scribe transcription (Phase 1 primary when the ElevenLabs key
+ * exists — no Lovable gateway involved). Returns text + timed words from
+ * one call. Throws elevenFailureError-mapped errors.
+ */
+async function scribeTranscribe(file: File): Promise<{ text: string; words: TimedWord[] }> {
+  const fd = new FormData();
+  fd.append("file", file, file.name);
+  fd.append("model_id", "scribe_v2");
+  fd.append("diarize", "true");
+  const r = await fetch("https://api.elevenlabs.io/v1/speech-to-text", {
+    method: "POST",
+    headers: { "xi-api-key": elevenKey() },
+    body: fd,
+  });
+  if (!r.ok) throw await elevenFailure(r);
+  const j = (await r.json()) as {
+    text?: string;
+    words?: { text: string; start: number; end: number; type?: string; speaker_id?: string }[];
+  };
+  const words = cleanWords((j.words ?? []).filter((w) => (w.type ?? "word") === "word"));
+  const text = (j.text ?? words.map((w) => w.w).join(" ")).trim();
+  return { text, words };
+}
 
 export const transcribeRecording = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -235,6 +219,24 @@ export const transcribeRecording = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const reservation = await recordAIUsage(context, "transcription", data.seconds);
     return refundOnProviderFailure(context, reservation, async () => {
+      // Phase 1: ElevenLabs Scribe is primary when its key exists (one
+      // call gives text + word timings; word-timing usage still recorded
+      // exactly as before). Gateway transcription only when no ElevenLabs.
+      if (process.env["ELEVENLABS_API_KEY"]) {
+        const wordsReservation = await recordAIUsage(
+          context,
+          "word_timings_elevenlabs",
+          data.seconds,
+        );
+        try {
+          const { text, words } = await scribeTranscribe(data.file);
+          if (!text) throw new Error("No speech was found in that recording.");
+          return { text, words };
+        } catch (e) {
+          if (isRefundableFailure(e)) await refundAIUsage(context, wordsReservation);
+          throw e;
+        }
+      }
       const form = new FormData();
       form.append("model", "openai/gpt-transcribe");
       form.append("file", data.file, data.file.name);
@@ -334,27 +336,31 @@ async function wordTimings(
     : "mp3";
   const aiReservation = await recordAIUsage(context, "word_timings_ai", seconds);
   return refundOnProviderFailure(context, aiReservation, async () => {
-    const res = await fetch(`${GATEWAY}/v1/chat/completions`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key()}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: "google/gemini-3.8-flash",
-        response_format: { type: "json_object" },
-        messages: [
-          {
-            role: "user",
-            content: [
-              {
-                type: "text",
-                text: 'Transcribe this recording verbatim, including filler words (um, uh), and time every word precisely to 0.01 seconds from the start of the file. If more than one person speaks, label each word with its speaker as "sp": "speaker_0", "speaker_1", … in order of first appearance. Return ONLY JSON: {"words":[{"w":"word","s":start,"e":end,"sp":"speaker_0"}]}',
-              },
-              { type: "input_audio", input_audio: { data: btoa(bin), format } },
-            ],
-          },
-        ],
-      }),
-    });
-    if (!res.ok) throw await failure(res);
+    const { geminiKey, geminiChatCompletion, geminiFailure } = await import("./gemini.server");
+    const chatBody = {
+      response_format: { type: "json_object" },
+      messages: [
+        {
+          role: "user",
+          content: [
+            {
+              type: "text",
+              text: 'Transcribe this recording verbatim, including filler words (um, uh), and time every word precisely to 0.01 seconds from the start of the file. If more than one person speaks, label each word with its speaker as "sp": "speaker_0", "speaker_1", … in order of first appearance. Return ONLY JSON: {"words":[{"w":"word","s":start,"e":end,"sp":"speaker_0"}]}',
+            },
+            { type: "input_audio", input_audio: { data: btoa(bin), format } },
+          ],
+        },
+      ],
+    };
+    const direct = !!geminiKey();
+    const res = direct
+      ? await geminiChatCompletion(chatBody)
+      : await fetch(`${GATEWAY}/v1/chat/completions`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${key()}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ model: "google/gemini-3.8-flash", ...chatBody }),
+        });
+    if (!res.ok) throw direct ? await geminiFailure(res) : await failure(res);
     const j = (await res.json()) as { choices?: { message?: { content?: string } }[] };
     const raw = j.choices?.[0]?.message?.content ?? "";
     const start = raw.indexOf("{");
@@ -416,18 +422,24 @@ export const cloneMyVoice = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const reservation = await recordAIUsage(context, "voice_clone", 1);
     return refundOnProviderFailure(context, reservation, async () => {
-      // 1. Check the spoken consent before copying anything.
-      const cform = new FormData();
-      cform.append("model", "openai/gpt-transcribe");
-      cform.append("file", data.consentAudio, data.consentAudio.name || "consent.webm");
-      cform.append("response_format", "json");
-      const heard = await fetch(`${GATEWAY}/v1/audio/transcriptions`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${key()}` },
-        body: cform,
-      });
-      if (!heard.ok) throw await failure(heard);
-      const transcript = String(((await heard.json()) as { text?: string }).text ?? "");
+      // 1. Check the spoken consent before copying anything. Phase 1:
+      // ElevenLabs Scribe primary when its key exists; gateway otherwise.
+      let transcript: string;
+      if (process.env["ELEVENLABS_API_KEY"]) {
+        transcript = (await scribeTranscribe(data.consentAudio)).text;
+      } else {
+        const cform = new FormData();
+        cform.append("model", "openai/gpt-transcribe");
+        cform.append("file", data.consentAudio, data.consentAudio.name || "consent.webm");
+        cform.append("response_format", "json");
+        const heard = await fetch(`${GATEWAY}/v1/audio/transcriptions`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${key()}` },
+          body: cform,
+        });
+        if (!heard.ok) throw await failure(heard);
+        transcript = String(((await heard.json()) as { text?: string }).text ?? "");
+      }
       if (!consentMatches(transcript, data.speaker)) {
         throw new Error(
           "The consent recording didn't match the sentence. Read it clearly, word for word, and try again.",

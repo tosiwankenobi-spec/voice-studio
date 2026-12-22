@@ -8,7 +8,7 @@
  * deducts Vocalis credits.
  */
 
-export type ProviderName = "lovable" | "elevenlabs";
+export type ProviderName = "lovable" | "elevenlabs" | "gemini" | "anthropic";
 
 /** A failure on the provider's side, not the user's: safe to refund. */
 export class ProviderFailureError extends Error {
@@ -57,27 +57,59 @@ export function isRefundableFailure(error: unknown): boolean {
 
 const NOT_CHARGED = "You weren't charged any Vocalis credits for this attempt.";
 
-/** User-facing message for a Lovable AI gateway failure. */
-export function gatewayFailureError(status: number, detail?: string): Error {
+const PROVIDER_LABEL: Record<ProviderName, string> = {
+  lovable: "Vocalis's AI provider",
+  elevenlabs: "Vocalis's premium-voice provider (ElevenLabs)",
+  gemini: "Vocalis's stock-voice provider (Google Gemini)",
+  anthropic: "Vocalis's writing provider (Anthropic Claude)",
+};
+
+/** User-facing message for a named provider failure. */
+export function providerFailureError(
+  provider: ProviderName,
+  status: number,
+  detail?: string,
+  feature?: string,
+): Error {
+  const label = PROVIDER_LABEL[provider];
   if (status === 402)
+    return new ProviderFailureError(
+      `${label} is out of credits — this isn't your Vocalis balance. ${NOT_CHARGED} ${feature ? `${feature} still runs through that provider, so try again later.` : "Premium and copied voices still work; try again later."}`,
+      provider,
+      status,
+    );
+  if (status === 429)
+    return new ProviderFailureError(
+      `${label} is rate-limiting requests right now. ${NOT_CHARGED} Wait a moment and try again.`,
+      provider,
+      status,
+    );
+  if (status === 401 || status === 403)
+    return new ProviderFailureError(
+      `${label} refused the request — that's a Vocalis-side connection problem, not your account. ${NOT_CHARGED}`,
+      provider,
+      status,
+    );
+  if (isRefundableProviderStatus(status))
+    return new ProviderFailureError(
+      `${label} failed (${status}). ${NOT_CHARGED} Try again in a few minutes.`,
+      provider,
+      status,
+    );
+  return new Error(
+    `${label} request failed (${status})${detail ? `: ${detail.slice(0, 300)}` : ""}`,
+  );
+}
+
+/** User-facing message for a Lovable AI gateway failure. */
+export function gatewayFailureError(status: number, detail?: string, feature?: string): Error {
+  if (status === 402 && !feature)
     return new ProviderFailureError(
       `Vocalis's AI provider is out of credits — this isn't your Vocalis balance. ${NOT_CHARGED} Premium and copied voices still work; stock voices, writing help, transcription and translation need the provider, so try those again later.`,
       "lovable",
       status,
     );
-  if (status === 429)
-    return new ProviderFailureError(
-      `Vocalis's AI provider is rate-limiting requests right now. ${NOT_CHARGED} Wait a moment and try again.`,
-      "lovable",
-      status,
-    );
-  if (isRefundableProviderStatus(status))
-    return new ProviderFailureError(
-      `Vocalis's AI provider failed (${status}). ${NOT_CHARGED} Try again in a few minutes.`,
-      "lovable",
-      status,
-    );
-  return new Error(`AI request failed (${status})${detail ? `: ${detail.slice(0, 300)}` : ""}`);
+  return providerFailureError("lovable", status, detail, feature);
 }
 
 /** User-facing message for an ElevenLabs (premium/copied voice) failure. */

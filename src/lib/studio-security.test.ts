@@ -142,14 +142,16 @@ beforeEach(() => {
   state.heard = consentSentence("Jeff");
   vi.stubEnv("ELEVENLABS_API_KEY", "test-only");
   vi.stubEnv("LOVABLE_API_KEY", "test-only");
+  vi.stubEnv("GEMINI_API_KEY", "");
+  vi.stubEnv("ANTHROPIC_API_KEY", "");
   vi.stubGlobal(
     "fetch",
     vi.fn(
       async (url: string) =>
         new Response(
           JSON.stringify(
-            String(url).includes("/audio/transcriptions")
-              ? { text: state.heard }
+            String(url).includes("/audio/transcriptions") || String(url).includes("/speech-to-text")
+              ? { text: state.heard, words: [] }
               : String(url).includes("/with-timestamps")
                 ? {
                     audio_base64: btoa("fake-mp3"),
@@ -234,11 +236,13 @@ describe("Voice permission and registration", () => {
     );
     expect(fetch).not.toHaveBeenCalled();
   });
-  it("refuses to copy when the spoken consent doesn't match, before contacting ElevenLabs", async () => {
+  it("refuses to copy when the spoken consent doesn't match, before creating the clone", async () => {
     state.signedIn = true;
     state.heard = "testing one two three";
     await expect(cloneMyVoice({ data: recording("true") })).rejects.toThrow("didn't match");
-    expect(vi.mocked(fetch).mock.calls.some(([u]) => String(u).includes("elevenlabs"))).toBe(false);
+    // Consent is checked via ElevenLabs Scribe (Phase 1); the clone itself
+    // must never be created on a mismatch.
+    expect(vi.mocked(fetch).mock.calls.some(([u]) => String(u).includes("/voices/add"))).toBe(false);
     expect(state.stored).toEqual([]);
   });
   it("stores the consent recording with the voice", async () => {

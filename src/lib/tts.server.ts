@@ -90,6 +90,19 @@ export async function synthesizeStockSpeech(
             ? [style, deliveryPrompt(delivery)].filter(Boolean).join(". ")
             : segmentStyle;
         const text = chunkStyle ? `${chunkStyle}: ${chunk}` : chunk;
+        // Phase 1: GEMINI_API_KEY present -> direct to Google; absent ->
+        // Lovable gateway exactly as before.
+        const { geminiKey, synthesizeGeminiDirect } = await import("./gemini.server");
+        if (geminiKey()) {
+          const direct = await synthesizeGeminiDirect(text, input.voiceName);
+          mime = direct.mime;
+          if (segment.pauseBefore > 0 && parts.length && chunk === chunks[0]) {
+            const silence = silenceWavLike(parts[parts.length - 1]!, segment.pauseBefore);
+            if (silence) parts.push(silence);
+          }
+          parts.push(direct.audio);
+          continue;
+        }
         const res = await fetch(`${GATEWAY}/v1/audio/speech`, {
           method: "POST",
           headers: { Authorization: `Bearer ${gatewayKey()}`, "Content-Type": "application/json" },

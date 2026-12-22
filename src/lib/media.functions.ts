@@ -4,7 +4,6 @@ import { recordAIUsage, refundOnProviderFailure } from "@/lib/usage";
 import { gatewayFailureError } from "@/lib/provider-error";
 
 const GATEWAY = "https://ai.gateway.lovable.dev";
-const CLAUDE_MODEL = "anthropic/claude-sonnet-5";
 const VIDEO_MODEL = "google/gemini-omni-1.1-flash";
 
 function key() {
@@ -22,7 +21,7 @@ async function failure(res: Response) {
   } catch {
     /* Keep the provider response when it is not JSON. */
   }
-  return gatewayFailureError(res.status, String(msg));
+  return gatewayFailureError(res.status, String(msg), "Video generation");
 }
 
 export type PlannedScene = { narration: string; imagePrompt: string; motion: string };
@@ -36,54 +35,15 @@ export const planScenes = createServerFn({ method: "POST" })
     return { script, look: String(d.look ?? "").slice(0, 300) };
   })
   .handler(async ({ data, context }) => {
+    const { callClaude } = await import("./claude.server");
     const reservation = await recordAIUsage(context, "scene_planning", 1);
     return refundOnProviderFailure(context, reservation, async () => {
-      const res = await fetch(`${GATEWAY}/v1/messages`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${key()}`,
-          "Content-Type": "application/json",
-          "X-Lovable-AIG-SDK": "fetch",
-        },
-        body: JSON.stringify({
-          model: CLAUDE_MODEL,
-          max_tokens: 32000,
-          stream: true,
-          system:
-            'You turn a voiceover script into video scenes. Split the WHOLE script, word for word, into consecutive scenes of 1-3 sentences (roughly 5-15 seconds of speech each). Never skip, shorten or rewrite narration. For each scene write a vivid, specific image prompt (subject, setting, lighting, camera framing, style) that illustrates it, and a short camera/motion description for animating it. Keep a consistent visual style across scenes. Return ONLY a JSON array: [{"narration":"...","imagePrompt":"...","motion":"..."}]. No markdown.',
-          messages: [
-            {
-              role: "user",
-              content: `Visual style: ${data.look || "cinematic, photorealistic"}\n\nScript:\n"""\n${data.script}\n"""`,
-            },
-          ],
-        }),
+      const out = await callClaude({
+        maxTokens: 32000,
+        system:
+          'You turn a voiceover script into video scenes. Split the WHOLE script, word for word, into consecutive scenes of 1-3 sentences (roughly 5-15 seconds of speech each). Never skip, shorten or rewrite narration. For each scene write a vivid, specific image prompt (subject, setting, lighting, camera framing, style) that illustrates it, and a short camera/motion description for animating it. Keep a consistent visual style across scenes. Return ONLY a JSON array: [{"narration":"...","imagePrompt":"...","motion":"..."}]. No markdown.',
+        user: `Visual style: ${data.look || "cinematic, photorealistic"}\n\nScript:\n"""\n${data.script}\n"""`,
       });
-      if (!res.ok || !res.body) throw await failure(res);
-      const reader = res.body.getReader();
-      const dec = new TextDecoder();
-      let buf = "";
-      let out = "";
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buf += dec.decode(value, { stream: true });
-        const lines = buf.split("\n");
-        buf = lines.pop() ?? "";
-        for (const line of lines) {
-          if (!line.startsWith("data:")) continue;
-          try {
-            const ev = JSON.parse(line.slice(5).trim());
-            if (ev.type === "content_block_delta" && ev.delta?.type === "text_delta")
-              out += ev.delta.text;
-            if (ev.type === "message_delta" && ev.delta?.stop_reason === "refusal")
-              throw new Error("Claude declined this request.");
-            if (ev.type === "error") throw new Error(ev.error?.message ?? "Claude failed.");
-          } catch (e) {
-            if (e instanceof Error && !(e instanceof SyntaxError)) throw e;
-          }
-        }
-      }
       const start = out.indexOf("[");
       const end = out.lastIndexOf("]");
       if (start < 0 || end < start) throw new Error("Couldn't plan scenes — try again.");

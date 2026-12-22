@@ -1,7 +1,14 @@
-import { gatewayFailureError } from "./provider-error";
+import { gatewayFailureError, providerFailureError } from "./provider-error";
 
 const GATEWAY = "https://ai.gateway.lovable.dev";
 export const CLAUDE_MODEL = "anthropic/claude-sonnet-5";
+/** Direct Anthropic model id (gateway name without the provider prefix). */
+export const CLAUDE_DIRECT_MODEL = "claude-sonnet-5";
+const ANTHROPIC_BASE = "https://api.anthropic.com";
+
+export function anthropicKey(): string | null {
+  return process.env["ANTHROPIC_API_KEY"] || null;
+}
 
 export function gatewayKey() {
   const k = process.env["LOVABLE_API_KEY"];
@@ -21,28 +28,52 @@ export async function gatewayFailure(res: Response) {
   return gatewayFailureError(res.status, String(msg));
 }
 
-/** Calls Claude through the Lovable AI gateway (streamed) and returns the full text reply. */
+async function anthropicFailure(res: Response) {
+  const body = await res.text();
+  let msg = body;
+  try {
+    const j = JSON.parse(body);
+    msg = j?.error?.message ?? j?.message ?? body;
+  } catch {
+    /* Keep the provider response when it is not JSON. */
+  }
+  return providerFailureError("anthropic", res.status, String(msg));
+}
+
+/**
+ * Calls Claude (streamed) and returns the full text reply. With
+ * ANTHROPIC_API_KEY in project secrets this goes direct to Anthropic
+ * (Lovable-exit Phase 1); without it, the Lovable AI gateway exactly as
+ * before — so publishing before the secret exists changes nothing.
+ */
 export async function callClaude(opts: {
   system: string;
   user: string;
   maxTokens?: number;
 }): Promise<string> {
-  const res = await fetch(`${GATEWAY}/v1/messages`, {
+  const direct = anthropicKey();
+  const res = await fetch(direct ? `${ANTHROPIC_BASE}/v1/messages` : `${GATEWAY}/v1/messages`, {
     method: "POST",
-    headers: {
-      Authorization: `Bearer ${gatewayKey()}`,
-      "Content-Type": "application/json",
-      "X-Lovable-AIG-SDK": "fetch",
-    },
+    headers: direct
+      ? {
+          "x-api-key": direct,
+          "anthropic-version": "2023-06-01",
+          "Content-Type": "application/json",
+        }
+      : {
+          Authorization: `Bearer ${gatewayKey()}`,
+          "Content-Type": "application/json",
+          "X-Lovable-AIG-SDK": "fetch",
+        },
     body: JSON.stringify({
-      model: CLAUDE_MODEL,
+      model: direct ? CLAUDE_DIRECT_MODEL : CLAUDE_MODEL,
       max_tokens: opts.maxTokens ?? 8000,
       stream: true,
       system: opts.system,
       messages: [{ role: "user", content: opts.user }],
     }),
   });
-  if (!res.ok || !res.body) throw await gatewayFailure(res);
+  if (!res.ok || !res.body) throw direct ? await anthropicFailure(res) : await gatewayFailure(res);
   const reader = res.body.getReader();
   const dec = new TextDecoder();
   let buf = "";

@@ -42,7 +42,7 @@ export const Route = createFileRoute("/api/generate-image")({
           );
         }
         if (!upstream.ok) {
-          const failure = gatewayFailureError(upstream.status);
+          const failure = gatewayFailureError(upstream.status, undefined, "Image generation");
           if (isRefundableFailure(failure)) await refundAIUsage(context, reservation);
           return new Response(failure.message, {
             status: 502,

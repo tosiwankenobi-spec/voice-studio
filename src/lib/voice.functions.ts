@@ -23,17 +23,24 @@ export const translateLines = createServerFn({ method: "POST" })
   })
   .handler(async ({ data, context }) => {
     const { callClaude, parseJsonReply } = await import("./claude.server");
+    const { geminiKey, translateWithGemini } = await import("./gemini.server");
     const reservation = await recordAIUsage(context, "translation", data.total);
     return refundOnProviderFailure(context, reservation, async () => {
-      const reply = await callClaude({
-        maxTokens: Math.min(32000, Math.ceil(data.total / 2) + 2000),
-        system:
-          `You translate voiceover lines into ${data.language} for dubbing. Translate each line naturally, as a native speaker would say it aloud. ` +
-          "Keep each translation close to the original's length so it fits the same timing — prefer shorter phrasing when the target language runs long. " +
-          "Keep names, brand names and prices as they are. Spell out numbers the way they'd be spoken. " +
-          `Return ONLY a JSON array of exactly ${data.lines.length} strings, one per input line, in order. Empty input lines stay empty strings.`,
-        user: JSON.stringify(data.lines),
-      });
+      const system =
+        `You translate voiceover lines into ${data.language} for dubbing. Translate each line naturally, as a native speaker would say it aloud. ` +
+        "Keep each translation close to the original's length so it fits the same timing — prefer shorter phrasing when the target language runs long. " +
+        "Keep names, brand names and prices as they are. Spell out numbers the way they'd be spoken. " +
+        `Return ONLY a JSON array of exactly ${data.lines.length} strings, one per input line, in order. Empty input lines stay empty strings.`;
+      const user = JSON.stringify(data.lines);
+      // Phase 1: Gemini direct when its key exists; Claude (direct or
+      // gateway) otherwise — translation worked via Claude before.
+      const reply = geminiKey()
+        ? await translateWithGemini(system, user)
+        : await callClaude({
+            maxTokens: Math.min(32000, Math.ceil(data.total / 2) + 2000),
+            system,
+            user,
+          });
       const out = parseJsonReply<unknown[]>(reply, "array").map((x) => String(x ?? "").trim());
       if (out.length !== data.lines.length)
         throw new Error("The translation came back with a different number of lines — try again.");
