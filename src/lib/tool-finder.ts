@@ -32,6 +32,23 @@ export const STUDIO_TOOLS: StudioTool[] = [
     keywords: ["enhance", "podcast", "preset", "clarity", "gate", "rough recording", "polish"],
   },
   {
+    id: "repair-chain",
+    name: "One-click repair chain",
+    category: "Clean up",
+    blurb: "Preset chains: declip, declick, hum, noise, de-ess, loudness",
+    keywords: [
+      "repair chain",
+      "one click fix",
+      "one-click repair",
+      "podcast rescue",
+      "fix my recording",
+      "voice note cleanup",
+      "vinyl transfer",
+      "gentle polish",
+      "repair everything",
+    ],
+  },
+  {
     id: "silence-trim",
     name: "Silence trimmer",
     category: "Edit",

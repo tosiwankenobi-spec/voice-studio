@@ -43,6 +43,7 @@ import { TagEditor } from "@/components/TagEditor";
 import { LoudnessTimeline } from "@/components/LoudnessTimeline";
 import { Declipper } from "@/components/Declipper";
 import { Declicker } from "@/components/Declicker";
+import { RepairChain } from "@/components/RepairChain";
 import { ToolFinder } from "@/components/ToolFinder";
 import { STUDIO_TOOLS } from "@/lib/tool-finder";
 import { useAuth } from "@/hooks/useAuth";
@@ -769,6 +770,7 @@ export function StudioSound() {
           </section>
         </div>,
       )}
+      {panel("repair-chain", "One-click repair chain", <RepairChain source={source} />)}
       {panel("silence-trim", "Silence trimmer", <SilenceTrim source={source} />)}
       {panel("clip-trim", "Clip trimmer", <ClipTrim source={source} />)}
       {panel("chapter-splitter", "Chapter splitter", <ChapterSplitter source={source} />)}

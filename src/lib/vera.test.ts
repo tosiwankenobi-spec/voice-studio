@@ -200,6 +200,13 @@ describe("Vera instant answers", () => {
       "declicker",
     );
     expect(instantAnswer("I have mouth clicks in my audio", "/")?.topicId).toBe("declicker");
+    expect(instantAnswer("Fix my recording in one click", "/")?.topicId).toBe("repair-chain");
+    expect(instantAnswer("I need a podcast rescue for this episode", "/")?.topicId).toBe(
+      "repair-chain",
+    );
+    expect(instantAnswer("How do I remove background noise?", "/")?.topicId).toBe(
+      "noise-reduction",
+    );
     expect(instantAnswer("What is the true peak of my recording?", "/")?.topicId).toBe(
       "loudness-timeline",
     );

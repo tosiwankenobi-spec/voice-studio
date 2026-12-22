@@ -1968,6 +1968,23 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
+    id: "repair-chain",
+    title: "One-click repair chain",
+    keywords: [
+      "repair chain",
+      "one click fix",
+      "one-click repair",
+      "podcast rescue",
+      "fix my recording in one click",
+      "voice note cleanup",
+      "vinyl transfer cleanup",
+      "gentle polish",
+    ],
+    answer:
+      "The One-click repair chain panel on the Studio Sound page (/enhance, first tool under the recording picker) fixes a rough recording in one pass, free and entirely in your browser — nothing leaves your device until you tap Save, and the original is never overwritten. Pick a preset chain — Podcast rescue (full chain to -16 LUFS), Voice note cleanup, Vinyl transfer (strong declick + hum, -14 LUFS), or Gentle polish — then tick or untick stages: de-clipper, click & pop remover, hum remover, noise reduction, de-esser & breaths, optional silence trimmer (off by default; it changes duration), and loudness normalize last. Order is fixed on purpose: repair first so clipping and clicks don't fool later detectors, loudness last so the final level is measured on the finished audio. You get measured before/after stats (LUFS, peak, noise floor estimate, clipped %, click count) and a per-stage report saying exactly what each stage did — or plainly 'no change' when it found nothing. A/B original vs repaired, then save to My Library labelled like 'Repair chain · Podcast rescue', download WAV/MP3, or send to Timeline. Honest limits: it's convenience, not magic — the individual panels below give finer control, strong settings can harm already-good audio, and each stage keeps its own limits (declip/declick are interpolation estimates, noise reduction is spectral gating, not AI), so preview before saving. Signed out you can render and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
     id: "vera-help",
     title: "About Vera",
     keywords: ["vera", "who are you", "help agent", "assistant", "chatbot", "ask vera"],
@@ -2646,6 +2663,16 @@ export function instantAnswer(
     )
   ) {
     return topicInstant(topicById("export-loudness"));
+  }
+  // Repair-chain cues: "fix my recording in one click", "podcast
+  // rescue" — before declicker/declipper/noise so the one-pass chain
+  // wins, without stealing single-problem queries.
+  if (
+    /\b(repair chain|one[- ]click (fix|repair|cleanup)|podcast rescue|fix (my|the|this) recording in one click|voice note cleanup|gentle polish|repair everything)\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("repair-chain"));
   }
   // Declicker cues: "remove the clicks", "mouth clicks" — before
   // tone-generator so "click track" still answers metronome.

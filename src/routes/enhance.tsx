@@ -23,16 +23,17 @@ function EnhancePage() {
           Studio <span className="text-primary">Sound</span>
         </h1>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-          Make a rough recording sound finished — noise cleanup, clarity, even levels, proper
-          loudness, a silence trimmer for long pauses, a clip trimmer with fades, a chapter splitter
-          for long recordings, a speed changer, a pitch shifter, an effects rack (reverb, echo, old
-          radio), a 5-band EQ, a reverse & loop maker, stereo tools, a vocal remover / centre
-          extractor, a compressor, a de-esser with breath control, spectral noise reduction, an
-          audio joiner, a hum remover, a spectrogram with audio analysis, a ringtone maker, BPM &
-          key detection, a batch audio converter, a karaoke lyrics / LRC maker and a metadata tag
-          editor, a loudness timeline with true-peak meter, a de-clipper for clipped peaks and a
-          click & pop remover — find any of them with the sticky tool index at the top. All on this
-          device, free, no credits.
+          Make a rough recording sound finished — a one-click repair chain (podcast rescue, voice
+          note, vinyl, gentle polish), noise cleanup, clarity, even levels, proper loudness, a
+          silence trimmer for long pauses, a clip trimmer with fades, a chapter splitter for long
+          recordings, a speed changer, a pitch shifter, an effects rack (reverb, echo, old radio), a
+          5-band EQ, a reverse & loop maker, stereo tools, a vocal remover / centre extractor, a
+          compressor, a de-esser with breath control, spectral noise reduction, an audio joiner, a
+          hum remover, a spectrogram with audio analysis, a ringtone maker, BPM & key detection, a
+          batch audio converter, a karaoke lyrics / LRC maker and a metadata tag editor, a loudness
+          timeline with true-peak meter, a de-clipper for clipped peaks and a click & pop remover —
+          find any of them with the sticky tool index at the top. All on this device, free, no
+          credits.
         </p>
         <div className="mt-5">
           <StudioSound />
