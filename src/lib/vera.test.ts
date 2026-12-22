@@ -163,6 +163,9 @@ describe("Vera instant answers", () => {
     expect(instantAnswer("How do I enhance my recording?", "/enhance")?.topicId).toBe(
       "studio-sound",
     );
+    const finder = instantAnswer("How do I find a tool on the Studio Sound page?", "/enhance");
+    expect(finder?.topicId).toBe("studio-sound");
+    expect(finder?.text).toContain("Find a tool");
     expect(instantAnswer("Remove the background noise from my recording", "/")?.topicId).toBe(
       "noise-reduction",
     );

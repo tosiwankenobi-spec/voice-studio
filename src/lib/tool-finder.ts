@@ -1,0 +1,270 @@
+/**
+ * Studio Sound tool finder — pure registry + search logic for the
+ * /enhance page, which now stacks 20+ free browser-local panels.
+ * The registry is the single list the finder UI renders; ids match
+ * the `tool-<id>` anchors StudioSound wraps each panel in.
+ */
+
+export const TOOL_CATEGORIES = [
+  "Clean up",
+  "Edit",
+  "Effects",
+  "Analyse",
+  "Create",
+  "Export",
+] as const;
+export type ToolCategory = (typeof TOOL_CATEGORIES)[number];
+
+export type StudioTool = {
+  id: string;
+  name: string;
+  category: ToolCategory;
+  blurb: string;
+  keywords: string[];
+};
+
+export const STUDIO_TOOLS: StudioTool[] = [
+  {
+    id: "enhance",
+    name: "Studio Sound enhance",
+    category: "Clean up",
+    blurb: "Presets, noise gate, clarity and loudness in one chain",
+    keywords: ["enhance", "podcast", "preset", "clarity", "gate", "rough recording", "polish"],
+  },
+  {
+    id: "silence-trim",
+    name: "Silence trimmer",
+    category: "Edit",
+    blurb: "Shorten long pauses",
+    keywords: ["pauses", "gaps", "dead air", "tighten", "silence"],
+  },
+  {
+    id: "clip-trim",
+    name: "Clip trimmer",
+    category: "Edit",
+    blurb: "Cut a section, add fades",
+    keywords: ["cut", "crop", "fade in", "fade out", "section", "trim"],
+  },
+  {
+    id: "chapter-splitter",
+    name: "Chapter splitter",
+    category: "Edit",
+    blurb: "Split at long pauses into chapters",
+    keywords: ["chapters", "split", "youtube chapters", "audiobook parts"],
+  },
+  {
+    id: "speed-change",
+    name: "Speed changer",
+    category: "Edit",
+    blurb: "0.5x–2x, keep pitch or shift it",
+    keywords: ["faster", "slower", "tempo", "speed up", "slow down", "chipmunk"],
+  },
+  {
+    id: "pitch-shift",
+    name: "Pitch shifter",
+    category: "Effects",
+    blurb: "Semitones up or down, same length",
+    keywords: ["pitch", "deeper voice", "higher voice", "octave", "semitones"],
+  },
+  {
+    id: "effects-rack",
+    name: "Effects rack",
+    category: "Effects",
+    blurb: "Reverb, echo and old radio",
+    keywords: ["reverb", "echo", "hall", "cathedral", "cave", "old radio", "space"],
+  },
+  {
+    id: "eq",
+    name: "5-band EQ",
+    category: "Effects",
+    blurb: "Shape bass, mud, body, clarity and air",
+    keywords: ["eq", "equalizer", "bass", "treble", "muddy", "tone", "bright"],
+  },
+  {
+    id: "reverse-loop",
+    name: "Reverse & loop maker",
+    category: "Create",
+    blurb: "Backwards audio and seamless loops",
+    keywords: ["reverse", "backwards", "loop", "repeat", "ping-pong", "ambient bed"],
+  },
+  {
+    id: "stereo-tools",
+    name: "Stereo tools",
+    category: "Effects",
+    blurb: "Width, balance and channel modes",
+    keywords: ["stereo", "mono", "width", "balance", "left right", "swap channels"],
+  },
+  {
+    id: "vocal-remover",
+    name: "Vocal remover",
+    category: "Create",
+    blurb: "Karaoke backing or centre vocal",
+    keywords: ["karaoke", "remove vocals", "backing track", "instrumental", "acapella", "centre"],
+  },
+  {
+    id: "compressor",
+    name: "Compressor",
+    category: "Clean up",
+    blurb: "Even out loud and quiet parts",
+    keywords: ["compressor", "dynamics", "even levels", "loud quiet", "punchy"],
+  },
+  {
+    id: "deesser",
+    name: "De-esser & breath control",
+    category: "Clean up",
+    blurb: "Tame harsh s sounds and breaths",
+    keywords: ["de-ess", "sibilance", "harsh s", "breaths", "mouth noise"],
+  },
+  {
+    id: "noise-reduction",
+    name: "Noise reduction",
+    category: "Clean up",
+    blurb: "Spectral gating for steady noise",
+    keywords: ["fan noise", "hiss", "air conditioner", "background noise", "denoise", "traffic"],
+  },
+  {
+    id: "audio-joiner",
+    name: "Audio joiner",
+    category: "Edit",
+    blurb: "Combine clips with gaps or crossfades",
+    keywords: ["join", "merge", "combine", "stitch", "crossfade clips", "concat"],
+  },
+  {
+    id: "hum-remover",
+    name: "Hum remover",
+    category: "Clean up",
+    blurb: "50/60 Hz mains notch filters",
+    keywords: ["hum", "buzz", "mains", "60hz", "50hz", "electrical noise"],
+  },
+  {
+    id: "spectrogram",
+    name: "Spectrogram & analysis",
+    category: "Analyse",
+    blurb: "Frequency picture, clipping and DC checks",
+    keywords: ["spectrogram", "frequency", "clipping", "analysis", "spectrum"],
+  },
+  {
+    id: "ringtone",
+    name: "Ringtone maker",
+    category: "Create",
+    blurb: "Up to 40 seconds, loop-ready",
+    keywords: ["ringtone", "notification sound", "alarm", "phone"],
+  },
+  {
+    id: "bpm-key",
+    name: "BPM & key detection",
+    category: "Analyse",
+    blurb: "Tempo and musical key estimates",
+    keywords: ["bpm", "tempo", "key", "tap tempo", "beats per minute"],
+  },
+  {
+    id: "audio-converter",
+    name: "Audio converter",
+    category: "Export",
+    blurb: "Batch WAV/MP3, rates and bitrates",
+    keywords: ["convert", "wav to mp3", "mp3 to wav", "bitrate", "sample rate", "extract audio"],
+  },
+  {
+    id: "lrc-maker",
+    name: "Karaoke lyrics / LRC maker",
+    category: "Create",
+    blurb: "Tap-stamp lyric lines, export LRC/SRT",
+    keywords: ["lrc", "lyrics", "karaoke lyrics", "synced lyrics", "subtitles"],
+  },
+  {
+    id: "tag-editor",
+    name: "Metadata tag editor",
+    category: "Export",
+    blurb: "Title, artist and cover art in the file",
+    keywords: ["id3", "tags", "metadata", "cover art", "album art", "strip tags"],
+  },
+  {
+    id: "loudness-timeline",
+    name: "Loudness timeline meter",
+    category: "Analyse",
+    blurb: "LUFS over time and true-peak estimate",
+    keywords: ["loudness", "lufs", "true peak", "lra", "youtube loudness", "podcast loudness"],
+  },
+];
+
+export const toolById = (id: string): StudioTool | undefined =>
+  STUDIO_TOOLS.find((t) => t.id === id);
+
+const norm = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+
+/** Score: exact name > name contains > keyword > blurb/category. 0 = no match. */
+export function toolScore(tool: StudioTool, query: string): number {
+  const q = norm(query);
+  if (!q) return 1;
+  const terms = q.split(" ");
+  const name = norm(tool.name);
+  const hay = norm([tool.name, tool.category, tool.blurb, ...tool.keywords].join(" "));
+  if (!terms.every((t) => hay.includes(t))) return 0;
+  let score = 1;
+  if (name === q) score += 100;
+  else if (name.startsWith(q)) score += 50;
+  else if (name.includes(q)) score += 30;
+  if (tool.keywords.some((k) => norm(k) === q)) score += 40;
+  else if (tool.keywords.some((k) => norm(k).includes(q))) score += 20;
+  return score;
+}
+
+export function searchTools(query: string, category: ToolCategory | "All" = "All"): StudioTool[] {
+  return STUDIO_TOOLS.filter((t) => category === "All" || t.category === category)
+    .map((t) => ({ t, s: toolScore(t, query) }))
+    .filter(({ s }) => s > 0)
+    .sort((a, b) => b.s - a.s || STUDIO_TOOLS.indexOf(a.t) - STUDIO_TOOLS.indexOf(b.t))
+    .map(({ t }) => t);
+}
+
+/** Poison-proof parse of a stored id list (localStorage JSON). */
+export function parseToolIds(raw: unknown, cap = 24): string[] {
+  let value: unknown = raw;
+  if (typeof raw === "string") {
+    try {
+      value = JSON.parse(raw);
+    } catch {
+      return [];
+    }
+  }
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of value) {
+    if (typeof item !== "string" || seen.has(item) || !toolById(item)) continue;
+    seen.add(item);
+    out.push(item);
+    if (out.length >= cap) break;
+  }
+  return out;
+}
+
+export function toggleFavourite(favourites: string[], id: string): string[] {
+  if (!toolById(id)) return favourites;
+  return favourites.includes(id)
+    ? favourites.filter((f) => f !== id)
+    : [id, ...favourites].slice(0, 24);
+}
+
+/** Most-recent-first, deduped, capped. */
+export function recordRecent(recents: string[], id: string, cap = 6): string[] {
+  if (!toolById(id)) return recents;
+  return [id, ...recents.filter((r) => r !== id)].slice(0, cap);
+}
+
+/** Favourites first (in stored order), then the rest in page order. */
+export function orderWithFavourites(tools: StudioTool[], favourites: string[]): StudioTool[] {
+  const favRank = new Map(favourites.map((id, i) => [id, i]));
+  return [...tools].sort((a, b) => {
+    const fa = favRank.get(a.id);
+    const fb = favRank.get(b.id);
+    if (fa !== undefined && fb !== undefined) return fa - fb;
+    if (fa !== undefined) return -1;
+    if (fb !== undefined) return 1;
+    return STUDIO_TOOLS.indexOf(a) - STUDIO_TOOLS.indexOf(b);
+  });
+}

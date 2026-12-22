@@ -12,6 +12,8 @@ import {
   Sparkles,
   Upload,
   Wand2,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -39,6 +41,8 @@ import { AudioConverter } from "@/components/AudioConverter";
 import { LrcMaker } from "@/components/LrcMaker";
 import { TagEditor } from "@/components/TagEditor";
 import { LoudnessTimeline } from "@/components/LoudnessTimeline";
+import { ToolFinder } from "@/components/ToolFinder";
+import { STUDIO_TOOLS } from "@/lib/tool-finder";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { encodeWav } from "@/lib/audio";
@@ -130,6 +134,57 @@ const statsCells = (s: AudioStats) => ({
   noise: formatDb(s.noiseFloorDb),
 });
 
+/**
+ * Collapsible wrapper for one Studio Sound panel. Collapsed panels stay
+ * MOUNTED (CSS-hidden), so settings, renders and players keep their
+ * state — expanding restores exactly what was there.
+ */
+function ToolPanel({
+  id,
+  name,
+  collapsed,
+  highlighted,
+  onToggle,
+  children,
+}: {
+  id: string;
+  name: string;
+  collapsed: boolean;
+  highlighted: boolean;
+  onToggle: (id: string) => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <div
+      id={`tool-${id}`}
+      className={`relative scroll-mt-56 rounded-2xl transition-shadow lg:scroll-mt-40 ${
+        highlighted ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""
+      }`}
+    >
+      {collapsed ? (
+        <section className="flex items-center justify-between rounded-2xl border bg-card px-5 py-3">
+          <h2 className="font-display text-base font-bold">{name}</h2>
+          <Button size="sm" variant="ghost" onClick={() => onToggle(id)} aria-expanded={false}>
+            <ChevronDown className="mr-1 h-4 w-4" /> Expand
+          </Button>
+        </section>
+      ) : (
+        <button
+          type="button"
+          aria-label={`Collapse ${name}`}
+          aria-expanded={true}
+          title={`Collapse ${name}`}
+          onClick={() => onToggle(id)}
+          className="absolute right-3 top-3 z-10 rounded-full border bg-card p-1.5 text-muted-foreground shadow-sm hover:bg-muted"
+        >
+          <ChevronUp className="h-4 w-4" />
+        </button>
+      )}
+      <div className={collapsed ? "hidden" : undefined}>{children}</div>
+    </div>
+  );
+}
+
 export function StudioSound() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -144,6 +199,33 @@ export function StudioSound() {
   const [libraryClips, setLibraryClips] = useState<LibraryClip[]>([]);
   const [loadingClip, setLoadingClip] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [collapsedTools, setCollapsedTools] = useState<ReadonlySet<string>>(new Set());
+  const [highlightedTool, setHighlightedTool] = useState<string | null>(null);
+  const highlightTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const toggleTool = (id: string) =>
+    setCollapsedTools((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  const jumpToTool = (id: string) => {
+    setCollapsedTools((prev) => {
+      if (!prev.has(id)) return prev;
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
+    });
+    // Wait a frame so an un-collapsed panel has its real height.
+    requestAnimationFrame(() => {
+      document.getElementById(`tool-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    setHighlightedTool(id);
+    if (highlightTimer.current) clearTimeout(highlightTimer.current);
+    highlightTimer.current = setTimeout(() => setHighlightedTool(null), 2400);
+  };
   const originalRef = useRef<HTMLAudioElement>(null);
   const enhancedRef = useRef<HTMLAudioElement>(null);
 
@@ -308,384 +390,405 @@ export function StudioSound() {
   const tweak = (patch: Partial<EnhanceSettings>) =>
     setSettings((s) => ({ ...s, ...patch, preset: "custom" }));
 
+  const panel = (id: string, name: string, node: React.ReactNode) => (
+    <ToolPanel
+      id={id}
+      name={name}
+      collapsed={collapsedTools.has(id)}
+      highlighted={highlightedTool === id}
+      onToggle={toggleTool}
+    >
+      {node}
+    </ToolPanel>
+  );
+
   return (
     <div className="grid gap-5">
-      <div className="grid gap-5 lg:grid-cols-2">
-        <section className="rounded-2xl border bg-card p-5">
-          <h2 className="font-display text-lg font-bold">1 · Your recording</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Upload audio or video (its sound is extracted), record, or pick a Library clip.{" "}
-            <strong className="text-foreground">
-              Nothing leaves this device until you tap Save
-            </strong>{" "}
-            — enhancement is free and costs no credits.
-          </p>
-          <div className="mt-4 flex gap-2" role="tablist" aria-label="Source">
-            {(
-              [
-                ["upload", Upload, "Upload"],
-                ["record", Mic, "Record"],
-                ["library", Library, "My Library"],
-              ] as const
-            ).map(([id, Icon, label]) => (
-              <Button
-                key={id}
-                variant={tab === id ? "default" : "outline"}
-                size="sm"
-                onClick={() => setTab(id)}
-                role="tab"
-                aria-selected={tab === id}
-              >
-                <Icon className="mr-1 h-4 w-4" /> {label}
-              </Button>
-            ))}
-          </div>
-
-          <div className="mt-4">
-            {tab === "upload" && (
-              <div>
-                <input
-                  ref={fileRef}
-                  type="file"
-                  accept="audio/*,video/*"
-                  className="hidden"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) void acceptBlob(f, f.name);
-                    e.target.value = "";
-                  }}
-                />
-                <Button variant="outline" onClick={() => fileRef.current?.click()}>
-                  <Upload className="mr-1 h-4 w-4" /> Choose audio or video
-                </Button>
-                <p className="mt-2 text-xs text-muted-foreground">
-                  Up to 15 minutes and 50 MB. Processed entirely in your browser.
-                </p>
-              </div>
-            )}
-            {tab === "record" && (
-              <RecordStudio
-                signedIn={!!user}
-                useLabel="Use this recording"
-                onUse={(file) => void acceptBlob(file, "My recording")}
-              />
-            )}
-            {tab === "library" &&
-              (user ? (
-                <ul className="max-h-64 space-y-1 overflow-auto">
-                  {libraryClips.map((clip) => (
-                    <li key={clip.id}>
-                      <button
-                        className="w-full rounded-lg border px-3 py-2 text-left text-sm hover:bg-muted"
-                        disabled={loadingClip === clip.id}
-                        onClick={() => void pickLibraryClip(clip)}
-                      >
-                        <span className="font-medium">{clip.voice}</span>{" "}
-                        <span className="text-muted-foreground">
-                          {(clip.text || "").slice(0, 70)}
-                        </span>
-                        {loadingClip === clip.id && (
-                          <Loader2 className="ml-2 inline h-4 w-4 animate-spin" />
-                        )}
-                      </button>
-                    </li>
-                  ))}
-                  {!libraryClips.length && (
-                    <li className="text-sm text-muted-foreground">No clips yet.</li>
-                  )}
-                </ul>
-              ) : (
-                <p className="text-sm text-muted-foreground">
-                  Sign in to pick from My Library — upload and record work signed out.
-                </p>
-              ))}
-          </div>
-
-          {source && result && (
-            <div className="mt-4 space-y-3">
-              <div className="rounded-xl bg-muted/60 p-3">
-                <p className="text-sm font-medium">
-                  Original · {source.name} · {source.seconds.toFixed(1)}s
-                </p>
-                <Waveform channels={source.channels} label="Original waveform" />
-                <audio
-                  ref={originalRef}
-                  controls
-                  src={source.url}
-                  className="mt-1 w-full"
-                  onPlay={() => setAb("original")}
-                />
-              </div>
-              <div className="rounded-xl border p-3">
-                <p className="flex items-center gap-2 text-sm font-medium">
-                  <Sparkles className="h-4 w-4 text-primary" /> Enhanced · {presetLabel}
-                  {processing && <Loader2 className="h-4 w-4 animate-spin" />}
-                </p>
-                <Waveform channels={result.channels} label="Enhanced waveform" />
-                <audio
-                  ref={enhancedRef}
-                  controls
-                  src={result.url}
-                  className="mt-1 w-full"
-                  onPlay={() => setAb("enhanced")}
-                />
-                <div className="mt-2 flex gap-2" role="group" aria-label="A/B compare">
-                  <Button
-                    size="sm"
-                    variant={ab === "original" ? "default" : "outline"}
-                    onClick={() => switchAb("original")}
-                  >
-                    A · Original
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant={ab === "enhanced" ? "default" : "outline"}
-                    onClick={() => switchAb("enhanced")}
-                  >
-                    B · Enhanced
-                  </Button>
-                  <span className="self-center text-xs text-muted-foreground">
-                    Switching keeps your place.
-                  </span>
-                </div>
-              </div>
-              <table className="w-full text-sm" aria-label="Before and after measurements">
-                <thead>
-                  <tr className="text-left text-muted-foreground">
-                    <th className="py-1 pr-3 font-medium">Measured</th>
-                    <th className="py-1 pr-3 font-medium">Before</th>
-                    <th className="py-1 font-medium">After</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <StatsRow
-                    label="Loudness (integrated)"
-                    before={statsCells(result.before).loudness}
-                    after={statsCells(result.after).loudness}
-                  />
-                  <StatsRow
-                    label="Peak"
-                    before={statsCells(result.before).peak}
-                    after={statsCells(result.after).peak}
-                  />
-                  <StatsRow
-                    label="Noise floor (est.)"
-                    before={statsCells(result.before).noise}
-                    after={statsCells(result.after).noise}
-                  />
-                </tbody>
-              </table>
-              <p className="text-xs text-muted-foreground">
-                Loudness is integrated LUFS (ITU-R BS.1770), the measure Apple Podcasts and Spotify
-                use, measured on this device. Podcast target -16, streaming -14. Peak ceiling -1 dB
-                (sample peak), guaranteed by the limiter.
-              </p>
-            </div>
-          )}
-        </section>
-
-        <section className="rounded-2xl border bg-card p-5">
-          <h2 className="font-display text-lg font-bold">2 · Studio Sound</h2>
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            {(Object.keys(ENHANCE_PRESETS) as EnhancePresetId[]).map((id) => (
-              <button
-                key={id}
-                onClick={() => setSettings(presetSettings(id))}
-                aria-pressed={settings.preset === id}
-                className={`rounded-xl border p-3 text-left ${
-                  settings.preset === id ? "border-primary bg-primary/10" : "hover:bg-muted"
-                }`}
-              >
-                <span className="flex items-center gap-1 text-sm font-semibold">
-                  <Wand2 className="h-4 w-4" /> {ENHANCE_PRESETS[id].label}
-                </span>
-                <span className="mt-1 block text-xs text-muted-foreground">
-                  {ENHANCE_PRESETS[id].blurb}
-                </span>
-              </button>
-            ))}
-          </div>
-
-          <div className="mt-5 space-y-4">
-            <label className="block text-sm">
-              <span className="flex justify-between font-medium">
-                Noise reduction <span>{Math.round(settings.noiseReduction * 100)}%</span>
-              </span>
-              <input
-                type="range"
-                min={0}
-                max={100}
-                value={Math.round(settings.noiseReduction * 100)}
-                onChange={(e) => tweak({ noiseReduction: Number(e.target.value) / 100 })}
-                className="w-full accent-primary"
-                aria-label="Noise reduction strength"
-              />
-              <span className="text-xs text-muted-foreground">
-                Downward-expander gate set from your measured noise floor — quiets gaps, leaves
-                speech alone. It can't remove noise underneath speech.
-              </span>
-            </label>
-            <label className="block text-sm">
-              <span className="flex justify-between font-medium">
-                Clarity <span>{Math.round(settings.clarity * 100)}%</span>
-              </span>
-              <input
-                type="range"
-                min={0}
-                max={100}
-                value={Math.round(settings.clarity * 100)}
-                onChange={(e) => tweak({ clarity: Number(e.target.value) / 100 })}
-                className="w-full accent-primary"
-                aria-label="Clarity (presence EQ)"
-              />
-              <span className="text-xs text-muted-foreground">
-                Presence EQ around 4–8 kHz, with de-ess lite taming harsh sibilance.
-              </span>
-            </label>
-            <label className="block text-sm">
-              <span className="flex justify-between font-medium">
-                Loudness target <span>{settings.loudnessTarget} LUFS</span>
-              </span>
-              <input
-                type="range"
-                min={-20}
-                max={-12}
-                step={1}
-                value={settings.loudnessTarget}
-                onChange={(e) => tweak({ loudnessTarget: Number(e.target.value) })}
-                className="w-full accent-primary"
-                aria-label="Loudness target in LUFS"
-              />
-              <span className="text-xs text-muted-foreground">
-                -16 podcast · -14 streaming. Compression {settings.compression}:1 evens levels
-                first; the -1 dB limiter ceiling always applies.
-              </span>
-            </label>
-          </div>
-
-          <fieldset className="mt-5">
-            <legend className="text-sm font-medium">Stages</legend>
-            <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
+      <ToolFinder
+        onJump={jumpToTool}
+        onExpandAll={() => setCollapsedTools(new Set())}
+        onCollapseAll={() => setCollapsedTools(new Set(STUDIO_TOOLS.map((t) => t.id)))}
+      />
+      {panel(
+        "enhance",
+        "Studio Sound enhance",
+        <div className="grid gap-5 lg:grid-cols-2">
+          <section className="rounded-2xl border bg-card p-5">
+            <h2 className="font-display text-lg font-bold">1 · Your recording</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Upload audio or video (its sound is extracted), record, or pick a Library clip.{" "}
+              <strong className="text-foreground">
+                Nothing leaves this device until you tap Save
+              </strong>{" "}
+              — enhancement is free and costs no credits.
+            </p>
+            <div className="mt-4 flex gap-2" role="tablist" aria-label="Source">
               {(
                 [
-                  ["highPass", "Rumble cut (80 Hz)"],
-                  ["gate", "Noise gate"],
-                  ["eq", "Presence EQ"],
-                  ["deEss", "De-ess lite"],
-                  ["compressor", "Compressor"],
-                  ["normalize", "Loudness normalize"],
-                  ["limiter", "Limiter (-1 dB)"],
+                  ["upload", Upload, "Upload"],
+                  ["record", Mic, "Record"],
+                  ["library", Library, "My Library"],
                 ] as const
-              ).map(([key, label]) => (
-                <label key={key} className="flex items-center gap-2">
-                  <Checkbox
-                    checked={!settings.bypass[key]}
-                    onCheckedChange={(v) =>
-                      setSettings((s) => ({
-                        ...s,
-                        preset: "custom",
-                        bypass: { ...s.bypass, [key]: v !== true },
-                      }))
-                    }
-                  />
-                  {label}
-                </label>
+              ).map(([id, Icon, label]) => (
+                <Button
+                  key={id}
+                  variant={tab === id ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setTab(id)}
+                  role="tab"
+                  aria-selected={tab === id}
+                >
+                  <Icon className="mr-1 h-4 w-4" /> {label}
+                </Button>
               ))}
             </div>
-          </fieldset>
 
-          {result && source ? (
-            <div className="mt-5 flex flex-wrap gap-2">
-              {user ? (
-                <Button size="sm" disabled={saving} onClick={() => void saveToLibrary()}>
-                  <Save className="mr-1 h-4 w-4" />{" "}
-                  {savedPath ? "In My Library" : "Save to Library"}
-                </Button>
-              ) : (
-                <Button size="sm" asChild>
-                  <Link to="/auth">Sign in to save</Link>
-                </Button>
+            <div className="mt-4">
+              {tab === "upload" && (
+                <div>
+                  <input
+                    ref={fileRef}
+                    type="file"
+                    accept="audio/*,video/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) void acceptBlob(f, f.name);
+                      e.target.value = "";
+                    }}
+                  />
+                  <Button variant="outline" onClick={() => fileRef.current?.click()}>
+                    <Upload className="mr-1 h-4 w-4" /> Choose audio or video
+                  </Button>
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    Up to 15 minutes and 50 MB. Processed entirely in your browser.
+                  </p>
+                </div>
               )}
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() =>
-                  download(result.url, enhancedFileName(source.name, presetLabel, "wav"))
-                }
-              >
-                <Download className="mr-1 h-4 w-4" /> WAV
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  const blob = encodeMp3Samples(result.channels, source.sampleRate);
-                  const url = URL.createObjectURL(blob);
-                  download(url, enhancedFileName(source.name, presetLabel, "mp3"));
-                  setTimeout(() => URL.revokeObjectURL(url), 5000);
-                }}
-              >
-                <Download className="mr-1 h-4 w-4" /> MP3
-              </Button>
-              {user && (
-                <>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={saving}
-                    onClick={() => void sendToTimeline()}
-                  >
-                    <Layers className="mr-1 h-4 w-4" /> Send to Timeline
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    disabled={saving}
-                    onClick={() => void sendOnward("/dubbing", "Dubbing studio")}
-                  >
-                    <Languages className="mr-1 h-4 w-4" /> Dub it
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    disabled={saving}
-                    onClick={() => void sendOnward("/voice-changer", "Voice changer")}
-                  >
-                    <Repeat2 className="mr-1 h-4 w-4" /> Change voice
-                  </Button>
-                </>
+              {tab === "record" && (
+                <RecordStudio
+                  signedIn={!!user}
+                  useLabel="Use this recording"
+                  onUse={(file) => void acceptBlob(file, "My recording")}
+                />
               )}
+              {tab === "library" &&
+                (user ? (
+                  <ul className="max-h-64 space-y-1 overflow-auto">
+                    {libraryClips.map((clip) => (
+                      <li key={clip.id}>
+                        <button
+                          className="w-full rounded-lg border px-3 py-2 text-left text-sm hover:bg-muted"
+                          disabled={loadingClip === clip.id}
+                          onClick={() => void pickLibraryClip(clip)}
+                        >
+                          <span className="font-medium">{clip.voice}</span>{" "}
+                          <span className="text-muted-foreground">
+                            {(clip.text || "").slice(0, 70)}
+                          </span>
+                          {loadingClip === clip.id && (
+                            <Loader2 className="ml-2 inline h-4 w-4 animate-spin" />
+                          )}
+                        </button>
+                      </li>
+                    ))}
+                    {!libraryClips.length && (
+                      <li className="text-sm text-muted-foreground">No clips yet.</li>
+                    )}
+                  </ul>
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    Sign in to pick from My Library — upload and record work signed out.
+                  </p>
+                ))}
             </div>
-          ) : (
-            <p className="mt-5 text-sm text-muted-foreground">
-              Add a recording and the enhanced version appears here instantly — A/B it, check the
-              measured before/after, then save or download. Free either way, signed in or not.
-            </p>
-          )}
-        </section>
-      </div>
-      <SilenceTrim source={source} />
-      <ClipTrim source={source} />
-      <ChapterSplitter source={source} />
-      <SpeedChange source={source} />
-      <PitchShift source={source} />
-      <EffectsRack source={source} />
-      <Equalizer source={source} />
-      <ReverseLoop source={source} />
-      <StereoTools source={source} />
-      <VocalRemover source={source} />
-      <Compressor source={source} />
-      <Deesser source={source} />
-      <NoiseReduction source={source} />
-      <AudioJoiner source={source} />
-      <HumRemover source={source} />
-      <Spectrogram source={source} />
-      <RingtoneMaker source={source} />
-      <BpmKey source={source} />
-      <AudioConverter source={source} />
-      <LrcMaker source={source} />
-      <TagEditor />
-      <LoudnessTimeline source={source} />
+
+            {source && result && (
+              <div className="mt-4 space-y-3">
+                <div className="rounded-xl bg-muted/60 p-3">
+                  <p className="text-sm font-medium">
+                    Original · {source.name} · {source.seconds.toFixed(1)}s
+                  </p>
+                  <Waveform channels={source.channels} label="Original waveform" />
+                  <audio
+                    ref={originalRef}
+                    controls
+                    src={source.url}
+                    className="mt-1 w-full"
+                    onPlay={() => setAb("original")}
+                  />
+                </div>
+                <div className="rounded-xl border p-3">
+                  <p className="flex items-center gap-2 text-sm font-medium">
+                    <Sparkles className="h-4 w-4 text-primary" /> Enhanced · {presetLabel}
+                    {processing && <Loader2 className="h-4 w-4 animate-spin" />}
+                  </p>
+                  <Waveform channels={result.channels} label="Enhanced waveform" />
+                  <audio
+                    ref={enhancedRef}
+                    controls
+                    src={result.url}
+                    className="mt-1 w-full"
+                    onPlay={() => setAb("enhanced")}
+                  />
+                  <div className="mt-2 flex gap-2" role="group" aria-label="A/B compare">
+                    <Button
+                      size="sm"
+                      variant={ab === "original" ? "default" : "outline"}
+                      onClick={() => switchAb("original")}
+                    >
+                      A · Original
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant={ab === "enhanced" ? "default" : "outline"}
+                      onClick={() => switchAb("enhanced")}
+                    >
+                      B · Enhanced
+                    </Button>
+                    <span className="self-center text-xs text-muted-foreground">
+                      Switching keeps your place.
+                    </span>
+                  </div>
+                </div>
+                <table className="w-full text-sm" aria-label="Before and after measurements">
+                  <thead>
+                    <tr className="text-left text-muted-foreground">
+                      <th className="py-1 pr-3 font-medium">Measured</th>
+                      <th className="py-1 pr-3 font-medium">Before</th>
+                      <th className="py-1 font-medium">After</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <StatsRow
+                      label="Loudness (integrated)"
+                      before={statsCells(result.before).loudness}
+                      after={statsCells(result.after).loudness}
+                    />
+                    <StatsRow
+                      label="Peak"
+                      before={statsCells(result.before).peak}
+                      after={statsCells(result.after).peak}
+                    />
+                    <StatsRow
+                      label="Noise floor (est.)"
+                      before={statsCells(result.before).noise}
+                      after={statsCells(result.after).noise}
+                    />
+                  </tbody>
+                </table>
+                <p className="text-xs text-muted-foreground">
+                  Loudness is integrated LUFS (ITU-R BS.1770), the measure Apple Podcasts and
+                  Spotify use, measured on this device. Podcast target -16, streaming -14. Peak
+                  ceiling -1 dB (sample peak), guaranteed by the limiter.
+                </p>
+              </div>
+            )}
+          </section>
+
+          <section className="rounded-2xl border bg-card p-5">
+            <h2 className="font-display text-lg font-bold">2 · Studio Sound</h2>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              {(Object.keys(ENHANCE_PRESETS) as EnhancePresetId[]).map((id) => (
+                <button
+                  key={id}
+                  onClick={() => setSettings(presetSettings(id))}
+                  aria-pressed={settings.preset === id}
+                  className={`rounded-xl border p-3 text-left ${
+                    settings.preset === id ? "border-primary bg-primary/10" : "hover:bg-muted"
+                  }`}
+                >
+                  <span className="flex items-center gap-1 text-sm font-semibold">
+                    <Wand2 className="h-4 w-4" /> {ENHANCE_PRESETS[id].label}
+                  </span>
+                  <span className="mt-1 block text-xs text-muted-foreground">
+                    {ENHANCE_PRESETS[id].blurb}
+                  </span>
+                </button>
+              ))}
+            </div>
+
+            <div className="mt-5 space-y-4">
+              <label className="block text-sm">
+                <span className="flex justify-between font-medium">
+                  Noise reduction <span>{Math.round(settings.noiseReduction * 100)}%</span>
+                </span>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={Math.round(settings.noiseReduction * 100)}
+                  onChange={(e) => tweak({ noiseReduction: Number(e.target.value) / 100 })}
+                  className="w-full accent-primary"
+                  aria-label="Noise reduction strength"
+                />
+                <span className="text-xs text-muted-foreground">
+                  Downward-expander gate set from your measured noise floor — quiets gaps, leaves
+                  speech alone. It can't remove noise underneath speech.
+                </span>
+              </label>
+              <label className="block text-sm">
+                <span className="flex justify-between font-medium">
+                  Clarity <span>{Math.round(settings.clarity * 100)}%</span>
+                </span>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={Math.round(settings.clarity * 100)}
+                  onChange={(e) => tweak({ clarity: Number(e.target.value) / 100 })}
+                  className="w-full accent-primary"
+                  aria-label="Clarity (presence EQ)"
+                />
+                <span className="text-xs text-muted-foreground">
+                  Presence EQ around 4–8 kHz, with de-ess lite taming harsh sibilance.
+                </span>
+              </label>
+              <label className="block text-sm">
+                <span className="flex justify-between font-medium">
+                  Loudness target <span>{settings.loudnessTarget} LUFS</span>
+                </span>
+                <input
+                  type="range"
+                  min={-20}
+                  max={-12}
+                  step={1}
+                  value={settings.loudnessTarget}
+                  onChange={(e) => tweak({ loudnessTarget: Number(e.target.value) })}
+                  className="w-full accent-primary"
+                  aria-label="Loudness target in LUFS"
+                />
+                <span className="text-xs text-muted-foreground">
+                  -16 podcast · -14 streaming. Compression {settings.compression}:1 evens levels
+                  first; the -1 dB limiter ceiling always applies.
+                </span>
+              </label>
+            </div>
+
+            <fieldset className="mt-5">
+              <legend className="text-sm font-medium">Stages</legend>
+              <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
+                {(
+                  [
+                    ["highPass", "Rumble cut (80 Hz)"],
+                    ["gate", "Noise gate"],
+                    ["eq", "Presence EQ"],
+                    ["deEss", "De-ess lite"],
+                    ["compressor", "Compressor"],
+                    ["normalize", "Loudness normalize"],
+                    ["limiter", "Limiter (-1 dB)"],
+                  ] as const
+                ).map(([key, label]) => (
+                  <label key={key} className="flex items-center gap-2">
+                    <Checkbox
+                      checked={!settings.bypass[key]}
+                      onCheckedChange={(v) =>
+                        setSettings((s) => ({
+                          ...s,
+                          preset: "custom",
+                          bypass: { ...s.bypass, [key]: v !== true },
+                        }))
+                      }
+                    />
+                    {label}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+
+            {result && source ? (
+              <div className="mt-5 flex flex-wrap gap-2">
+                {user ? (
+                  <Button size="sm" disabled={saving} onClick={() => void saveToLibrary()}>
+                    <Save className="mr-1 h-4 w-4" />{" "}
+                    {savedPath ? "In My Library" : "Save to Library"}
+                  </Button>
+                ) : (
+                  <Button size="sm" asChild>
+                    <Link to="/auth">Sign in to save</Link>
+                  </Button>
+                )}
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    download(result.url, enhancedFileName(source.name, presetLabel, "wav"))
+                  }
+                >
+                  <Download className="mr-1 h-4 w-4" /> WAV
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    const blob = encodeMp3Samples(result.channels, source.sampleRate);
+                    const url = URL.createObjectURL(blob);
+                    download(url, enhancedFileName(source.name, presetLabel, "mp3"));
+                    setTimeout(() => URL.revokeObjectURL(url), 5000);
+                  }}
+                >
+                  <Download className="mr-1 h-4 w-4" /> MP3
+                </Button>
+                {user && (
+                  <>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={saving}
+                      onClick={() => void sendToTimeline()}
+                    >
+                      <Layers className="mr-1 h-4 w-4" /> Send to Timeline
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      disabled={saving}
+                      onClick={() => void sendOnward("/dubbing", "Dubbing studio")}
+                    >
+                      <Languages className="mr-1 h-4 w-4" /> Dub it
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      disabled={saving}
+                      onClick={() => void sendOnward("/voice-changer", "Voice changer")}
+                    >
+                      <Repeat2 className="mr-1 h-4 w-4" /> Change voice
+                    </Button>
+                  </>
+                )}
+              </div>
+            ) : (
+              <p className="mt-5 text-sm text-muted-foreground">
+                Add a recording and the enhanced version appears here instantly — A/B it, check the
+                measured before/after, then save or download. Free either way, signed in or not.
+              </p>
+            )}
+          </section>
+        </div>,
+      )}
+      {panel("silence-trim", "Silence trimmer", <SilenceTrim source={source} />)}
+      {panel("clip-trim", "Clip trimmer", <ClipTrim source={source} />)}
+      {panel("chapter-splitter", "Chapter splitter", <ChapterSplitter source={source} />)}
+      {panel("speed-change", "Speed changer", <SpeedChange source={source} />)}
+      {panel("pitch-shift", "Pitch shifter", <PitchShift source={source} />)}
+      {panel("effects-rack", "Effects rack", <EffectsRack source={source} />)}
+      {panel("eq", "5-band EQ", <Equalizer source={source} />)}
+      {panel("reverse-loop", "Reverse & loop maker", <ReverseLoop source={source} />)}
+      {panel("stereo-tools", "Stereo tools", <StereoTools source={source} />)}
+      {panel("vocal-remover", "Vocal remover", <VocalRemover source={source} />)}
+      {panel("compressor", "Compressor", <Compressor source={source} />)}
+      {panel("deesser", "De-esser & breath control", <Deesser source={source} />)}
+      {panel("noise-reduction", "Noise reduction", <NoiseReduction source={source} />)}
+      {panel("audio-joiner", "Audio joiner", <AudioJoiner source={source} />)}
+      {panel("hum-remover", "Hum remover", <HumRemover source={source} />)}
+      {panel("spectrogram", "Spectrogram & analysis", <Spectrogram source={source} />)}
+      {panel("ringtone", "Ringtone maker", <RingtoneMaker source={source} />)}
+      {panel("bpm-key", "BPM & key detection", <BpmKey source={source} />)}
+      {panel("audio-converter", "Audio converter", <AudioConverter source={source} />)}
+      {panel("lrc-maker", "Karaoke lyrics / LRC maker", <LrcMaker source={source} />)}
+      {panel("tag-editor", "Metadata tag editor", <TagEditor />)}
+      {panel("loudness-timeline", "Loudness timeline meter", <LoudnessTimeline source={source} />)}
     </div>
   );
 }
