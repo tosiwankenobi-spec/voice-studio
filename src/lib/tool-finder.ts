@@ -251,6 +251,23 @@ export const STUDIO_TOOLS: StudioTool[] = [
       "chapter levels",
     ],
   },
+  {
+    id: "batch-normalize",
+    name: "Batch loudness normalizer",
+    category: "Export",
+    blurb: "Many files to one loudness target",
+    keywords: [
+      "batch normalize",
+      "batch normalise",
+      "normalize all",
+      "same loudness",
+      "consistent levels",
+      "level matching",
+      "episodes same volume",
+      "chapters same volume",
+      "loudness matching",
+    ],
+  },
 ];
 
 export const toolById = (id: string): StudioTool | undefined =>

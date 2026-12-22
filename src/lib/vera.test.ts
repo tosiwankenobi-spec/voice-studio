@@ -209,6 +209,15 @@ describe("Vera instant answers", () => {
       "acx-check",
     );
     expect(instantAnswer("Turn my book into an audiobook", "/")?.topicId).toBe("batch-audiobook");
+    expect(instantAnswer("Batch normalize my chapters to ACX levels", "/")?.topicId).toBe(
+      "batch-normalize",
+    );
+    expect(instantAnswer("Make all my episodes the same volume", "/")?.topicId).toBe(
+      "batch-normalize",
+    );
+    expect(instantAnswer("Normalize all these files to -16 LUFS", "/")?.topicId).toBe(
+      "batch-normalize",
+    );
     expect(instantAnswer("How do I remove background noise?", "/")?.topicId).toBe(
       "noise-reduction",
     );

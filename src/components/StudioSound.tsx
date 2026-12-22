@@ -45,6 +45,7 @@ import { Declipper } from "@/components/Declipper";
 import { Declicker } from "@/components/Declicker";
 import { RepairChain } from "@/components/RepairChain";
 import { AcxCheck } from "@/components/AcxCheck";
+import { BatchNormalize } from "@/components/BatchNormalize";
 import { ToolFinder } from "@/components/ToolFinder";
 import { STUDIO_TOOLS } from "@/lib/tool-finder";
 import { useAuth } from "@/hooks/useAuth";
@@ -797,6 +798,7 @@ export function StudioSound() {
       {panel("declipper", "De-clipper / clip repair", <Declipper source={source} />)}
       {panel("declicker", "Click & pop remover", <Declicker source={source} />)}
       {panel("acx-check", "ACX / Audible audiobook checker", <AcxCheck source={source} />)}
+      {panel("batch-normalize", "Batch loudness normalizer", <BatchNormalize source={source} />)}
     </div>
   );
 }

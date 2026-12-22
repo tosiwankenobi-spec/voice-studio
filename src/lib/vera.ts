@@ -2001,6 +2001,23 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
+    id: "batch-normalize",
+    title: "Batch loudness normalizer",
+    keywords: [
+      "batch normalize",
+      "batch normalise",
+      "normalize all my files",
+      "same loudness",
+      "consistent levels across",
+      "episodes same volume",
+      "chapters same volume",
+      "level matching",
+    ],
+    answer:
+      "The Batch loudness normalizer panel on the Studio Sound page (/enhance, under the ACX checker) brings up to 20 files to one loudness target, free and entirely in your browser — nothing is uploaded, and originals are never overwritten. Add files by upload, the recording above, or My Library picks; each row is measured first (integrated LUFS, peak, RMS, duration). Pick a target — Podcast -16 LUFS, YouTube/streaming -14, Broadcast -23, ACX audiobook -20.5 dB RMS with a -3 dB peak ceiling, or a custom LUFS between -30 and -8 — then Normalize all. Every file gets one static gain through a peak ceiling (-1 dB, or -3 for ACX), is re-measured, and the table shows before → after with the gain applied; the level spread across the batch (loudest minus quietest) is shown before and after so you can see the consistency improve. Download files individually as WAV or MP3 (ACX mode exports 192 kbps MP3), zip them all, or save them all to My Library labelled like 'Normalized · Podcast -16 LUFS' behind a confirm, with progress and an honest count if any save fails. Honest limits: one static gain per file, so dynamics inside a file don't change — a file with huge peaks and a quiet body may land short of target because the ceiling stops it without squashing, and those files are flagged with the reason rather than hidden; silent files are copied unchanged. Signed out you can normalize and download; saving needs sign-in.",
+    actions: ["/enhance", "/library"],
+  },
+  {
     id: "vera-help",
     title: "About Vera",
     keywords: ["vera", "who are you", "help agent", "assistant", "chatbot", "ask vera"],
@@ -2457,6 +2474,16 @@ export function instantAnswer(
     /\b(make|add|put|use|tag|last line|first line|ending|beginning)\b/.test(norm)
   ) {
     return topicInstant(topicById("emotion-tags"));
+  }
+  // Batch-normalize cues: "batch normalize my chapters", "make all
+  // episodes the same volume" — before ACX and batch/audiobook so the
+  // word "batch" doesn't land in chapter generation.
+  if (
+    /\b(batch (loudness )?normali[sz]e|normali[sz]e (all )?(my |the |these |multiple )?(files|chapters|episodes|recordings|clips)|same (loudness|volume|level) (across|for)|make (all|my|the) [a-z ]{0,30}same (volume|loudness|level)|consistent (loudness|levels|volume) (across|between)|level matching|match (the )?(loudness|levels|volume) (of|across|between))\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("batch-normalize"));
   }
   // ACX cues: "does my chapter meet ACX specs?", "audible
   // requirements" — before batch/audiobook so compliance questions
