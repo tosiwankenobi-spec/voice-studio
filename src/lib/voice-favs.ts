@@ -143,10 +143,11 @@ export type CompareSideResult =
 
 export type CompareOutcome = {
   /**
-   * Credits the ledger will show. Usage reserves BEFORE the provider call
-   * and attempts count, so a side that failed after reserving still
-   * charges; a side blocked before reserving (credit/premium limit,
-   * sign-in) does not. The Usage page is the exact record.
+   * Credits the ledger will show. A side blocked before reserving
+   * (credit/premium limit, sign-in) charges nothing, and a provider-side
+   * failure (provider out of credits, rate limit, outage) is refunded
+   * automatically. Other post-reserve failures can still count. The Usage
+   * page is the exact record.
    */
   chargedCredits: number;
   succeeded: number;
@@ -155,7 +156,7 @@ export type CompareOutcome = {
 };
 
 const PRE_RESERVE_ERROR =
-  /not enough|credits left|premium voices are capped|sign in|trial has|limit/i;
+  /not enough|credits left|premium voices are capped|sign in|trial has|limit|weren't charged|provider is out of credits/i;
 
 /** Honest partial-failure summary for a finished compare run. */
 export function compareOutcome(a: CompareSideResult, b: CompareSideResult): CompareOutcome {
@@ -171,8 +172,8 @@ export function compareOutcome(a: CompareSideResult, b: CompareSideResult): Comp
     succeeded === 2
       ? `Both voices generated — ${chargedCredits} credits charged.`
       : succeeded === 1
-        ? `One voice generated, one failed — ${chargedCredits} credits charged in total (a failed attempt can still count; the Usage page shows the exact ledger). Nothing was retried automatically.`
-        : `Both voices failed — ${chargedCredits} credits charged (attempts can still count; check the Usage page). Nothing was retried automatically.`;
+        ? `One voice generated, one failed — ${chargedCredits} credits charged in total (provider failures are refunded; the Usage page shows the exact ledger). Nothing was retried automatically.`
+        : `Both voices failed — ${chargedCredits} credits charged (provider failures are refunded; check the Usage page). Nothing was retried automatically.`;
   return { chargedCredits, succeeded, failed, summary };
 }
 

@@ -1145,7 +1145,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "too many",
     ],
     answer:
-      "If generation fails, read the message — it names the cause: out of credits or a cap (see Usage), too many AI calls (60 in 10 minutes; wait a few minutes), a file problem (recordings up to 25 MB), missing consent for a voice copy, or a provider hiccup (retry once). Credits are reserved per attempt, so check Usage before retrying repeatedly. Keep the tab open during video export. If the same step fails twice with the same message, note the exact wording — that message is the fastest route to a fix.",
+      "If generation fails, read the message — it names the cause: your own credits or a cap (see Usage), too many AI calls (60 in 10 minutes; wait a few minutes), a file problem (recordings up to 25 MB), missing consent for a voice copy, or a provider problem. If the message says Vocalis's AI provider is out of credits, that's the provider's balance, not yours — your Vocalis credits are untouched, the failed attempt isn't charged, and premium/copied voices usually still work while stock voices, writing help and transcription wait for the provider. Provider failures (out of credits, rate limits, outages) are refunded automatically; check Usage to see the exact ledger. Keep the tab open during video export. If the same step fails twice with the same message, note the exact wording — that message is the fastest route to a fix.",
     actions: ["/usage"],
   },
   {

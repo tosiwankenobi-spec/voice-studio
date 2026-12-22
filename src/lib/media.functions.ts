@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { recordAIUsage } from "@/lib/usage";
+import { recordAIUsage, refundOnProviderFailure } from "@/lib/usage";
+import { gatewayFailureError } from "@/lib/provider-error";
 
 const GATEWAY = "https://ai.gateway.lovable.dev";
 const CLAUDE_MODEL = "anthropic/claude-sonnet-5";
@@ -21,9 +22,7 @@ async function failure(res: Response) {
   } catch {
     /* Keep the provider response when it is not JSON. */
   }
-  if (res.status === 402) return new Error("Out of AI credits. Please top up to continue.");
-  if (res.status === 429) return new Error("Too many requests — wait a moment and try again.");
-  return new Error(`AI request failed (${res.status}): ${String(msg).slice(0, 300)}`);
+  return gatewayFailureError(res.status, String(msg));
 }
 
 export type PlannedScene = { narration: string; imagePrompt: string; motion: string };
@@ -37,66 +36,68 @@ export const planScenes = createServerFn({ method: "POST" })
     return { script, look: String(d.look ?? "").slice(0, 300) };
   })
   .handler(async ({ data, context }) => {
-    await recordAIUsage(context, "scene_planning", 1);
-    const res = await fetch(`${GATEWAY}/v1/messages`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${key()}`,
-        "Content-Type": "application/json",
-        "X-Lovable-AIG-SDK": "fetch",
-      },
-      body: JSON.stringify({
-        model: CLAUDE_MODEL,
-        max_tokens: 32000,
-        stream: true,
-        system:
-          'You turn a voiceover script into video scenes. Split the WHOLE script, word for word, into consecutive scenes of 1-3 sentences (roughly 5-15 seconds of speech each). Never skip, shorten or rewrite narration. For each scene write a vivid, specific image prompt (subject, setting, lighting, camera framing, style) that illustrates it, and a short camera/motion description for animating it. Keep a consistent visual style across scenes. Return ONLY a JSON array: [{"narration":"...","imagePrompt":"...","motion":"..."}]. No markdown.',
-        messages: [
-          {
-            role: "user",
-            content: `Visual style: ${data.look || "cinematic, photorealistic"}\n\nScript:\n"""\n${data.script}\n"""`,
-          },
-        ],
-      }),
-    });
-    if (!res.ok || !res.body) throw await failure(res);
-    const reader = res.body.getReader();
-    const dec = new TextDecoder();
-    let buf = "";
-    let out = "";
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      buf += dec.decode(value, { stream: true });
-      const lines = buf.split("\n");
-      buf = lines.pop() ?? "";
-      for (const line of lines) {
-        if (!line.startsWith("data:")) continue;
-        try {
-          const ev = JSON.parse(line.slice(5).trim());
-          if (ev.type === "content_block_delta" && ev.delta?.type === "text_delta")
-            out += ev.delta.text;
-          if (ev.type === "message_delta" && ev.delta?.stop_reason === "refusal")
-            throw new Error("Claude declined this request.");
-          if (ev.type === "error") throw new Error(ev.error?.message ?? "Claude failed.");
-        } catch (e) {
-          if (e instanceof Error && !(e instanceof SyntaxError)) throw e;
+    const reservation = await recordAIUsage(context, "scene_planning", 1);
+    return refundOnProviderFailure(context, reservation, async () => {
+      const res = await fetch(`${GATEWAY}/v1/messages`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${key()}`,
+          "Content-Type": "application/json",
+          "X-Lovable-AIG-SDK": "fetch",
+        },
+        body: JSON.stringify({
+          model: CLAUDE_MODEL,
+          max_tokens: 32000,
+          stream: true,
+          system:
+            'You turn a voiceover script into video scenes. Split the WHOLE script, word for word, into consecutive scenes of 1-3 sentences (roughly 5-15 seconds of speech each). Never skip, shorten or rewrite narration. For each scene write a vivid, specific image prompt (subject, setting, lighting, camera framing, style) that illustrates it, and a short camera/motion description for animating it. Keep a consistent visual style across scenes. Return ONLY a JSON array: [{"narration":"...","imagePrompt":"...","motion":"..."}]. No markdown.',
+          messages: [
+            {
+              role: "user",
+              content: `Visual style: ${data.look || "cinematic, photorealistic"}\n\nScript:\n"""\n${data.script}\n"""`,
+            },
+          ],
+        }),
+      });
+      if (!res.ok || !res.body) throw await failure(res);
+      const reader = res.body.getReader();
+      const dec = new TextDecoder();
+      let buf = "";
+      let out = "";
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        const lines = buf.split("\n");
+        buf = lines.pop() ?? "";
+        for (const line of lines) {
+          if (!line.startsWith("data:")) continue;
+          try {
+            const ev = JSON.parse(line.slice(5).trim());
+            if (ev.type === "content_block_delta" && ev.delta?.type === "text_delta")
+              out += ev.delta.text;
+            if (ev.type === "message_delta" && ev.delta?.stop_reason === "refusal")
+              throw new Error("Claude declined this request.");
+            if (ev.type === "error") throw new Error(ev.error?.message ?? "Claude failed.");
+          } catch (e) {
+            if (e instanceof Error && !(e instanceof SyntaxError)) throw e;
+          }
         }
       }
-    }
-    const start = out.indexOf("[");
-    const end = out.lastIndexOf("]");
-    if (start < 0 || end < start) throw new Error("Couldn't plan scenes — try again.");
-    const arr = JSON.parse(out.slice(start, end + 1)) as PlannedScene[];
-    const scenes = arr
-      .filter((s) => s && typeof s.narration === "string" && s.narration.trim())
-      .map((s) => ({
-        narration: s.narration.trim(),
-        imagePrompt: String(s.imagePrompt ?? s.narration).trim(),
-        motion: String(s.motion ?? "slow cinematic push-in").trim(),
-      }));
-    if (!scenes.length) throw new Error("Couldn't plan scenes — try again.");
-    return { scenes };
+      const start = out.indexOf("[");
+      const end = out.lastIndexOf("]");
+      if (start < 0 || end < start) throw new Error("Couldn't plan scenes — try again.");
+      const arr = JSON.parse(out.slice(start, end + 1)) as PlannedScene[];
+      const scenes = arr
+        .filter((s) => s && typeof s.narration === "string" && s.narration.trim())
+        .map((s) => ({
+          narration: s.narration.trim(),
+          imagePrompt: String(s.imagePrompt ?? s.narration).trim(),
+          motion: String(s.motion ?? "slow cinematic push-in").trim(),
+        }));
+      if (!scenes.length) throw new Error("Couldn't plan scenes — try again.");
+      return { scenes };
+    });
   });
 
 export const startVideo = createServerFn({ method: "POST" })
@@ -120,31 +121,33 @@ export const startVideo = createServerFn({ method: "POST" })
     },
   )
   .handler(async ({ data, context }) => {
-    await recordAIUsage(context, "video", data.seconds);
-    const text = `${data.prompt}. In a single continuous shot, no scene cuts. No dialogue. Soft ambient sound only.`;
-    const input = data.image
-      ? [
-          { type: "image", data: data.image.data, mime_type: data.image.mime },
-          { type: "text", text: `Animate this image <FIRST_FRAME>: ${text}` },
-        ]
-      : text;
-    const res = await fetch(`${GATEWAY}/v1/videos`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key()}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: VIDEO_MODEL,
-        input,
-        response_format: {
-          type: "video",
-          resolution: "720p",
-          duration: `${data.seconds}s`,
-          aspect_ratio: "16:9",
-        },
-      }),
+    const reservation = await recordAIUsage(context, "video", data.seconds);
+    return refundOnProviderFailure(context, reservation, async () => {
+      const text = `${data.prompt}. In a single continuous shot, no scene cuts. No dialogue. Soft ambient sound only.`;
+      const input = data.image
+        ? [
+            { type: "image", data: data.image.data, mime_type: data.image.mime },
+            { type: "text", text: `Animate this image <FIRST_FRAME>: ${text}` },
+          ]
+        : text;
+      const res = await fetch(`${GATEWAY}/v1/videos`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${key()}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: VIDEO_MODEL,
+          input,
+          response_format: {
+            type: "video",
+            resolution: "720p",
+            duration: `${data.seconds}s`,
+            aspect_ratio: "16:9",
+          },
+        }),
+      });
+      if (!res.ok) throw await failure(res);
+      const job = (await res.json()) as { id: string };
+      return { id: job.id };
     });
-    if (!res.ok) throw await failure(res);
-    const job = (await res.json()) as { id: string };
-    return { id: job.id };
   });
 
 export const checkVideo = createServerFn({ method: "POST" })

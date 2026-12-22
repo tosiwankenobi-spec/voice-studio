@@ -456,7 +456,7 @@ export function VoiceChanger() {
         {state === "failed" && (
           <p className="mt-3 flex items-start gap-1 text-sm text-destructive">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> Conversion failed — check the
-            message above and try again. A failed attempt still counts toward AI usage limits.
+            message above and try again. Provider failures are refunded automatically.
           </p>
         )}
 

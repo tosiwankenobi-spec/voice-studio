@@ -13,7 +13,16 @@ const state = vi.hoisted(() => ({
   previews: 0,
 }));
 vi.mock("@/integrations/supabase/auth-middleware", () => ({ requireSupabaseAuth: "auth" }));
-vi.mock("@/lib/usage", () => ({ recordAIUsage: vi.fn(), UsageLimitError: class extends Error {} }));
+vi.mock("@/lib/usage", () => ({
+  recordAIUsage: vi.fn(async () => "res-test"),
+  refundAIUsage: vi.fn(async () => true),
+  refundOnProviderFailure: async (
+    _context: unknown,
+    _reservation: unknown,
+    run: () => Promise<unknown>,
+  ) => run(),
+  UsageLimitError: class extends Error {},
+}));
 vi.mock("@tanstack/react-start", () => ({
   createServerOnlyFn: (fn: unknown) => fn,
   createServerFn: () => {

@@ -1,3 +1,5 @@
+import { gatewayFailureError } from "./provider-error";
+
 const GATEWAY = "https://ai.gateway.lovable.dev";
 export const CLAUDE_MODEL = "anthropic/claude-sonnet-5";
 
@@ -16,9 +18,7 @@ export async function gatewayFailure(res: Response) {
   } catch {
     // Not JSON — keep the raw body.
   }
-  if (res.status === 402) return new Error("Out of AI credits. Please top up to continue.");
-  if (res.status === 429) return new Error("Too many requests — wait a moment and try again.");
-  return new Error(`AI request failed (${res.status}): ${String(msg).slice(0, 300)}`);
+  return gatewayFailureError(res.status, String(msg));
 }
 
 /** Calls Claude through the Lovable AI gateway (streamed) and returns the full text reply. */

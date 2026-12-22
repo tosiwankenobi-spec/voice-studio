@@ -3,6 +3,8 @@ import type { Database } from "@/integrations/supabase/types";
 import { parseTaggedScript, segmentDelivery } from "./emotion-tags";
 import { chunkText, silenceWavLike, stitchAudio, MAX_TTS_REQUEST_CHARS } from "./long-form";
 import { deliveryPrompt, type Delivery } from "./take-delivery";
+import { gatewayFailureError, isRefundableFailure } from "./provider-error";
+import { refundAIUsage } from "./usage";
 
 /**
  * Shared stock-voice (Gemini) speech synthesis. The Voice studio server
@@ -33,9 +35,7 @@ async function gatewayFailure(res: Response) {
   } catch {
     /* Keep the provider response when it is not JSON. */
   }
-  if (res.status === 402) return new Error("Out of AI credits. Please top up to continue.");
-  if (res.status === 429) return new Error("Too many requests — wait a moment and try again.");
-  return new Error(`AI request failed (${res.status}): ${String(msg).slice(0, 300)}`);
+  return gatewayFailureError(res.status, String(msg));
 }
 
 export async function synthesizeStockSpeech(
@@ -47,7 +47,7 @@ export async function synthesizeStockSpeech(
     delivery?: Delivery | null;
     useDictionary?: boolean;
     /** Reserve usage for the exact spoken text; throw to abort before spend. */
-    reserve: (spoken: string) => Promise<void>;
+    reserve: (spoken: string) => Promise<string | null | void>;
   },
 ): Promise<{ audio: Uint8Array; mime: string; spoken: string }> {
   const style = input.style ?? "";
@@ -66,54 +66,62 @@ export async function synthesizeStockSpeech(
     segments.map((s) => s.text),
     dictionary,
   );
-  await input.reserve(spoken);
-
-  const parts: Uint8Array[] = [];
-  let mime = "audio/wav";
-  for (const [si, segment] of segments.entries()) {
-    const delivery = segmentDelivery(input.delivery ?? null, segment);
-    const segmentStyle = [
-      style,
-      delivery ? deliveryPrompt({ ...delivery, pause: 0 }) : "",
-      ...segment.tags.map((t) => t.prompt ?? "").filter(Boolean),
-    ]
-      .filter(Boolean)
-      .join(". ");
-    // Long-form: chunk to the per-request cap (leaving room for the style
-    // prompt), voice each chunk in order, then stitch into one file.
-    const chunks = chunkText(pronounced[si]!, MAX_TTS_REQUEST_CHARS - segmentStyle.length - 2);
-    for (const [ci, chunk] of chunks.entries()) {
-      // The delivery end-pause belongs only on the very final chunk.
-      const isFinal = si === segments.length - 1 && ci === chunks.length - 1;
-      const chunkStyle =
-        isFinal && delivery?.pause
-          ? [style, deliveryPrompt(delivery)].filter(Boolean).join(". ")
-          : segmentStyle;
-      const text = chunkStyle ? `${chunkStyle}: ${chunk}` : chunk;
-      const res = await fetch(`${GATEWAY}/v1/audio/speech`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${gatewayKey()}`, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: TTS_MODEL,
-          contents: [{ role: "user", parts: [{ text }] }],
-          generationConfig: {
-            responseModalities: ["AUDIO"],
-            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: input.voiceName } } },
-          },
-          stream_format: "audio",
-        }),
-      });
-      if (!res.ok) throw await gatewayFailure(res);
-      mime = res.headers.get("content-type") || mime;
-      const audio = new Uint8Array(await res.arrayBuffer());
-      // [pause] becomes real silence in the same WAV format, inserted
-      // before this segment's first chunk.
-      if (segment.pauseBefore > 0 && parts.length && chunk === chunks[0]) {
-        const silence = silenceWavLike(parts[parts.length - 1]!, segment.pauseBefore);
-        if (silence) parts.push(silence);
+  const reservation = await input.reserve(spoken);
+  try {
+    const parts: Uint8Array[] = [];
+    let mime = "audio/wav";
+    for (const [si, segment] of segments.entries()) {
+      const delivery = segmentDelivery(input.delivery ?? null, segment);
+      const segmentStyle = [
+        style,
+        delivery ? deliveryPrompt({ ...delivery, pause: 0 }) : "",
+        ...segment.tags.map((t) => t.prompt ?? "").filter(Boolean),
+      ]
+        .filter(Boolean)
+        .join(". ");
+      // Long-form: chunk to the per-request cap (leaving room for the style
+      // prompt), voice each chunk in order, then stitch into one file.
+      const chunks = chunkText(pronounced[si]!, MAX_TTS_REQUEST_CHARS - segmentStyle.length - 2);
+      for (const [ci, chunk] of chunks.entries()) {
+        // The delivery end-pause belongs only on the very final chunk.
+        const isFinal = si === segments.length - 1 && ci === chunks.length - 1;
+        const chunkStyle =
+          isFinal && delivery?.pause
+            ? [style, deliveryPrompt(delivery)].filter(Boolean).join(". ")
+            : segmentStyle;
+        const text = chunkStyle ? `${chunkStyle}: ${chunk}` : chunk;
+        const res = await fetch(`${GATEWAY}/v1/audio/speech`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${gatewayKey()}`, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model: TTS_MODEL,
+            contents: [{ role: "user", parts: [{ text }] }],
+            generationConfig: {
+              responseModalities: ["AUDIO"],
+              speechConfig: {
+                voiceConfig: { prebuiltVoiceConfig: { voiceName: input.voiceName } },
+              },
+            },
+            stream_format: "audio",
+          }),
+        });
+        if (!res.ok) throw await gatewayFailure(res);
+        mime = res.headers.get("content-type") || mime;
+        const audio = new Uint8Array(await res.arrayBuffer());
+        // [pause] becomes real silence in the same WAV format, inserted
+        // before this segment's first chunk.
+        if (segment.pauseBefore > 0 && parts.length && chunk === chunks[0]) {
+          const silence = silenceWavLike(parts[parts.length - 1]!, segment.pauseBefore);
+          if (silence) parts.push(silence);
+        }
+        parts.push(audio);
       }
-      parts.push(audio);
     }
+    return { audio: stitchAudio(parts, mime), mime, spoken };
+  } catch (e) {
+    // Provider-side failure (e.g. gateway out of credits): the user got no
+    // audio, so the reservation is refunded — no Vocalis credits deducted.
+    if (isRefundableFailure(e)) await refundAIUsage(context, reservation ?? null);
+    throw e;
   }
-  return { audio: stitchAudio(parts, mime), mime, spoken };
 }

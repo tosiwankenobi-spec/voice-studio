@@ -2,17 +2,26 @@ import { describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 vi.mock("@tanstack/react-start", () => ({ createServerOnlyFn: (fn: unknown) => fn }));
-import { recordAIUsage } from "./usage";
+const adminUpdate = vi.fn();
+vi.mock("@/integrations/supabase/client.server", () => ({
+  supabaseAdmin: { from: () => ({ update: adminUpdate }) },
+}));
+import { recordAIUsage, refundAIUsage, refundOnProviderFailure } from "./usage";
+import { gatewayFailureError } from "./provider-error";
 
 function setup(count: number | null = 0, readError: unknown = null, writeError: unknown = null) {
   const rows: { user_id: string; kind: string; units: number }[] = [];
   const gt = vi.fn(async () => ({ count, error: readError }));
   const eq = vi.fn(() => ({ gt }));
   const select = vi.fn(() => ({ eq }));
-  const insert = vi.fn(async (row: (typeof rows)[number]) => {
-    rows.push(row);
-    return { error: writeError };
-  });
+  const insert = vi.fn((row: (typeof rows)[number]) => ({
+    select: () => ({
+      single: async () => {
+        if (!writeError) rows.push(row);
+        return { data: writeError ? null : { id: "res-1" }, error: writeError };
+      },
+    }),
+  }));
   const planSelect = vi.fn(() => ({
     eq: () => ({ maybeSingle: async () => ({ data: { plan: "full" }, error: null }) }),
   }));
@@ -21,7 +30,11 @@ function setup(count: number | null = 0, readError: unknown = null, writeError: 
       table === "account_plans"
         ? { select: planSelect }
         : table === "subscriptions"
-          ? { select: () => ({ eq: () => ({ order: () => ({ limit: async () => ({ data: [], error: null }) }) }) }) }
+          ? {
+              select: () => ({
+                eq: () => ({ order: () => ({ limit: async () => ({ data: [], error: null }) }) }),
+              }),
+            }
           : { select, insert },
     ),
   } as unknown as SupabaseClient<Database>;
@@ -86,21 +99,31 @@ describe("AI usage reservations", () => {
     const supabase = {
       from: vi.fn((table: string) =>
         table === "account_plans"
-          ? { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { plan: "trial" }, error: null }) }) }) }
-          : table === "subscriptions"
-            ? { select: () => ({ eq: () => ({ order: () => ({ limit: async () => ({ data: [], error: null }) }) }) }) }
-            : {
+          ? {
               select: () => ({
-                eq: () => ({
-                  gt: async () => ({ count: 0, error: null }),
-                  limit: async () => ({ data: [{ kind: "image", units: 37 }], error: null }),
-                }),
+                eq: () => ({ maybeSingle: async () => ({ data: { plan: "trial" }, error: null }) }),
               }),
-              insert,
-            },
+            }
+          : table === "subscriptions"
+            ? {
+                select: () => ({
+                  eq: () => ({ order: () => ({ limit: async () => ({ data: [], error: null }) }) }),
+                }),
+              }
+            : {
+                select: () => ({
+                  eq: () => ({
+                    gt: async () => ({ count: 0, error: null }),
+                    limit: async () => ({ data: [{ kind: "image", units: 37 }], error: null }),
+                  }),
+                }),
+                insert,
+              },
       ),
     } as unknown as SupabaseClient<Database>;
-    await expect(recordAIUsage({ supabase, userId: "new" }, "image", 1)).rejects.toThrow("free trial");
+    await expect(recordAIUsage({ supabase, userId: "new" }, "image", 1)).rejects.toThrow(
+      "free trial",
+    );
     expect(insert).not.toHaveBeenCalled();
   });
 });
@@ -112,11 +135,17 @@ describe("missing subscriptions schema", () => {
       code: "PGRST205",
       message: "Could not find the table 'public.subscriptions' in the schema cache",
     };
-    const insert = vi.fn(async () => ({ error: null }));
+    const insert = vi.fn(() => ({
+      select: () => ({ single: async () => ({ data: { id: "res-1" }, error: null }) }),
+    }));
     const supabase = {
       from: vi.fn((table: string) =>
         table === "account_plans"
-          ? { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { plan: "full" }, error: null }) }) }) }
+          ? {
+              select: () => ({
+                eq: () => ({ maybeSingle: async () => ({ data: { plan: "full" }, error: null }) }),
+              }),
+            }
           : table === "subscriptions"
             ? {
                 select: () => {
@@ -136,5 +165,71 @@ describe("missing subscriptions schema", () => {
     } as unknown as SupabaseClient<Database>;
     await recordAIUsage({ supabase, userId: "owner" }, "image", 1);
     expect(insert).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("provider-failure refunds", () => {
+  function adminChain(error: unknown = null) {
+    const calls: [string, unknown][] = [];
+    const chain: Record<string, unknown> = {};
+    for (const m of ["eq", "gt"]) {
+      chain[m] = vi.fn((col: string, val: unknown) => {
+        calls.push([`${m}:${col}`, val]);
+        return m === "gt" ? Promise.resolve({ error }) : chain;
+      });
+    }
+    adminUpdate.mockImplementation((patch: unknown) => {
+      calls.push(["update", patch]);
+      return chain;
+    });
+    return calls;
+  }
+
+  it("recordAIUsage returns the reservation id", async () => {
+    const s = setup();
+    await expect(recordAIUsage(s.context, "tts", 5)).resolves.toBe("res-1");
+  });
+
+  it("refund zeroes units on exactly that row and owner", async () => {
+    const calls = adminChain();
+    const s = setup();
+    await expect(refundAIUsage(s.context, "res-9")).resolves.toBe(true);
+    expect(calls).toEqual([
+      ["update", { units: 0 }],
+      ["eq:id", "res-9"],
+      ["eq:user_id", "owner"],
+      ["gt:units", 0],
+    ]);
+  });
+
+  it("refund without an id is a no-op; admin errors never throw", async () => {
+    adminUpdate.mockClear();
+    const s = setup();
+    await expect(refundAIUsage(s.context, null)).resolves.toBe(false);
+    expect(adminUpdate).not.toHaveBeenCalled();
+    adminChain(new Error("offline"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    await expect(refundAIUsage(s.context, "res-9")).resolves.toBe(false);
+  });
+
+  it("wrapper refunds provider failures but not user errors", async () => {
+    const s = setup();
+    let calls = adminChain();
+    await expect(
+      refundOnProviderFailure(s.context, "res-1", async () => {
+        throw gatewayFailureError(402);
+      }),
+    ).rejects.toThrow("AI provider is out of credits");
+    expect(calls).toContainEqual(["update", { units: 0 }]);
+
+    calls = adminChain();
+    await expect(
+      refundOnProviderFailure(s.context, "res-1", async () => {
+        throw new Error("Write something first.");
+      }),
+    ).rejects.toThrow("Write something first.");
+    expect(calls).toEqual([]);
+
+    await expect(refundOnProviderFailure(s.context, "res-1", async () => "ok")).resolves.toBe("ok");
   });
 });

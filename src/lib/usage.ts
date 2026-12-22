@@ -1,6 +1,7 @@
 import { createServerOnlyFn } from "@tanstack/react-start";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
+import { isRefundableFailure } from "./provider-error";
 
 export const AI_CALL_LIMIT = 60;
 export const AI_WINDOW_MS = 10 * 60 * 1000;
@@ -26,7 +27,13 @@ export type UsageKind =
   | "elevenlabs_preview"
   | "agent_help";
 
-/** Reservations count attempts, including provider failures; they are not billing records. */
+/**
+ * Reservations are recorded before the provider call (fail closed) and count
+ * toward the 60-calls/10-minutes limiter even when refunded. A provider-side
+ * failure (gateway/ElevenLabs 402/429/5xx, network) refunds the reservation
+ * via refundAIUsage so it deducts no credits; user errors and content
+ * refusals keep the charge. Returns the reservation row id for refunding.
+ */
 export const recordAIUsage = createServerOnlyFn(
   async (
     context: { supabase: SupabaseClient<Database>; userId: string },
@@ -116,11 +123,68 @@ export const recordAIUsage = createServerOnlyFn(
       if (reason) throw new UsageLimitError(reason);
     }
     // Deliberately not atomic: a small concurrent overshoot is accepted.
-    const saved = await context.supabase.from("usage_events").insert({
-      user_id: context.userId,
-      kind,
-      units: Math.ceil(units),
-    });
-    if (saved.error) throw new Error("Couldn't record AI usage. Please try again.");
+    const saved = await context.supabase
+      .from("usage_events")
+      .insert({
+        user_id: context.userId,
+        kind,
+        units: Math.ceil(units),
+      })
+      .select("id")
+      .single();
+    if (saved.error || !saved.data) throw new Error("Couldn't record AI usage. Please try again.");
+    return saved.data.id as string;
   },
 );
+
+/**
+ * Refund one reservation after a provider-side failure: zero its units so it
+ * deducts no credits and no premium characters, while the row itself stays
+ * for the rate limiter and the Usage ledger. Authenticated users have only
+ * SELECT/INSERT on usage_events (an UPDATE policy would let anyone zero
+ * their own usage), so the refund runs on the service-role admin client,
+ * scoped to this exact row and owner. Best-effort: never throws, so it can't
+ * mask the provider error the user needs to see.
+ */
+export const refundAIUsage = createServerOnlyFn(
+  async (
+    context: { supabase: SupabaseClient<Database>; userId: string },
+    reservationId: string | null | undefined,
+  ): Promise<boolean> => {
+    if (!reservationId) return false;
+    try {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { error } = await supabaseAdmin
+        .from("usage_events")
+        .update({ units: 0 })
+        .eq("id", reservationId)
+        .eq("user_id", context.userId)
+        .gt("units", 0);
+      if (error) {
+        console.error("usage refund failed", error);
+        return false;
+      }
+      return true;
+    } catch (e) {
+      console.error("usage refund failed", e);
+      return false;
+    }
+  },
+);
+
+/**
+ * Run a paid provider call; on a provider-side failure refund the
+ * reservation before rethrowing, so the attempt costs the user nothing.
+ */
+export async function refundOnProviderFailure<T>(
+  context: { supabase: SupabaseClient<Database>; userId: string },
+  reservationId: string | null | undefined,
+  run: () => Promise<T>,
+): Promise<T> {
+  try {
+    return await run();
+  } catch (e) {
+    if (isRefundableFailure(e)) await refundAIUsage(context, reservationId);
+    throw e;
+  }
+}

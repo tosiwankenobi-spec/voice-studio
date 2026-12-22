@@ -3,7 +3,13 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { consentMatches, requireVoiceConsent } from "@/lib/studio-validation";
 import { FREE_PREVIEW_CHARS, FREE_PREVIEWS_PER_DAY } from "@/lib/costs";
-import { recordAIUsage, UsageLimitError } from "@/lib/usage";
+import {
+  recordAIUsage,
+  refundAIUsage,
+  refundOnProviderFailure,
+  UsageLimitError,
+} from "@/lib/usage";
+import { elevenFailureError, gatewayFailureError, isRefundableFailure } from "@/lib/provider-error";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import {
@@ -66,9 +72,7 @@ async function failure(res: Response) {
   } catch {
     /* Keep the provider response when it is not JSON. */
   }
-  if (res.status === 402) return new Error("Out of AI credits. Please top up to continue.");
-  if (res.status === 429) return new Error("Too many requests — wait a moment and try again.");
-  return new Error(`AI request failed (${res.status}): ${String(msg).slice(0, 300)}`);
+  return gatewayFailureError(res.status, String(msg));
 }
 
 type Ctx = { supabase: SupabaseClient<Database>; userId: string };
@@ -95,7 +99,7 @@ async function reservePreview(
     throw new Error(
       `You've used today's ${FREE_PREVIEWS_PER_DAY} free previews. Generate the full clip instead.`,
     );
-  await recordAIUsage(context, kind, text.length);
+  return recordAIUsage(context, kind, text.length);
 }
 
 export const generateSpeech = createServerFn({ method: "POST" })
@@ -136,10 +140,10 @@ export const generateSpeech = createServerFn({ method: "POST" })
       style: data.style,
       delivery: data.delivery,
       useDictionary: data.useDictionary,
-      reserve: async (spoken) => {
-        if (data.preview) await reservePreview(context, spoken);
-        else await recordAIUsage(context, "tts", speechUnits(spoken, baseStyle));
-      },
+      reserve: async (spoken) =>
+        data.preview
+          ? reservePreview(context, spoken)
+          : recordAIUsage(context, "tts", speechUnits(spoken, baseStyle)),
     });
     return {
       audio: toBase64(audio),
@@ -158,56 +162,58 @@ export const askClaude = createServerFn({ method: "POST" })
     return { text: String(d.text ?? "").slice(0, 8000), instruction: instruction.slice(0, 1000) };
   })
   .handler(async ({ data, context }) => {
-    await recordAIUsage(context, "claude", 1);
-    const res = await fetch(`${GATEWAY}/v1/messages`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${key()}`,
-        "Content-Type": "application/json",
-        "X-Lovable-AIG-SDK": "fetch",
-      },
-      body: JSON.stringify({
-        model: CLAUDE_MODEL,
-        max_tokens: 4000,
-        stream: true,
-        system:
-          "You are a voiceover script writer inside a voice studio. Return ONLY the finished script text that will be read aloud — no titles, notes, markdown, or commentary. Write for the ear: natural rhythm, clear sentences, spelled-out numbers.",
-        messages: [
-          {
-            role: "user",
-            content: `Current script:\n"""\n${data.text || "(empty)"}\n"""\n\nRequest: ${data.instruction}`,
-          },
-        ],
-      }),
-    });
-    if (!res.ok || !res.body) throw await failure(res);
-    const reader = res.body.getReader();
-    const dec = new TextDecoder();
-    let buf = "";
-    let out = "";
-    let refused = false;
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      buf += dec.decode(value, { stream: true });
-      const lines = buf.split("\n");
-      buf = lines.pop() ?? "";
-      for (const line of lines) {
-        if (!line.startsWith("data:")) continue;
-        try {
-          const ev = JSON.parse(line.slice(5).trim());
-          if (ev.type === "content_block_delta" && ev.delta?.type === "text_delta")
-            out += ev.delta.text;
-          if (ev.type === "message_delta" && ev.delta?.stop_reason === "refusal") refused = true;
-          if (ev.type === "error") throw new Error(ev.error?.message ?? "Claude failed.");
-        } catch (e) {
-          if (e instanceof Error && !(e instanceof SyntaxError)) throw e;
+    const reservation = await recordAIUsage(context, "claude", 1);
+    return refundOnProviderFailure(context, reservation, async () => {
+      const res = await fetch(`${GATEWAY}/v1/messages`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${key()}`,
+          "Content-Type": "application/json",
+          "X-Lovable-AIG-SDK": "fetch",
+        },
+        body: JSON.stringify({
+          model: CLAUDE_MODEL,
+          max_tokens: 4000,
+          stream: true,
+          system:
+            "You are a voiceover script writer inside a voice studio. Return ONLY the finished script text that will be read aloud — no titles, notes, markdown, or commentary. Write for the ear: natural rhythm, clear sentences, spelled-out numbers.",
+          messages: [
+            {
+              role: "user",
+              content: `Current script:\n"""\n${data.text || "(empty)"}\n"""\n\nRequest: ${data.instruction}`,
+            },
+          ],
+        }),
+      });
+      if (!res.ok || !res.body) throw await failure(res);
+      const reader = res.body.getReader();
+      const dec = new TextDecoder();
+      let buf = "";
+      let out = "";
+      let refused = false;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        const lines = buf.split("\n");
+        buf = lines.pop() ?? "";
+        for (const line of lines) {
+          if (!line.startsWith("data:")) continue;
+          try {
+            const ev = JSON.parse(line.slice(5).trim());
+            if (ev.type === "content_block_delta" && ev.delta?.type === "text_delta")
+              out += ev.delta.text;
+            if (ev.type === "message_delta" && ev.delta?.stop_reason === "refusal") refused = true;
+            if (ev.type === "error") throw new Error(ev.error?.message ?? "Claude failed.");
+          } catch (e) {
+            if (e instanceof Error && !(e instanceof SyntaxError)) throw e;
+          }
         }
       }
-    }
-    if (refused) throw new Error("Claude declined this request.");
-    if (!out.trim()) throw new Error("Claude returned nothing.");
-    return { text: out.trim() };
+      if (refused) throw new Error("Claude declined this request.");
+      if (!out.trim()) throw new Error("Claude returned nothing.");
+      return { text: out.trim() };
+    });
   });
 
 const MAX_UPLOAD = 25 * 1024 * 1024;
@@ -227,28 +233,30 @@ export const transcribeRecording = createServerFn({ method: "POST" })
     return { file, seconds };
   })
   .handler(async ({ data, context }) => {
-    await recordAIUsage(context, "transcription", data.seconds);
-    const form = new FormData();
-    form.append("model", "openai/gpt-transcribe");
-    form.append("file", data.file, data.file.name);
-    form.append("response_format", "json");
-    const [res, words] = await Promise.all([
-      fetch(`${GATEWAY}/v1/audio/transcriptions`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${key()}` },
-        body: form,
-      }),
-      wordTimings(data.file, context, data.seconds).catch((e) => {
-        if (e instanceof UsageLimitError) throw e;
-        console.error("word timings failed", e);
-        return [] as TimedWord[];
-      }),
-    ]);
-    if (!res.ok) throw await failure(res);
-    const j = (await res.json()) as { text?: string };
-    const text = (j.text ?? "").trim();
-    if (!text) throw new Error("No speech was found in that recording.");
-    return { text, words };
+    const reservation = await recordAIUsage(context, "transcription", data.seconds);
+    return refundOnProviderFailure(context, reservation, async () => {
+      const form = new FormData();
+      form.append("model", "openai/gpt-transcribe");
+      form.append("file", data.file, data.file.name);
+      form.append("response_format", "json");
+      const [res, words] = await Promise.all([
+        fetch(`${GATEWAY}/v1/audio/transcriptions`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${key()}` },
+          body: form,
+        }),
+        wordTimings(data.file, context, data.seconds).catch((e) => {
+          if (e instanceof UsageLimitError) throw e;
+          console.error("word timings failed", e);
+          return [] as TimedWord[];
+        }),
+      ]);
+      if (!res.ok) throw await failure(res);
+      const j = (await res.json()) as { text?: string };
+      const text = (j.text ?? "").trim();
+      if (!text) throw new Error("No speech was found in that recording.");
+      return { text, words };
+    });
   });
 
 /** A timed word. `sp` is a speaker label ("speaker_0", …) when the recording was diarized. */
@@ -290,12 +298,24 @@ async function wordTimings(
     fd.append("file", file, file.name);
     fd.append("model_id", "scribe_v2");
     fd.append("diarize", "true");
-    await recordAIUsage(context, "word_timings_elevenlabs", seconds);
-    const r = await fetch("https://api.elevenlabs.io/v1/speech-to-text", {
-      method: "POST",
-      headers: { "xi-api-key": eleven },
-      body: fd,
-    });
+    const elevenReservation = await recordAIUsage(context, "word_timings_elevenlabs", seconds);
+    let r: Response;
+    try {
+      r = await fetch("https://api.elevenlabs.io/v1/speech-to-text", {
+        method: "POST",
+        headers: { "xi-api-key": eleven },
+        body: fd,
+      });
+    } catch (e) {
+      if (isRefundableFailure(e)) await refundAIUsage(context, elevenReservation);
+      throw e;
+    }
+    if (!r.ok) {
+      // Provider-side failure: refund before falling back to AI timings so
+      // the user isn't charged twice for one set of word timings.
+      const failure = await elevenFailure(r);
+      if (isRefundableFailure(failure)) await refundAIUsage(context, elevenReservation);
+    }
     if (r.ok) {
       const j = (await r.json()) as {
         words?: { text: string; start: number; end: number; type?: string; speaker_id?: string }[];
@@ -312,33 +332,35 @@ async function wordTimings(
   const format = ["wav", "mp3", "m4a", "ogg", "flac", "webm", "aac", "mp4"].includes(ext)
     ? ext
     : "mp3";
-  await recordAIUsage(context, "word_timings_ai", seconds);
-  const res = await fetch(`${GATEWAY}/v1/chat/completions`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${key()}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model: "google/gemini-3.8-flash",
-      response_format: { type: "json_object" },
-      messages: [
-        {
-          role: "user",
-          content: [
-            {
-              type: "text",
-              text: 'Transcribe this recording verbatim, including filler words (um, uh), and time every word precisely to 0.01 seconds from the start of the file. If more than one person speaks, label each word with its speaker as "sp": "speaker_0", "speaker_1", … in order of first appearance. Return ONLY JSON: {"words":[{"w":"word","s":start,"e":end,"sp":"speaker_0"}]}',
-            },
-            { type: "input_audio", input_audio: { data: btoa(bin), format } },
-          ],
-        },
-      ],
-    }),
+  const aiReservation = await recordAIUsage(context, "word_timings_ai", seconds);
+  return refundOnProviderFailure(context, aiReservation, async () => {
+    const res = await fetch(`${GATEWAY}/v1/chat/completions`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key()}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "google/gemini-3.8-flash",
+        response_format: { type: "json_object" },
+        messages: [
+          {
+            role: "user",
+            content: [
+              {
+                type: "text",
+                text: 'Transcribe this recording verbatim, including filler words (um, uh), and time every word precisely to 0.01 seconds from the start of the file. If more than one person speaks, label each word with its speaker as "sp": "speaker_0", "speaker_1", … in order of first appearance. Return ONLY JSON: {"words":[{"w":"word","s":start,"e":end,"sp":"speaker_0"}]}',
+              },
+              { type: "input_audio", input_audio: { data: btoa(bin), format } },
+            ],
+          },
+        ],
+      }),
+    });
+    if (!res.ok) throw await failure(res);
+    const j = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+    const raw = j.choices?.[0]?.message?.content ?? "";
+    const start = raw.indexOf("{");
+    const parsed = JSON.parse(raw.slice(start, raw.lastIndexOf("}") + 1)) as { words?: unknown };
+    return cleanWords(parsed.words);
   });
-  if (!res.ok) throw await failure(res);
-  const j = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-  const raw = j.choices?.[0]?.message?.content ?? "";
-  const start = raw.indexOf("{");
-  const parsed = JSON.parse(raw.slice(start, raw.lastIndexOf("}") + 1)) as { words?: unknown };
-  return cleanWords(parsed.words);
 }
 
 const ELEVEN = "https://api.elevenlabs.io";
@@ -358,8 +380,7 @@ async function elevenFailure(res: Response) {
   } catch {
     /* Keep the provider response when it is not JSON. */
   }
-  if (res.status === 401) return new Error(`ElevenLabs refused the request: ${msg}`);
-  return new Error(`ElevenLabs error (${res.status}): ${String(msg).slice(0, 300)}`);
+  return elevenFailureError(res.status, String(msg));
 }
 
 export const cloneMyVoice = createServerFn({ method: "POST" })
@@ -393,76 +414,78 @@ export const cloneMyVoice = createServerFn({ method: "POST" })
     };
   })
   .handler(async ({ data, context }) => {
-    await recordAIUsage(context, "voice_clone", 1);
-    // 1. Check the spoken consent before copying anything.
-    const cform = new FormData();
-    cform.append("model", "openai/gpt-transcribe");
-    cform.append("file", data.consentAudio, data.consentAudio.name || "consent.webm");
-    cform.append("response_format", "json");
-    const heard = await fetch(`${GATEWAY}/v1/audio/transcriptions`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key()}` },
-      body: cform,
-    });
-    if (!heard.ok) throw await failure(heard);
-    const transcript = String(((await heard.json()) as { text?: string }).text ?? "");
-    if (!consentMatches(transcript, data.speaker)) {
-      throw new Error(
-        "The consent recording didn't match the sentence. Read it clearly, word for word, and try again.",
-      );
-    }
-    // 2. Keep the consent recording with the voice.
-    const ext = data.consentAudio.type.includes("mp4")
-      ? "m4a"
-      : data.consentAudio.type.includes("wav")
-        ? "wav"
-        : data.consentAudio.type.includes("mpeg")
-          ? "mp3"
-          : "webm";
-    const consentPath = `${context.userId}/consent/${crypto.randomUUID()}.${ext}`;
-    const stored = await context.supabase.storage
-      .from("clips")
-      .upload(consentPath, data.consentAudio, {
-        contentType: data.consentAudio.type || "audio/webm",
+    const reservation = await recordAIUsage(context, "voice_clone", 1);
+    return refundOnProviderFailure(context, reservation, async () => {
+      // 1. Check the spoken consent before copying anything.
+      const cform = new FormData();
+      cform.append("model", "openai/gpt-transcribe");
+      cform.append("file", data.consentAudio, data.consentAudio.name || "consent.webm");
+      cform.append("response_format", "json");
+      const heard = await fetch(`${GATEWAY}/v1/audio/transcriptions`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${key()}` },
+        body: cform,
       });
-    if (stored.error) throw new Error("Couldn't save the consent recording. Please try again.");
-    const form = new FormData();
-    form.append("name", `Vocalis – ${data.file.name}`.slice(0, 100));
-    form.append("files", data.file, data.file.name);
-    form.append("remove_background_noise", "true");
-    const res = await fetch(`${ELEVEN}/v1/voices/add`, {
-      method: "POST",
-      headers: { "xi-api-key": elevenKey() },
-      body: form,
-    });
-    if (!res.ok) {
-      await context.supabase.storage.from("clips").remove([consentPath]);
-      throw await elevenFailure(res);
-    }
-    const j = (await res.json()) as { voice_id: string };
-    // Register before returning so closing the browser cannot abandon the clone.
-    const { data: row, error } = await context.supabase
-      .from("voices")
-      .insert({
-        name: data.name,
-        eleven_voice_id: j.voice_id,
-        user_id: context.userId,
-        consent_path: consentPath,
-        consented_at: new Date().toISOString(),
-      })
-      .select("id")
-      .single();
-    if (error || !row) {
-      const cleanup = await fetch(`${ELEVEN}/v1/voices/${encodeURIComponent(j.voice_id)}`, {
-        method: "DELETE",
+      if (!heard.ok) throw await failure(heard);
+      const transcript = String(((await heard.json()) as { text?: string }).text ?? "");
+      if (!consentMatches(transcript, data.speaker)) {
+        throw new Error(
+          "The consent recording didn't match the sentence. Read it clearly, word for word, and try again.",
+        );
+      }
+      // 2. Keep the consent recording with the voice.
+      const ext = data.consentAudio.type.includes("mp4")
+        ? "m4a"
+        : data.consentAudio.type.includes("wav")
+          ? "wav"
+          : data.consentAudio.type.includes("mpeg")
+            ? "mp3"
+            : "webm";
+      const consentPath = `${context.userId}/consent/${crypto.randomUUID()}.${ext}`;
+      const stored = await context.supabase.storage
+        .from("clips")
+        .upload(consentPath, data.consentAudio, {
+          contentType: data.consentAudio.type || "audio/webm",
+        });
+      if (stored.error) throw new Error("Couldn't save the consent recording. Please try again.");
+      const form = new FormData();
+      form.append("name", `Vocalis – ${data.file.name}`.slice(0, 100));
+      form.append("files", data.file, data.file.name);
+      form.append("remove_background_noise", "true");
+      const res = await fetch(`${ELEVEN}/v1/voices/add`, {
+        method: "POST",
         headers: { "xi-api-key": elevenKey() },
+        body: form,
       });
-      if (!cleanup.ok && cleanup.status !== 404)
-        console.error("Failed to clean up unsaved voice", cleanup.status);
-      await context.supabase.storage.from("clips").remove([consentPath]);
-      throw new Error("Couldn't save the copied voice. Please try again.");
-    }
-    return { id: row.id, voiceId: j.voice_id };
+      if (!res.ok) {
+        await context.supabase.storage.from("clips").remove([consentPath]);
+        throw await elevenFailure(res);
+      }
+      const j = (await res.json()) as { voice_id: string };
+      // Register before returning so closing the browser cannot abandon the clone.
+      const { data: row, error } = await context.supabase
+        .from("voices")
+        .insert({
+          name: data.name,
+          eleven_voice_id: j.voice_id,
+          user_id: context.userId,
+          consent_path: consentPath,
+          consented_at: new Date().toISOString(),
+        })
+        .select("id")
+        .single();
+      if (error || !row) {
+        const cleanup = await fetch(`${ELEVEN}/v1/voices/${encodeURIComponent(j.voice_id)}`, {
+          method: "DELETE",
+          headers: { "xi-api-key": elevenKey() },
+        });
+        if (!cleanup.ok && cleanup.status !== 404)
+          console.error("Failed to clean up unsaved voice", cleanup.status);
+        await context.supabase.storage.from("clips").remove([consentPath]);
+        throw new Error("Couldn't save the copied voice. Please try again.");
+      }
+      return { id: row.id, voiceId: j.voice_id };
+    });
   });
 
 async function fetchLibraryVoices(): Promise<LibraryVoice[]> {
@@ -523,92 +546,98 @@ async function elevenSpeak(
     segments.map((s) => s.text),
     dictionary,
   );
-  if (data.preview) await reservePreview(context, spoken, "elevenlabs_preview");
-  else await recordAIUsage(context, "cloned_tts", spoken.length);
-  const parts: Uint8Array[] = [];
-  // Flatten to (segment, chunk) jobs so alignment offsets stay in order.
-  const jobs: { segment: TaggedSegment; chunk: string; last: boolean }[] = [];
-  segments.forEach((segment, i) => {
-    for (const chunk of chunkText(pronounced[i]!)) jobs.push({ segment, chunk, last: false });
-  });
-  if (jobs.length) jobs[jobs.length - 1]!.last = true;
-  const merged: CharacterAlignment = {
-    characters: [],
-    character_start_times_seconds: [],
-    character_end_times_seconds: [],
-  };
-  let offset = 0;
-  let aligned = true;
-  for (const job of jobs) {
-    const delivery = segmentDelivery(data.delivery, job.segment);
-    const base: Delivery = delivery ?? {
-      pace: "normal",
-      emotion: "natural",
-      emphasis: "",
-      pause: 0,
+  const reservation = data.preview
+    ? await reservePreview(context, spoken, "elevenlabs_preview")
+    : await recordAIUsage(context, "cloned_tts", spoken.length);
+  try {
+    const parts: Uint8Array[] = [];
+    // Flatten to (segment, chunk) jobs so alignment offsets stay in order.
+    const jobs: { segment: TaggedSegment; chunk: string; last: boolean }[] = [];
+    segments.forEach((segment, i) => {
+      for (const chunk of chunkText(pronounced[i]!)) jobs.push({ segment, chunk, last: false });
+    });
+    if (jobs.length) jobs[jobs.length - 1]!.last = true;
+    const merged: CharacterAlignment = {
+      characters: [],
+      character_start_times_seconds: [],
+      character_end_times_seconds: [],
     };
-    const res = await fetch(
-      `${ELEVEN}/v1/text-to-speech/${data.voiceId}/with-timestamps?output_format=mp3_44100_128`,
-      {
-        method: "POST",
-        headers: { "xi-api-key": elevenKey(), "Content-Type": "application/json" },
-        body: JSON.stringify({
-          // Break goes before the segment's speech (pauseBefore) — elevenText
-          // appends its break, so prefix manually when needed.
-          text:
-            (job.segment.pauseBefore > 0 && parts.length
-              ? `<break time="${job.segment.pauseBefore}s"/>`
-              : "") + elevenText(job.chunk, { ...base, pause: job.last ? base.pause : 0 }),
-          model_id: "eleven_multilingual_v2",
-          voice_settings: {
-            ...(delivery ? elevenVoiceSettings(delivery) : { stability: 0.5, style: 0 }),
-            similarity_boost: 0.85,
-            use_speaker_boost: true,
-            ...(data.speed !== null
-              ? { speed: data.speed }
-              : delivery
-                ? { speed: deliverySpeed(delivery) }
-                : {}),
-          },
-        }),
-      },
-    );
-    if (!res.ok) throw await elevenFailure(res);
-    const j = (await res.json()) as {
-      audio_base64?: string;
-      alignment?: unknown;
-      normalized_alignment?: unknown;
-    };
-    if (!j.audio_base64) throw new Error("ElevenLabs returned no audio.");
-    parts.push(fromBase64(j.audio_base64));
-    // Prefer alignment (script as written) over normalized_alignment.
-    const a = normalizeAlignment(j.alignment) ?? normalizeAlignment(j.normalized_alignment);
-    if (!a) aligned = false;
-    else {
-      if (merged.characters.length) offset += job.segment.pauseBefore;
-      if (merged.characters.length) {
-        merged.characters.push(" ");
-        merged.character_start_times_seconds.push(offset);
-        merged.character_end_times_seconds.push(offset);
+    let offset = 0;
+    let aligned = true;
+    for (const job of jobs) {
+      const delivery = segmentDelivery(data.delivery, job.segment);
+      const base: Delivery = delivery ?? {
+        pace: "normal",
+        emotion: "natural",
+        emphasis: "",
+        pause: 0,
+      };
+      const res = await fetch(
+        `${ELEVEN}/v1/text-to-speech/${data.voiceId}/with-timestamps?output_format=mp3_44100_128`,
+        {
+          method: "POST",
+          headers: { "xi-api-key": elevenKey(), "Content-Type": "application/json" },
+          body: JSON.stringify({
+            // Break goes before the segment's speech (pauseBefore) — elevenText
+            // appends its break, so prefix manually when needed.
+            text:
+              (job.segment.pauseBefore > 0 && parts.length
+                ? `<break time="${job.segment.pauseBefore}s"/>`
+                : "") + elevenText(job.chunk, { ...base, pause: job.last ? base.pause : 0 }),
+            model_id: "eleven_multilingual_v2",
+            voice_settings: {
+              ...(delivery ? elevenVoiceSettings(delivery) : { stability: 0.5, style: 0 }),
+              similarity_boost: 0.85,
+              use_speaker_boost: true,
+              ...(data.speed !== null
+                ? { speed: data.speed }
+                : delivery
+                  ? { speed: deliverySpeed(delivery) }
+                  : {}),
+            },
+          }),
+        },
+      );
+      if (!res.ok) throw await elevenFailure(res);
+      const j = (await res.json()) as {
+        audio_base64?: string;
+        alignment?: unknown;
+        normalized_alignment?: unknown;
+      };
+      if (!j.audio_base64) throw new Error("ElevenLabs returned no audio.");
+      parts.push(fromBase64(j.audio_base64));
+      // Prefer alignment (script as written) over normalized_alignment.
+      const a = normalizeAlignment(j.alignment) ?? normalizeAlignment(j.normalized_alignment);
+      if (!a) aligned = false;
+      else {
+        if (merged.characters.length) offset += job.segment.pauseBefore;
+        if (merged.characters.length) {
+          merged.characters.push(" ");
+          merged.character_start_times_seconds.push(offset);
+          merged.character_end_times_seconds.push(offset);
+        }
+        merged.characters.push(...a.characters);
+        merged.character_start_times_seconds.push(
+          ...a.character_start_times_seconds.map((t) => t + offset),
+        );
+        merged.character_end_times_seconds.push(
+          ...a.character_end_times_seconds.map((t) => t + offset),
+        );
+        offset += a.character_end_times_seconds[a.character_end_times_seconds.length - 1] ?? 0;
       }
-      merged.characters.push(...a.characters);
-      merged.character_start_times_seconds.push(
-        ...a.character_start_times_seconds.map((t) => t + offset),
-      );
-      merged.character_end_times_seconds.push(
-        ...a.character_end_times_seconds.map((t) => t + offset),
-      );
-      offset += a.character_end_times_seconds[a.character_end_times_seconds.length - 1] ?? 0;
     }
+    const alignment = aligned && merged.characters.length ? merged : null;
+    return {
+      audio: toBase64(stitchAudio(parts, "audio/mpeg")),
+      mime: "audio/mpeg",
+      words: alignmentToWords(alignment),
+      alignment,
+      timingSource: alignment ? ("elevenlabs" as const) : ("estimated" as const),
+    };
+  } catch (e) {
+    if (isRefundableFailure(e)) await refundAIUsage(context, reservation);
+    throw e;
   }
-  const alignment = aligned && merged.characters.length ? merged : null;
-  return {
-    audio: toBase64(stitchAudio(parts, "audio/mpeg")),
-    mime: "audio/mpeg",
-    words: alignmentToWords(alignment),
-    alignment,
-    timingSource: alignment ? ("elevenlabs" as const) : ("estimated" as const),
-  };
 }
 
 const elevenInput = (d: {
@@ -731,21 +760,28 @@ export const convertVoice = createServerFn({ method: "POST" })
     ]);
     if (!library.some((v) => v.id === data.voiceId) && !owned.data)
       throw new Error("Choose a premium voice or one of your saved voices.");
-    await recordAIUsage(context, "voice_changer", data.seconds);
-    const form = new FormData();
-    form.append("audio", data.file, data.file.name || "recording.webm");
-    form.append("model_id", "eleven_multilingual_sts_v2");
-    form.append("remove_background_noise", data.removeNoise ? "true" : "false");
-    form.append(
-      "voice_settings",
-      JSON.stringify({ stability: 0.5, similarity_boost: 0.85, style: 0, use_speaker_boost: true }),
-    );
-    const res = await fetch(
-      `${ELEVEN}/v1/speech-to-speech/${data.voiceId}?output_format=mp3_44100_128`,
-      { method: "POST", headers: { "xi-api-key": elevenKey() }, body: form },
-    );
-    if (!res.ok) throw await elevenFailure(res);
-    const audio = new Uint8Array(await res.arrayBuffer());
-    if (!audio.length) throw new Error("ElevenLabs returned no audio.");
-    return { audio: toBase64(audio), mime: "audio/mpeg" };
+    const reservation = await recordAIUsage(context, "voice_changer", data.seconds);
+    return refundOnProviderFailure(context, reservation, async () => {
+      const form = new FormData();
+      form.append("audio", data.file, data.file.name || "recording.webm");
+      form.append("model_id", "eleven_multilingual_sts_v2");
+      form.append("remove_background_noise", data.removeNoise ? "true" : "false");
+      form.append(
+        "voice_settings",
+        JSON.stringify({
+          stability: 0.5,
+          similarity_boost: 0.85,
+          style: 0,
+          use_speaker_boost: true,
+        }),
+      );
+      const res = await fetch(
+        `${ELEVEN}/v1/speech-to-speech/${data.voiceId}?output_format=mp3_44100_128`,
+        { method: "POST", headers: { "xi-api-key": elevenKey() }, body: form },
+      );
+      if (!res.ok) throw await elevenFailure(res);
+      const audio = new Uint8Array(await res.arrayBuffer());
+      if (!audio.length) throw new Error("ElevenLabs returned no audio.");
+      return { audio: toBase64(audio), mime: "audio/mpeg" };
+    });
   });

@@ -276,7 +276,7 @@ export async function apiSynthesize(userId: string, input: ApiTtsInput) {
       useDictionary: true,
       reserve: async (spoken) => {
         charged = apiTtsCredits(spoken, input.style);
-        await recordAIUsage(ctx, "tts", speechUnits(spoken, input.style));
+        return recordAIUsage(ctx, "tts", speechUnits(spoken, input.style));
       },
     });
     return { audio, mime, creditsCharged: charged };
