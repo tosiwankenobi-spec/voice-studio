@@ -30,8 +30,9 @@ function EnhancePage() {
           extractor, a compressor, a de-esser with breath control, spectral noise reduction, an
           audio joiner, a hum remover, a spectrogram with audio analysis, a ringtone maker, BPM &
           key detection, a batch audio converter, a karaoke lyrics / LRC maker and a metadata tag
-          editor, a loudness timeline with true-peak meter and a de-clipper for clipped peaks — find
-          any of them with the sticky tool index at the top. All on this device, free, no credits.
+          editor, a loudness timeline with true-peak meter, a de-clipper for clipped peaks and a
+          click & pop remover — find any of them with the sticky tool index at the top. All on this
+          device, free, no credits.
         </p>
         <div className="mt-5">
           <StudioSound />

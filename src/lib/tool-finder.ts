@@ -201,6 +201,23 @@ export const STUDIO_TOOLS: StudioTool[] = [
       "repair clipping",
     ],
   },
+  {
+    id: "declicker",
+    name: "Click & pop remover",
+    category: "Clean up",
+    blurb: "Remove clicks, pops and crackle",
+    keywords: [
+      "declick",
+      "de-clicker",
+      "clicks",
+      "pops",
+      "crackle",
+      "mouth clicks",
+      "vinyl",
+      "remove clicks",
+      "pop remover",
+    ],
+  },
 ];
 
 export const toolById = (id: string): StudioTool | undefined =>

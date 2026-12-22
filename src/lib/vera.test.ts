@@ -196,6 +196,10 @@ describe("Vera instant answers", () => {
     expect(instantAnswer("My recording clipped, can you repair it?", "/")?.topicId).toBe(
       "declipper",
     );
+    expect(instantAnswer("Remove the clicks and pops from my recording", "/")?.topicId).toBe(
+      "declicker",
+    );
+    expect(instantAnswer("I have mouth clicks in my audio", "/")?.topicId).toBe("declicker");
     expect(instantAnswer("What is the true peak of my recording?", "/")?.topicId).toBe(
       "loudness-timeline",
     );

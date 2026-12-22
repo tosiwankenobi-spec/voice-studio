@@ -1951,6 +1951,23 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
+    id: "declicker",
+    title: "Click & pop remover",
+    keywords: [
+      "declick",
+      "de-clicker",
+      "remove clicks",
+      "clicks and pops",
+      "mouth clicks",
+      "vinyl crackle",
+      "pops in my recording",
+      "clicking sounds",
+    ],
+    answer:
+      "The Click & pop remover panel on the Studio Sound page (/enhance, under the De-clipper) removes short clicks and pops — mouth clicks, vinyl crackle, edit ticks, mic bumps — free and entirely in your browser, nothing leaves your device until you tap Save, and the original is never overwritten. Load the recording the same way as Studio Sound (upload, record, or My Library clip): the panel counts the clicks, lists their timestamps, and marks them red on the waveform. Start from Gentle, Standard or Strong, or set sensitivity and max click length yourself — events longer than the max are kept as real sound. Each click is rebuilt by interpolation from the clean audio either side. Render B, A/B against the original, and check 'What changed' (the difference — ideally just the clicks; drums or consonants in there mean sensitivity is too high), then save to My Library labelled like 'De-clicked · standard', download WAV/MP3, or send it to Timeline. Honest limits: detection is statistical, so drums, percussion and sharp consonants can be mistaken for clicks, and long or severe damage like dropouts can't be interpolated away. Signed out you can render and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
     id: "vera-help",
     title: "About Vera",
     keywords: ["vera", "who are you", "help agent", "assistant", "chatbot", "ask vera"],
@@ -2629,6 +2646,15 @@ export function instantAnswer(
     )
   ) {
     return topicInstant(topicById("export-loudness"));
+  }
+  // Declicker cues: "remove the clicks", "mouth clicks" — before
+  // tone-generator so "click track" still answers metronome.
+  if (
+    /\b(de-?click(er|ing)?|remove (the )?(clicks|pops)|clicks and pops|mouth clicks|vinyl crackle|(clicks|pops|crackle) in (my|the) (recording|audio|clip)|clicking (sounds|noise))\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("declicker"));
   }
   // De-clipper cues: "fix the clipping", "my recording clipped" —
   // before spectrogram, whose "is my audio clipping?" check stays.
