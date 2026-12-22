@@ -42,7 +42,7 @@ export function changeBlock(input: {
   if (!(input.seconds > 0) || !Number.isFinite(input.seconds))
     return "We couldn't read that audio's length. Try another file.";
   if (input.seconds > MAX_CHANGE_SECONDS)
-    return `Voice changing is limited to ${MAX_CHANGE_SECONDS / 60} minutes per conversion. Trim it or split it into parts.`;
+    return `Voice changing is limited to ${MAX_CHANGE_SECONDS / 60} minutes per conversion — that's the voice provider's cap, not a recording limit (you can record up to 30 minutes). Trim it or split it into parts and convert each part.`;
   if (input.bytes > MAX_CHANGE_BYTES)
     return "That file is over 25 MB. Export a smaller copy first.";
   if (input.bytes <= 0) return "That file is empty.";

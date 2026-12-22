@@ -676,9 +676,13 @@ export const VERA_TOPICS: VeraTopic[] = [
       "record a video",
       "record podcast",
       "screencast",
+      "maximum recording",
+      "how long can i record",
+      "recording limit",
+      "30 minutes",
     ],
     answer:
-      "The Record studio lives in the Recording Editor and Timeline Studio: record your screen (tab/window/whole screen, with optional microphone mixed in), your camera, or mic-only, with a countdown, pause/resume, live preview and retake. Nothing leaves your device until you save it to My Library or send it on — to the Editor for transcription and filler cleanup, or straight onto the Timeline (video on the Video track, its sound on the Voice track). Screen capture needs a computer browser like Chrome/Edge; mobile browsers can't capture the screen, so use Camera or Mic there. Recording itself is free; sending audio to the Editor costs the usual transcription rate.",
+      "The Record studio lives in the Recording Editor and Timeline Studio: record your screen (tab/window/whole screen, with optional microphone mixed in), your camera, or mic-only, with a countdown, pause/resume, live preview and retake, up to 30 minutes per recording (it warns a minute before and auto-stops at 30:00, keeping everything recorded). Long screen/camera takes get large and live in tab memory until saved, and some tools cap uploads at 25 MB or 15 minutes (dubbing, Studio Sound) — the voice changer converts at most 5 minutes at a time because that's the provider's limit, so trim longer takes for it. Nothing leaves your device until you save it to My Library or send it on — to the Editor for transcription and filler cleanup, or straight onto the Timeline (video on the Video track, its sound on the Voice track). Screen capture needs a computer browser like Chrome/Edge; mobile browsers can't capture the screen, so use Camera or Mic there. Recording itself is free; sending audio to the Editor costs the usual transcription rate.",
     actions: ["/editor", "/timeline"],
   },
   {
@@ -1339,7 +1343,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "different voice",
     ],
     answer:
-      "The Voice changer (/voice-changer) re-voices a performance you already gave: record with the mic, upload audio, or pick a clip from My Library (up to 5 minutes and 25 MB), choose a premium library voice or one of your own copied voices as the target, and the conversion keeps your timing, emotion and delivery — only the voice changes. Stock voices are text-to-speech only, so they can't be targets. Cost is exact before you approve: 2 credits per minute of audio, minimum 1, and it also counts toward your monthly premium-voice allowance (about 1,000 characters per minute). Optional background-noise removal is included. Afterwards A/B the original against the conversion, save it to My Library, download the MP3, or send it to Timeline Studio's Voice track. Converted audio is AI-generated and labelled that way in My Library — only convert voices you have the right to use.",
+      "The Voice changer (/voice-changer) re-voices a performance you already gave: record with the mic (recording runs up to 30 minutes), upload audio, or pick a clip from My Library — each conversion is capped at 5 minutes and 25 MB by the voice provider, so trim longer takes, choose a premium library voice or one of your own copied voices as the target, and the conversion keeps your timing, emotion and delivery — only the voice changes. Stock voices are text-to-speech only, so they can't be targets. Cost is exact before you approve: 2 credits per minute of audio, minimum 1, and it also counts toward your monthly premium-voice allowance (about 1,000 characters per minute). Optional background-noise removal is included. Afterwards A/B the original against the conversion, save it to My Library, download the MP3, or send it to Timeline Studio's Voice track. Converted audio is AI-generated and labelled that way in My Library — only convert voices you have the right to use.",
     actions: ["/voice-changer", "/library", "/timeline"],
   },
   {

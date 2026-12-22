@@ -19,6 +19,11 @@ import { saveRecording } from "@/lib/library";
 import {
   capsFromNavigator,
   formatRecordTime,
+  MAX_RECORD_SECONDS,
+  recordLimitMessage,
+  recordLimitReached,
+  recordNearLimit,
+  recordSizeWarning,
   nextRecordState,
   pickMimeType,
   recordErrorMessage,
@@ -68,6 +73,8 @@ export function RecordStudio({
   const timersRef = useRef<number[]>([]);
   const liveRef = useRef<HTMLVideoElement | null>(null);
   const elapsedRef = useRef({ base: 0, since: 0 });
+  const warnedRef = useRef(false);
+  const autoStoppedRef = useRef(false);
 
   function clearTimers() {
     timersRef.current.forEach((t) => window.clearInterval(t));
@@ -169,6 +176,7 @@ export function RecordStudio({
     chunksRef.current = [];
     rec.ondataavailable = (e) => e.data.size && chunksRef.current.push(e.data);
     rec.onstop = () => {
+      if (autoStoppedRef.current) toast.message(recordLimitMessage());
       clearTimers();
       stopStreams();
       const mime =
@@ -192,11 +200,24 @@ export function RecordStudio({
     recRef.current = rec;
     rec.start(500);
     elapsedRef.current = { base: 0, since: Date.now() };
+    warnedRef.current = false;
+    autoStoppedRef.current = false;
     setSecs(0);
     setState((s) => nextRecordState(s, "countdown-done"));
     const tick = window.setInterval(() => {
       const { base, since } = elapsedRef.current;
-      setSecs(base + (since ? (Date.now() - since) / 1000 : 0));
+      const elapsed = base + (since ? (Date.now() - since) / 1000 : 0);
+      setSecs(elapsed);
+      if (since && recordNearLimit(elapsed) && !warnedRef.current) {
+        warnedRef.current = true;
+        toast.message(
+          `One minute left — recording auto-stops at ${MAX_RECORD_SECONDS / 60} minutes and keeps what you have.`,
+        );
+      }
+      if (since && recordLimitReached(elapsed)) {
+        autoStoppedRef.current = true;
+        stop();
+      }
     }, 250);
     timersRef.current.push(tick);
   }
@@ -259,7 +280,8 @@ export function RecordStudio({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-display text-lg font-bold">Record</h2>
         <span className="text-xs text-muted-foreground">
-          Nothing leaves this device until you save or send it.
+          Nothing leaves this device until you save or send it. Up to {MAX_RECORD_SECONDS / 60}{" "}
+          minutes per recording.
         </span>
       </div>
       <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Recording mode">
@@ -291,6 +313,7 @@ export function RecordStudio({
         )}
       </div>
       {modeSupport && <p className="mt-2 text-sm text-muted-foreground">{modeSupport.note}</p>}
+      <p className="mt-1 text-xs text-muted-foreground">{recordSizeWarning(mode)}</p>
 
       {(busy || state === "review") && mode !== "mic" && (
         <div className="relative mt-3 overflow-hidden rounded-xl bg-black">
@@ -324,7 +347,8 @@ export function RecordStudio({
         {(state === "recording" || state === "paused") && (
           <>
             <span className="font-mono text-sm tabular-nums" aria-live="off">
-              {state === "paused" ? "Paused" : "● Recording"} {formatRecordTime(secs)}
+              {state === "paused" ? "Paused" : "● Recording"} {formatRecordTime(secs)} /{" "}
+              {formatRecordTime(MAX_RECORD_SECONDS)}
             </span>
             {state === "recording" ? (
               <Button size="sm" variant="outline" onClick={pause}>

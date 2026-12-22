@@ -243,8 +243,9 @@ export function VoiceChanger() {
       <section className="rounded-2xl border bg-card p-5">
         <h2 className="font-display text-lg font-bold">1 · Your performance</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Record, upload, or pick a clip — up to 5 minutes. Timing, emotion and delivery carry over;
-          only the voice changes.
+          Record (up to 30 minutes), upload, or pick a clip — each conversion is capped at 5 minutes
+          by the voice provider, so trim longer takes. Timing, emotion and delivery carry over; only
+          the voice changes.
         </p>
         <div className="mt-4 flex gap-2" role="tablist" aria-label="Source">
           {(
@@ -292,8 +293,8 @@ export function VoiceChanger() {
                 <Upload className="mr-1 h-4 w-4" /> Choose an audio file
               </Button>
               <p className="mt-2 text-xs text-muted-foreground">
-                MP3, WAV, M4A, WebM… up to 5 minutes and 25 MB. It stays on your device until you
-                approve a conversion.
+                MP3, WAV, M4A, WebM… up to 5 minutes per conversion (provider limit) and 25 MB. It
+                stays on your device until you approve a conversion.
               </p>
             </div>
           )}

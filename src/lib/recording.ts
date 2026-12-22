@@ -1,6 +1,32 @@
 /** Pure recording-studio logic: support detection, state machine, format picking. */
 
 export type RecordMode = "screen" | "camera" | "mic";
+
+/** Capture cap for every Record studio mode and the mic hook: 30 minutes.
+ * Long enough for a podcast take; auto-stop protects tab memory (screen/camera
+ * files grow fast). Downstream tools keep their own honest caps (voice
+ * changer 5 min provider limit, dubbing/Studio Sound 15 min, uploads 25 MB). */
+export const MAX_RECORD_SECONDS = 30 * 60;
+/** Warn this many seconds before the auto-stop. */
+export const RECORD_WARN_SECONDS = 60;
+
+export function recordLimitReached(elapsedSeconds: number): boolean {
+  return elapsedSeconds >= MAX_RECORD_SECONDS;
+}
+export function recordNearLimit(elapsedSeconds: number): boolean {
+  return (
+    elapsedSeconds >= MAX_RECORD_SECONDS - RECORD_WARN_SECONDS &&
+    !recordLimitReached(elapsedSeconds)
+  );
+}
+export function recordLimitMessage(): string {
+  return `Recording stopped at the ${MAX_RECORD_SECONDS / 60}-minute limit — your recording is saved below, nothing was lost. Start a new recording to keep going.`;
+}
+export function recordSizeWarning(mode: RecordMode): string {
+  return mode === "mic"
+    ? "Up to 30 minutes per recording. It stays in this tab's memory until you save or send it, so save long takes promptly."
+    : "Up to 30 minutes per recording. Screen/camera files get large fast and stay in this tab's memory until you save or send them — save long takes promptly, and note some tools cap uploads at 25 MB.";
+}
 export type RecordState = "idle" | "countdown" | "recording" | "paused" | "review" | "error";
 export type RecordEvent =
   "start" | "countdown-done" | "pause" | "resume" | "stop" | "retake" | "fail" | "reset";

@@ -751,7 +751,9 @@ export const convertVoice = createServerFn({ method: "POST" })
     if (!Number.isFinite(seconds) || seconds <= 0)
       throw new Error("We couldn't read that audio's length.");
     if (seconds > 300)
-      throw new Error("Voice changing is limited to 5 minutes per conversion. Trim it first.");
+      throw new Error(
+        "Voice changing is limited to 5 minutes per conversion — the voice provider's cap. Trim it or split it into parts.",
+      );
     return {
       file,
       voiceId: remapElevenVoiceId(voiceId),

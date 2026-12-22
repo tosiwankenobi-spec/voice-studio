@@ -2,6 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   capsFromNavigator,
   formatRecordTime,
+  MAX_RECORD_SECONDS,
+  recordLimitMessage,
+  recordLimitReached,
+  recordNearLimit,
+  recordSizeWarning,
   nextRecordState,
   pickMimeType,
   recordErrorMessage,
@@ -65,6 +70,22 @@ describe("recording support", () => {
     const err = new Error("denied");
     err.name = "NotAllowedError";
     expect(recordErrorMessage(err, "screen")).toMatch(/blocked or cancelled/);
+  });
+});
+
+describe("recording length cap", () => {
+  it("allows 30 minutes, warns in the last minute, then auto-stops", () => {
+    expect(MAX_RECORD_SECONDS).toBe(30 * 60);
+    expect(recordLimitReached(5 * 60)).toBe(false);
+    expect(recordLimitReached(MAX_RECORD_SECONDS - 1)).toBe(false);
+    expect(recordLimitReached(MAX_RECORD_SECONDS)).toBe(true);
+    expect(recordNearLimit(MAX_RECORD_SECONDS - 61)).toBe(false);
+    expect(recordNearLimit(MAX_RECORD_SECONDS - 60)).toBe(true);
+    expect(recordNearLimit(MAX_RECORD_SECONDS)).toBe(false);
+    expect(recordLimitMessage()).toMatch(/30-minute limit/);
+    expect(recordLimitMessage()).toMatch(/nothing was lost/);
+    expect(recordSizeWarning("mic")).toMatch(/30 minutes/);
+    expect(recordSizeWarning("screen")).toMatch(/25 MB/);
   });
 });
 
