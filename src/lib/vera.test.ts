@@ -204,6 +204,11 @@ describe("Vera instant answers", () => {
     expect(instantAnswer("I need a podcast rescue for this episode", "/")?.topicId).toBe(
       "repair-chain",
     );
+    expect(instantAnswer("Does my chapter meet ACX specs?", "/")?.topicId).toBe("acx-check");
+    expect(instantAnswer("What are the Audible requirements for audiobooks?", "/")?.topicId).toBe(
+      "acx-check",
+    );
+    expect(instantAnswer("Turn my book into an audiobook", "/")?.topicId).toBe("batch-audiobook");
     expect(instantAnswer("How do I remove background noise?", "/")?.topicId).toBe(
       "noise-reduction",
     );

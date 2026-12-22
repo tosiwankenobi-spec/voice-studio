@@ -235,6 +235,22 @@ export const STUDIO_TOOLS: StudioTool[] = [
       "pop remover",
     ],
   },
+  {
+    id: "acx-check",
+    name: "ACX / Audible audiobook checker",
+    category: "Analyse",
+    blurb: "Check a chapter against ACX specs, fix levels",
+    keywords: [
+      "acx",
+      "audible",
+      "audiobook check",
+      "audiobook compliance",
+      "acx requirements",
+      "rms -23",
+      "noise floor -60",
+      "chapter levels",
+    ],
+  },
 ];
 
 export const toolById = (id: string): StudioTool | undefined =>

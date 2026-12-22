@@ -1985,6 +1985,22 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
+    id: "acx-check",
+    title: "ACX / Audible audiobook checker",
+    keywords: [
+      "acx",
+      "audible requirements",
+      "audiobook check",
+      "audiobook compliance",
+      "acx specs",
+      "rms for audiobook",
+      "noise floor audiobook",
+    ],
+    answer:
+      "The ACX / Audible audiobook checker panel on the Studio Sound page (/enhance, under the Click & pop remover) measures a chapter against ACX's published technical specs, free and entirely in your browser — nothing leaves your device until you tap Save, and the original is never overwritten. The specs it checks: RMS -23 to -18 dB, peak no higher than -3 dB, noise floor no higher than -60 dB RMS, 44.1 kHz, MP3 CBR 192 kbps or higher for submission, 0.5-1 seconds of room tone at the head, 1-5 seconds at the tail, each file no longer than 120 minutes, and consistent levels. Every check shows pass, warn or fail with your measured value next to the required one, plus LUFS and clipping for reference. 'Fix to ACX' resamples to 44.1 kHz, sets head silence to 0.75 s and tail to 2 s, and gains to -20.5 dB RMS (mid-range) through a -3 dB peak ceiling, then re-measures so you see the new verdict. A/B original vs fixed, save to My Library labelled 'ACX-ready', download MP3 at 192/256/320 kbps for submission (WAV is a working file), or send it to Timeline. Honest limits: this is a measurement aid, not official ACX certification — the noise floor is estimated from the quietest frames, the silence pads are digital silence rather than recorded room tone, room-tone consistency isn't judged, and performance/content rules aren't checked. Signed out you can check, fix and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
     id: "vera-help",
     title: "About Vera",
     keywords: ["vera", "who are you", "help agent", "assistant", "chatbot", "ask vera"],
@@ -2441,6 +2457,16 @@ export function instantAnswer(
     /\b(make|add|put|use|tag|last line|first line|ending|beginning)\b/.test(norm)
   ) {
     return topicInstant(topicById("emotion-tags"));
+  }
+  // ACX cues: "does my chapter meet ACX specs?", "audible
+  // requirements" — before batch/audiobook so compliance questions
+  // don't land in chapter generation.
+  if (
+    /\b(acx|audible (requirements|specs|compliance|audiobook)|audiobook (check|compliance|requirements|specs)|meet(s)? (the )?acx|rms (for|level) (an? )?audiobook)\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("acx-check"));
   }
   // Batch/audiobook cues: "turn my book into an audiobook", "generate all chapters".
   if (
