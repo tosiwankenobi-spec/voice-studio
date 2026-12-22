@@ -65,32 +65,45 @@ export function encodeWav(buf: AudioBuffer): Blob {
   );
 }
 
-/** Encode interleaved-by-channel float samples as a 16-bit WAV blob. */
-export function encodeWavSamples(chans: Float32Array[], sampleRate: number): Blob {
+/** Encode interleaved-by-channel float samples as a WAV blob (16-bit default, or 24-bit). */
+export function encodeWavSamples(
+  chans: Float32Array[],
+  sampleRate: number,
+  bitDepth: 16 | 24 = 16,
+): Blob {
   const ch = chans.length;
   const n = chans[0]?.length ?? 0;
-  const data = new DataView(new ArrayBuffer(44 + n * ch * 2));
+  const bytesPerSample = bitDepth / 8;
+  const data = new DataView(new ArrayBuffer(44 + n * ch * bytesPerSample));
   const w = (o: number, s: string) =>
     [...s].forEach((c, i) => data.setUint8(o + i, c.charCodeAt(0)));
   w(0, "RIFF");
-  data.setUint32(4, 36 + n * ch * 2, true);
+  data.setUint32(4, 36 + n * ch * bytesPerSample, true);
   w(8, "WAVE");
   w(12, "fmt ");
   data.setUint32(16, 16, true);
   data.setUint16(20, 1, true);
   data.setUint16(22, ch, true);
   data.setUint32(24, sampleRate, true);
-  data.setUint32(28, sampleRate * ch * 2, true);
-  data.setUint16(32, ch * 2, true);
-  data.setUint16(34, 16, true);
+  data.setUint32(28, sampleRate * ch * bytesPerSample, true);
+  data.setUint16(32, ch * bytesPerSample, true);
+  data.setUint16(34, bitDepth, true);
   w(36, "data");
-  data.setUint32(40, n * ch * 2, true);
+  data.setUint32(40, n * ch * bytesPerSample, true);
   let o = 44;
   for (let i = 0; i < n; i++) {
     for (let c = 0; c < ch; c++) {
       const v = Math.max(-1, Math.min(1, chans[c]![i]!));
-      data.setInt16(o, v < 0 ? v * 0x8000 : v * 0x7fff, true);
-      o += 2;
+      if (bitDepth === 24) {
+        const q = Math.round(v < 0 ? v * 0x800000 : v * 0x7fffff);
+        data.setUint8(o, q & 0xff);
+        data.setUint8(o + 1, (q >> 8) & 0xff);
+        data.setUint8(o + 2, (q >> 16) & 0xff);
+        o += 3;
+      } else {
+        data.setInt16(o, v < 0 ? v * 0x8000 : v * 0x7fff, true);
+        o += 2;
+      }
     }
   }
   return new Blob([data], { type: "audio/wav" });

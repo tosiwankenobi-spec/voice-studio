@@ -11,11 +11,15 @@ const toInt16 = (samples: Float32Array) => {
   return out;
 };
 
-/** Encode interleaved-by-channel float samples as a 128 kbps MP3 blob. */
-export function encodeMp3Samples(channels: Float32Array[], sampleRate: number): Blob {
+/** Encode interleaved-by-channel float samples as an MP3 blob (128 kbps default). */
+export function encodeMp3Samples(
+  channels: Float32Array[],
+  sampleRate: number,
+  bitrateKbps = 128,
+): Blob {
   if (!channels.length || !channels[0]?.length) throw new Error("Nothing to export yet.");
   const stereo = channels.length > 1;
-  const encoder = new Mp3Encoder(stereo ? 2 : 1, sampleRate, 128);
+  const encoder = new Mp3Encoder(stereo ? 2 : 1, sampleRate, bitrateKbps);
   const left = toInt16(channels[0]!);
   const right = stereo ? toInt16(channels[1]!) : undefined;
   const parts: Uint8Array[] = [];

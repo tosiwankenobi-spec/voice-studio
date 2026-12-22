@@ -187,6 +187,10 @@ describe("Vera instant answers", () => {
       "spectrogram",
     );
     expect(instantAnswer("Is my audio clipping?", "/")?.topicId).toBe("spectrogram");
+    expect(instantAnswer("How do I convert WAV to MP3?", "/")?.topicId).toBe("audio-converter");
+    expect(instantAnswer("Extract the audio from this video", "/")?.topicId).toBe(
+      "audio-converter",
+    );
     expect(instantAnswer("What BPM is this song?", "/")?.topicId).toBe("bpm-key");
     expect(instantAnswer("What key is this recording in?", "/")?.topicId).toBe("bpm-key");
     expect(instantAnswer("How do I make a ringtone from this song?", "/")?.topicId).toBe(

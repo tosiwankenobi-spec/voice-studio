@@ -1861,6 +1861,23 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/tone-generator", "/library"],
   },
   {
+    id: "audio-converter",
+    title: "Audio converter",
+    keywords: [
+      "audio converter",
+      "convert wav to mp3",
+      "convert mp3 to wav",
+      "convert audio",
+      "change sample rate",
+      "24-bit wav",
+      "mp3 bitrate",
+      "extract audio from video",
+    ],
+    answer:
+      "The Audio converter panel on the Studio Sound page (/enhance, under BPM & key detection) batch-converts recordings free in your browser — nothing is uploaded, it costs no credits, and it works signed out. Add the recording above or upload up to 20 audio/video files (50 MB each; for video only the audio track is kept, and anything your browser can't decode is skipped with a plain message). Output is WAV 16/24-bit or MP3 64–320 kbps at 8, 16, 22.05, 44.1 or 48 kHz, mono or stereo, with optional loudness normalize to -14 LUFS. Each file shows before-specs (the decoded audio your browser hands over, which may already be resampled), the estimated size before converting (exact for WAV, bitrate × duration for MP3) and the actual size after; download files one by one or all as a zip. Honest limits: MP3 is lossy so converting MP3 to WAV makes a bigger file, not a better one; upsampling adds no quality that wasn't there; and AAC/FLAC/OGG aren't offered because there's no verified encoder for them here.",
+    actions: ["/enhance", "/library"],
+  },
+  {
     id: "vera-help",
     title: "About Vera",
     keywords: ["vera", "who are you", "help agent", "assistant", "chatbot", "ask vera"],
@@ -2460,6 +2477,15 @@ export function instantAnswer(
     )
   ) {
     return topicInstant(topicById("chapter-splitter"));
+  }
+  // Audio-converter cues: "convert wav to mp3", "extract audio from
+  // this video" — before ringtone/tone wording.
+  if (
+    /\b(audio converter|convert (my |the |this |a )?(audio|wav|mp3|recording|clip|song|file)|wav to mp3|mp3 to wav|change (the )?sample rate|24[- ]bit wav|extract (the )?audio from|batch convert)\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("audio-converter"));
   }
   // BPM/key cues: "what BPM is this song", "what key is it in" —
   // before tone-generator, whose metronome wording must not swallow

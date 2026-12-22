@@ -35,6 +35,7 @@ import { HumRemover } from "@/components/HumRemover";
 import { Spectrogram } from "@/components/Spectrogram";
 import { RingtoneMaker } from "@/components/RingtoneMaker";
 import { BpmKey } from "@/components/BpmKey";
+import { AudioConverter } from "@/components/AudioConverter";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { encodeWav } from "@/lib/audio";
@@ -678,6 +679,7 @@ export function StudioSound() {
       <Spectrogram source={source} />
       <RingtoneMaker source={source} />
       <BpmKey source={source} />
+      <AudioConverter source={source} />
     </div>
   );
 }
