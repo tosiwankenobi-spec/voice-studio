@@ -41,6 +41,7 @@ import { AudioConverter } from "@/components/AudioConverter";
 import { LrcMaker } from "@/components/LrcMaker";
 import { TagEditor } from "@/components/TagEditor";
 import { LoudnessTimeline } from "@/components/LoudnessTimeline";
+import { Declipper } from "@/components/Declipper";
 import { ToolFinder } from "@/components/ToolFinder";
 import { STUDIO_TOOLS } from "@/lib/tool-finder";
 import { useAuth } from "@/hooks/useAuth";
@@ -789,6 +790,7 @@ export function StudioSound() {
       {panel("lrc-maker", "Karaoke lyrics / LRC maker", <LrcMaker source={source} />)}
       {panel("tag-editor", "Metadata tag editor", <TagEditor />)}
       {panel("loudness-timeline", "Loudness timeline meter", <LoudnessTimeline source={source} />)}
+      {panel("declipper", "De-clipper / clip repair", <Declipper source={source} />)}
     </div>
   );
 }

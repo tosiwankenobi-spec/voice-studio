@@ -1934,6 +1934,23 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library"],
   },
   {
+    id: "declipper",
+    title: "De-clipper / clip repair",
+    keywords: [
+      "de-clipper",
+      "declip",
+      "fix clipping",
+      "repair clipping",
+      "clipped recording",
+      "flat-topped peaks",
+      "distorted peaks",
+      "crunchy recording",
+    ],
+    answer:
+      "The De-clipper / clip repair panel on the Studio Sound page (/enhance, under the Loudness timeline meter) repairs recordings that clipped — flat-topped peaks that buzz and crunch — free and entirely in your browser, nothing leaves your device until you tap Save, and the original is never overwritten. Load the recording the same way as Studio Sound (upload, record, or My Library clip): the panel counts the clipped runs, shades them red on the waveform, and estimates severity. Start from Gentle, Standard or Strong, or set strength, detection threshold and headroom yourself — headroom turns the render down so rebuilt peaks have room instead of re-clipping. It rebuilds each flat top with a rounded curve interpolated from the unclipped shoulders either side. Render B, A/B against the original, listen to 'What changed' (the difference — short peak bursts are normal), then save to My Library labelled like 'De-clipped · standard', download WAV/MP3, or send it to Timeline; renders pass a -1 dB limiter. Honest limits: this is an estimate, not recovery — the waveform above the clip point was never recorded, light clipping repairs well, severe clipping stays distorted, and re-recording quieter is the real fix. Signed out you can render and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
     id: "vera-help",
     title: "About Vera",
     keywords: ["vera", "who are you", "help agent", "assistant", "chatbot", "ask vera"],
@@ -2612,6 +2629,15 @@ export function instantAnswer(
     )
   ) {
     return topicInstant(topicById("export-loudness"));
+  }
+  // De-clipper cues: "fix the clipping", "my recording clipped" —
+  // before spectrogram, whose "is my audio clipping?" check stays.
+  if (
+    /\b(de-?clip(per|ping)?|fix (the )?clipping|repair (the )?clipping|remove (the )?clipping|clipped (recording|audio|peaks)|my (recording|audio) (is )?clipped|flat[- ]topped|distorted peaks|crunchy (recording|audio))\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("declipper"));
   }
   // Spectrogram cues: "show me a spectrogram", "is my audio
   // clipping?" — before tone generation and noise removal.

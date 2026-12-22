@@ -185,6 +185,22 @@ export const STUDIO_TOOLS: StudioTool[] = [
     blurb: "LUFS over time and true-peak estimate",
     keywords: ["loudness", "lufs", "true peak", "lra", "youtube loudness", "podcast loudness"],
   },
+  {
+    id: "declipper",
+    name: "De-clipper / clip repair",
+    category: "Clean up",
+    blurb: "Rebuild flat-topped clipped peaks",
+    keywords: [
+      "declip",
+      "de-clipper",
+      "clipping",
+      "clipped",
+      "distorted peaks",
+      "flat top",
+      "crunchy",
+      "repair clipping",
+    ],
+  },
 ];
 
 export const toolById = (id: string): StudioTool | undefined =>

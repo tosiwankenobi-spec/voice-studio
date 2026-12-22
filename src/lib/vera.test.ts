@@ -190,6 +190,12 @@ describe("Vera instant answers", () => {
       "spectrogram",
     );
     expect(instantAnswer("Is my audio clipping?", "/")?.topicId).toBe("spectrogram");
+    expect(instantAnswer("How do I fix the clipping in my recording?", "/")?.topicId).toBe(
+      "declipper",
+    );
+    expect(instantAnswer("My recording clipped, can you repair it?", "/")?.topicId).toBe(
+      "declipper",
+    );
     expect(instantAnswer("What is the true peak of my recording?", "/")?.topicId).toBe(
       "loudness-timeline",
     );
