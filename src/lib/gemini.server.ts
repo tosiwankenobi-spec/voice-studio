@@ -1,3 +1,4 @@
+import { geminiEnvKey } from "./env.server";
 import { providerFailureError } from "./provider-error";
 
 /**
@@ -12,7 +13,9 @@ export const GEMINI_TEXT_MODEL = "gemini-3.8-flash";
 const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta";
 
 export function geminiKey(): string | null {
-  return process.env["GEMINI_API_KEY"] || null;
+  // Accept canonical GEMINI_API_KEY plus saved-name variants such as
+  // Gemini_api_key; see env.server.ts for the resolution order.
+  return geminiEnvKey();
 }
 
 export async function geminiFailure(res: Response) {

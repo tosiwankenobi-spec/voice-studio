@@ -1,3 +1,4 @@
+import { anthropicEnvKey } from "./env.server";
 import { gatewayFailureError, providerFailureError } from "./provider-error";
 
 const GATEWAY = "https://ai.gateway.lovable.dev";
@@ -7,7 +8,9 @@ export const CLAUDE_DIRECT_MODEL = "claude-sonnet-5";
 const ANTHROPIC_BASE = "https://api.anthropic.com";
 
 export function anthropicKey(): string | null {
-  return process.env["ANTHROPIC_API_KEY"] || null;
+  // Accept canonical ANTHROPIC_API_KEY plus saved-name variants such as
+  // Antropic_api_key; see env.server.ts for the resolution order.
+  return anthropicEnvKey();
 }
 
 export function gatewayKey() {
