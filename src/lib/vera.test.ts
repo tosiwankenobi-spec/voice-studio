@@ -183,6 +183,13 @@ describe("Vera instant answers", () => {
     );
     expect(instantAnswer("I need a metronome click track", "/")?.topicId).toBe("tone-generator");
     expect(instantAnswer("Make me some pink noise", "/")?.topicId).toBe("tone-generator");
+    expect(instantAnswer("Show me a spectrogram of my recording", "/")?.topicId).toBe(
+      "spectrogram",
+    );
+    expect(instantAnswer("Is my audio clipping?", "/")?.topicId).toBe("spectrogram");
+    expect(instantAnswer("How do I remove the hum from my recording?", "/")?.topicId).toBe(
+      "hum-remover",
+    );
   });
 
   it("describes loudness as true gated BS.1770 LUFS, never RMS-based or approximate", () => {

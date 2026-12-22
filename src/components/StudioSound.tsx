@@ -32,6 +32,7 @@ import { Deesser } from "@/components/Deesser";
 import { NoiseReduction } from "@/components/NoiseReduction";
 import { AudioJoiner } from "@/components/AudioJoiner";
 import { HumRemover } from "@/components/HumRemover";
+import { Spectrogram } from "@/components/Spectrogram";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { encodeWav } from "@/lib/audio";
@@ -672,6 +673,7 @@ export function StudioSound() {
       <NoiseReduction source={source} />
       <AudioJoiner source={source} />
       <HumRemover source={source} />
+      <Spectrogram source={source} />
     </div>
   );
 }

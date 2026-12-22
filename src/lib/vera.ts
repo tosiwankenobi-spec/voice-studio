@@ -1811,6 +1811,24 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/tone-generator", "/enhance", "/library"],
   },
   {
+    id: "spectrogram",
+    title: "Spectrogram & audio analysis",
+    keywords: [
+      "spectrogram",
+      "frequency analysis",
+      "spectral centroid",
+      "analyse my recording",
+      "analyze my recording",
+      "audio analysis",
+      "is my audio clipping",
+      "dc offset",
+      "frequency content",
+    ],
+    answer:
+      "The Spectrogram & audio analysis panel on the Studio Sound page (/enhance, under the Hum remover) pictures where the energy in your recording lives — frequency on a log scale (20 Hz–20 kHz) against time, brighter is louder — free and entirely in your browser. It is analysis only: nothing is changed, saved or sent anywhere, and it costs no credits. Load the recording the same way as Studio Sound (upload, record, or My Library clip), pick an FFT size (bigger shows finer frequency detail but smears short sounds in time; smaller does the opposite), and set the colour floor/ceiling in dB to reveal faint detail or hide background. Click the picture to play from that point — the yellow cursor follows playback and the peak-frequency-at-cursor readout follows it. Readouts include peak, RMS, integrated LUFS loudness, crest factor, estimated dynamic range, strongest frequency, spectral centroid, bandwidth, 85% rolloff, zero crossings, DC offset, clipping count and stereo correlation. Download the picture as a PNG with axes. Honest limits: these are estimates from a windowed FFT of the mono mix, averaged over the clip for the spectral numbers; long clips trade time detail to fit the picture, and a spectrogram shows energy, not quality — pair it with your ears. Signed out works too; no sign-in needed because nothing is saved.",
+    actions: ["/enhance", "/library"],
+  },
+  {
     id: "vera-help",
     title: "About Vera",
     keywords: ["vera", "who are you", "help agent", "assistant", "chatbot", "ask vera"],
@@ -2436,6 +2454,15 @@ export function instantAnswer(
     )
   ) {
     return topicInstant(topicById("export-loudness"));
+  }
+  // Spectrogram cues: "show me a spectrogram", "is my audio
+  // clipping?" — before tone generation and noise removal.
+  if (
+    /\b(spectrogram|frequency (analysis|content|spectrum)|spectral (centroid|analysis)|analy[sz]e (my|the|this) (recording|audio|clip)|audio analysis|is (my|the) (audio|recording|clip) clipping|clipping check|dc offset|what frequencies)\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("spectrogram"));
   }
   // Tone-generator cues: "440 hz tone", "metronome", "pink noise" —
   // before hum/noise, whose removal cues must not swallow generation.
