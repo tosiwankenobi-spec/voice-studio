@@ -1737,7 +1737,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "noise profile",
     ],
     answer:
-      "The Noise reduction panel on the Studio Sound page (/enhance, under the De-esser) turns down steady background noise underneath speech — fan, hiss, air conditioning, room tone — free and entirely in your browser, nothing leaves your device until you tap Save, and the original is never overwritten. Load the recording the same way as Studio Sound (upload, record, or My Library clip), then start from Gentle, Standard or Strong, or set the reduction amount and sensitivity yourself. It measures a noise profile from the quietest frames of the clip, or from a sample at the start if you point it there (keep speech out of that stretch), and the readout estimates the noise floor before and after plus how much of the clip is treated. Render B, A/B it against the original, and listen to 'What's removed' — that should sound like noise only; clear voice in it means the settings are eating speech, so back them off. Then save to My Library labelled like 'Noise reduced · Standard', download WAV/MP3, or send it to Timeline; renders are limited to a -1 dB ceiling. Honest limits: this is classic spectral gating, not AI — it works best when the noise stays the same, changing noise (traffic, other voices) separates poorly, and strong settings can make speech watery. Mains hum is a narrow tone, so a notch or EQ cut is often cleaner. Signed out you can render and download; saving needs sign-in.",
+      "The Noise reduction panel on the Studio Sound page (/enhance, under the De-esser) turns down steady background noise underneath speech — fan, hiss, air conditioning, room tone — free and entirely in your browser, nothing leaves your device until you tap Save, and the original is never overwritten. Load the recording the same way as Studio Sound (upload, record, or My Library clip), then start from Gentle, Standard or Strong, or set the reduction amount and sensitivity yourself. It measures a noise profile from the quietest frames of the clip, or from a sample at the start if you point it there (keep speech out of that stretch), and the readout estimates the noise floor before and after plus how much of the clip is treated. Render B, A/B it against the original, and listen to 'What's removed' — that should sound like noise only; clear voice in it means the settings are eating speech, so back them off. Then save to My Library labelled like 'Noise reduced · Standard', download WAV/MP3, or send it to Timeline; renders are limited to a -1 dB ceiling. Honest limits: this is classic spectral gating, not AI — it works best when the noise stays the same, changing noise (traffic, other voices) separates poorly, and strong settings can make speech watery. Mains hum is a narrow tone — the Hum remover panel below Audio joiner notches it more cleanly. Signed out you can render and download; saving needs sign-in.",
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
@@ -1755,6 +1755,24 @@ export const VERA_TOPICS: VeraTopic[] = [
     ],
     answer:
       "The Audio joiner panel on the Studio Sound page (/enhance, under Noise reduction) combines clips end to end, free and entirely in your browser — nothing leaves your device until you tap Save, and the originals are never overwritten. Add clips from multi-file upload, the recording loaded above, or My Library picks, reorder them with the up/down buttons, and set each join to a silence gap (0–10 seconds) or an equal-power crossfade (0–5 seconds), with a global default you can apply to all joins. The joined length is exact — clips plus gaps minus crossfade overlaps — and each clip shows its duration and measured loudness. Turn on Match clip loudness to gain every clip toward a common LUFS target before joining (gain capped at ±24 dB, -1 dB limiter still applies, so a very quiet clip may not fully reach the target). Mixed sample rates are resampled to the highest rate present and mono clips are duplicated when any clip is stereo. Preview the joined render, then save to My Library labelled like 'Joined · 3 clips', download WAV/MP3, or send it to Timeline. Signed out you can join and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
+    id: "hum-remover",
+    title: "Hum remover",
+    keywords: [
+      "hum remover",
+      "remove hum",
+      "mains hum",
+      "60hz hum",
+      "50hz hum",
+      "buzzing noise",
+      "electrical hum",
+      "notch filter",
+      "ground loop",
+    ],
+    answer:
+      "The Hum remover panel on the Studio Sound page (/enhance, under Audio joiner) cuts mains hum and buzz with narrow notch filters at the fundamental and its harmonics, free and entirely in your browser — nothing leaves your device until you tap Save, and the original is never overwritten. Load the recording the same way as Studio Sound (upload, record, or My Library clip). It measures energy at the 50 and 60 Hz harmonic series against neighbouring frequencies and suggests which mains frequency you have (Canada/US is 60 Hz, most of Europe 50 Hz) — an estimate, with the estimated hum level and per-harmonic readings shown. Start from Gentle, Standard or Strong, or set harmonics (buzz lives at 120/180/240 Hz and up), notch width (Q) and depth yourself. Render B, A/B against the original, then save to My Library labelled like 'Hum removed · 60Hz', download WAV/MP3, or send it to Timeline; renders pass a -1 dB limiter. Honest limits: notches also cut voice content sitting on those exact frequencies, buzz with many harmonics needs more notches (and each one takes a slice of voice), and very narrow notches can ring — preview first. Signed out you can render and download; saving needs sign-in.",
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
@@ -2384,10 +2402,19 @@ export function instantAnswer(
   ) {
     return topicInstant(topicById("export-loudness"));
   }
+  // Hum-remover cues: "remove the hum", "60hz buzz" — before
+  // noise reduction, whose fan/hiss cues must not swallow hum.
+  if (
+    /\b(hum remover|remove (the )?(mains |electrical )?hum|mains hum|electrical hum|ground loop|(50|60) ?hz (hum|buzz)|buzz(ing)? (noise )?(in|on) (my|the) (recording|clip|audio)|notch filter|get rid of (the )?hum)\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("hum-remover"));
+  }
   // Noise-reduction cues: "remove background noise", "fan noise" —
   // before Studio Sound generic enhance.
   if (
-    /\b(noise reduction|reduce (the )?noise|remove (the )?(background )?noise|background noise|fan noise|hiss(ing)? (in|on) (my|the) (recording|clip|audio)|room tone|air conditioning noise|spectral gating|noise profile|get rid of (the )?(fan|hiss|hum) (noise )?(in|on))\b/.test(
+    /\b(noise reduction|reduce (the )?noise|remove (the )?(background )?noise|background noise|fan noise|hiss(ing)? (in|on) (my|the) (recording|clip|audio)|room tone|air conditioning noise|spectral gating|noise profile|get rid of (the )?(fan|hiss) (noise )?(in|on))\b/.test(
       norm,
     )
   ) {

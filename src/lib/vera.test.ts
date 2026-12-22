@@ -173,6 +173,11 @@ describe("Vera instant answers", () => {
     expect(instantAnswer("How do I join these clips together?", "/")?.topicId).toBe("audio-joiner");
     expect(instantAnswer("Merge my recordings into one file", "/")?.topicId).toBe("audio-joiner");
     expect(instantAnswer("Add a crossfade between clips", "/")?.topicId).toBe("audio-joiner");
+    expect(instantAnswer("How do I remove the hum from my recording?", "/")?.topicId).toBe(
+      "hum-remover",
+    );
+    expect(instantAnswer("There's a 60hz buzz in my audio", "/")?.topicId).toBe("hum-remover");
+    expect(instantAnswer("Get rid of the hum in my clip", "/")?.topicId).toBe("hum-remover");
   });
 
   it("describes loudness as true gated BS.1770 LUFS, never RMS-based or approximate", () => {
