@@ -244,6 +244,12 @@ describe("Vera instant answers", () => {
     expect(
       instantAnswer("My speech sounds dull, how do I sharpen the attacks?", "/")?.topicId,
     ).toBe("transient-shaper");
+    expect(instantAnswer("How do I remove room echo from my recording?", "/")?.topicId).toBe(
+      "dereverb",
+    );
+    expect(instantAnswer("My recording sounds too echoey, too much reverb", "/")?.topicId).toBe(
+      "dereverb",
+    );
     expect(instantAnswer("How does the noise gate work?", "/")?.topicId).toBe("noise-gate");
     expect(instantAnswer("Quiet the gaps between phrases in my podcast", "/")?.topicId).toBe(
       "noise-gate",

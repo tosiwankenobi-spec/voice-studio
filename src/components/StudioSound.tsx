@@ -55,6 +55,7 @@ import { DynamicEq } from "@/components/DynamicEq";
 import { NoiseGate } from "@/components/NoiseGate";
 import { StereoImager } from "@/components/StereoImager";
 import { TransientShaper } from "@/components/TransientShaper";
+import { Dereverb } from "@/components/Dereverb";
 import { ToolFinder } from "@/components/ToolFinder";
 import { STUDIO_TOOLS, toolById } from "@/lib/tool-finder";
 import { useAuth } from "@/hooks/useAuth";
@@ -873,6 +874,7 @@ export function StudioSound({ onlyTool }: { onlyTool?: string } = {}) {
       {panel("noise-gate", "Noise gate / expander", <NoiseGate source={source} />)}
       {panel("stereo-imager", "Stereo imager", <StereoImager source={source} />)}
       {panel("transient-shaper", "Transient shaper", <TransientShaper source={source} />)}
+      {panel("dereverb", "Dereverb", <Dereverb source={source} />)}
     </div>
   );
 }

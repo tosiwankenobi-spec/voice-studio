@@ -444,6 +444,25 @@ export const STUDIO_TOOLS: StudioTool[] = [
       "drum snap",
     ],
   },
+  {
+    id: "dereverb",
+    slug: "dereverb",
+    name: "Dereverb",
+    category: "Clean up",
+    blurb: "Reduce room echo and reverb tails from echoey recordings",
+    keywords: [
+      "dereverb",
+      "de-reverb",
+      "room echo",
+      "remove reverb",
+      "echoey room",
+      "reverb tail",
+      "too much reverb",
+      "hall echo",
+      "bathroom sound",
+      "rt60",
+    ],
+  },
 ];
 
 export const toolById = (id: string): StudioTool | undefined =>

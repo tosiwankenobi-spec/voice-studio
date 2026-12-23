@@ -1467,7 +1467,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "which tool",
     ],
     answer:
-      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits. Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 36 free tools (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more), each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
+      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits. Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 37 free tools (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more), each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
@@ -2191,6 +2191,23 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
+    id: "dereverb",
+    title: "Dereverb (room echo reducer)",
+    keywords: [
+      "dereverb",
+      "de-reverb",
+      "room echo",
+      "remove reverb",
+      "echoey room",
+      "reverb tail",
+      "too much reverb",
+      "rt60",
+    ],
+    answer:
+      "The Dereverb panel on the Studio Sound page (/enhance, under Transient shaper; also its own page at /tools/dereverb) reduces room echo after the fact, free and entirely in your browser — nothing leaves your device until you tap Save, and the original is never overwritten. It tracks the direct voice in each frequency band and turns down the decaying tail the room adds after it, so words stop smearing into the gaps. Controls: Amount (how far the tail can be turned down, up to 24 dB), Sensitivity (how much of the decay counts as tail) and Tail length (match your room — about 1s for a small room, 2s for a hall). Presets: Gentle, Small room and Hall. The panel estimates your room decay (RT60) from level decays after peaks — labelled an estimate, not a laboratory measurement — and the residual preview plays what was removed: echoey wash is right, clear voice there means the amount is too high. Save to My Library labelled like 'Dereverbed · Small room', download WAV/MP3, or send to Timeline; renders land under a -1 dB ceiling. Honest limits: classic spectral suppression, not AI — early reflections fused with the voice stay, strong settings sound watery or thin, and recording closer to the mic in a softer room beats any repair. Steady fan or hiss is the Noise reduction panel instead. Signed out you can render and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
     id: "vera-help",
     title: "About Vera",
     keywords: ["vera", "who are you", "help agent", "assistant", "chatbot", "ask vera"],
@@ -2647,6 +2664,16 @@ export function instantAnswer(
     /\b(make|add|put|use|tag|last line|first line|ending|beginning)\b/.test(norm)
   ) {
     return topicInstant(topicById("emotion-tags"));
+  }
+  // Dereverb cues: "room echo", "too much reverb", "echoey room" —
+  // before noise-reduction/effects neighbours (adding reverb is the
+  // effects rack; removing it is dereverb).
+  if (
+    /\b(dereverb|de-reverb|remove (the )?reverb|reduce (the )?(reverb|room echo|echo)|room echo|echoey|too much reverb|reverb tail|sounds like a (bathroom|hall|cave)|rt60)\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("dereverb"));
   }
   // Transient shaper cues: "soften the plosives", "sharpen the
   // attacks" — before de-esser/compressor neighbours.

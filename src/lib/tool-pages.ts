@@ -868,4 +868,24 @@ export const TOOL_PAGES: Record<string, ToolPageContent> = {
       },
     ],
   },
+  dereverb: {
+    title: "Dereverb — Remove Room Echo Free | Vocalis",
+    description:
+      "Reduce room echo and reverb tails free in your browser: spectral late-reverb suppression with amount, sensitivity, tail length, RT60 estimate and residual preview.",
+    heading: "Dereverb",
+    intro:
+      "For recordings that sound like a bathroom or hall: the panel tracks the direct voice in each frequency band and turns down the decaying tail the room adds after it, so words stop smearing into the gaps. Presets for gentle cleanup, small rooms and halls, with an estimated room decay (RT60) readout.",
+    action:
+      "Try Small room first (Hall for big spaces), match tail length to the room, and check the residual preview — it should sound like echoey wash, not clear voice.",
+    faqs: [
+      {
+        q: "Will it make an echoey recording sound dry?",
+        a: "It reduces the late tail noticeably, which is most of the smear. Early reflections fused with the voice cannot be separated by spectral suppression, so it will not sound like a treated studio — recording closer to the mic in a softer room still wins.",
+      },
+      {
+        q: "Dereverb or noise reduction?",
+        a: "Noise reduction targets steady noise like fans and hiss. Dereverb targets the room's decaying echo after each sound. Echoey and hissy recordings may want gentle amounts of both, dereverb first.",
+      },
+    ],
+  },
 };
