@@ -37,7 +37,7 @@ function downloadCsv(rows: Parameters<typeof usageCsv>[0]) {
 }
 
 function Usage() {
-  const { summary, eleven, allowance, share, trial, paidPlan, isLoading, error, rows, monthRows } =
+  const { summary, eleven, allowance, share, trial, paidPlan, isLoading, error, rows, monthRows, packCredits, packExpiry } =
     useMonthUsage();
   const now = new Date();
   const monthName = now.toLocaleString(undefined, { month: "long" });
@@ -95,7 +95,7 @@ function Usage() {
                 {
                   label: trial ? "Trial credits used" : "Credits used",
                   value: `${summary.total.toLocaleString()} / ${allowance.toLocaleString()}`,
-                  sub: `${left.toLocaleString()} left · ${Math.round(share * 100)}% used`,
+                  sub: `${(left + packCredits).toLocaleString()} left${packCredits > 0 ? ` (incl. ${packCredits.toLocaleString()} pack credits${packExpiry ? `, next expiry ${new Date(packExpiry).toLocaleDateString()}` : ""})` : ""} · ${Math.round(share * 100)}% used`,
                 },
                 {
                   label: "Premium characters",

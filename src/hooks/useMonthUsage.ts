@@ -15,6 +15,12 @@ import {
 } from "@/lib/costs";
 import { useAuth } from "@/hooks/useAuth";
 import {
+  GRANT_COLUMNS,
+  nextPackExpiry,
+  packBalance,
+  type CreditGrant,
+} from "@/lib/credit-grants";
+import {
   currentSubscription,
   loadSubscriptions,
   paidPlanForProduct,
@@ -46,6 +52,7 @@ async function loadPlan(): Promise<{
   subscription: SubscriptionSummary | null;
   rows: UsageRow[];
   monthRows: UsageRow[];
+  grants: CreditGrant[];
 }> {
   const [account, subscriptions] = await Promise.all([
     supabase.from("account_plans").select("plan").maybeSingle(),
@@ -57,10 +64,14 @@ async function loadPlan(): Promise<{
   const paidPlan = subscription ? paidPlanForProduct(subscription.product_id) : null;
   const plan: Plan = paidPlan || account.data?.plan === "full" ? "full" : "trial";
   const monthRows = await loadMonth();
-  if (plan === "full") return { plan, paidPlan, subscription, rows: monthRows, monthRows };
+  // Pack grants: missing table (migration pending) reads as no packs.
+  const grantRows = await supabase.from("credit_grants").select(GRANT_COLUMNS).limit(200);
+  const grants = (grantRows.error ? [] : (grantRows.data ?? [])) as CreditGrant[];
+  if (plan === "full")
+    return { plan, paidPlan, subscription, rows: monthRows, monthRows, grants };
   const all = await supabase.from("usage_events").select("kind, units, created_at").limit(5000);
   if (all.error) throw all.error;
-  return { plan, paidPlan, subscription, rows: all.data, monthRows };
+  return { plan, paidPlan, subscription, rows: all.data, monthRows, grants };
 }
 
 /** Trial accounts see one-time credits; paid and legacy full accounts see this calendar month. */
@@ -101,9 +112,15 @@ export function useMonthUsage() {
     paidPlan,
     subscription: q.data?.subscription ?? null,
     allowance,
-    left: summary ? creditsLeft(summary.total, allowance) : null,
+    // Pack credits sit on top of the allowance and are spent after it.
+    packCredits: q.data ? packBalance(q.data.grants ?? []) : 0,
+    packExpiry: q.data ? nextPackExpiry(q.data.grants ?? []) : null,
+    grants: q.data?.grants ?? [],
+    left: summary
+      ? creditsLeft(summary.total, allowance) + (q.data ? packBalance(q.data.grants ?? []) : 0)
+      : null,
     rows: q.data?.rows ?? [],
     monthRows: q.data?.monthRows ?? [],
-    share: summary ? summary.total / allowance : 0,
+    share: summary ? summary.total / (allowance + (q.data ? packBalance(q.data.grants ?? []) : 0)) : 0,
   };
 }

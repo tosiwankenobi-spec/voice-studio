@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { stripeStatusGrantsAccess, subscriptionRow, type StripeSubscriptionLike } from "@/lib/stripe";
+import { packGrantRow } from "@/lib/credit-grants";
 
 const USER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -71,6 +72,21 @@ async function handleEvent(event: StripeEvent) {
   const livemode = Boolean(event.livemode);
   switch (event.type) {
     case "checkout.session.completed": {
+      // Credit packs first: payment-mode sessions were ignored before packs.
+      if (object["mode"] === "payment") {
+        const row = packGrantRow(object as never, livemode);
+        if (!row || !USER_ID.test(row.user_id)) {
+          console.warn("Stripe payment session is not a valid credit pack; skipping", object["id"]);
+          return;
+        }
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        // Unique stripe_session_id: webhook retries/replays grant once.
+        const { error } = await supabaseAdmin
+          .from("credit_grants")
+          .upsert(row, { onConflict: "stripe_session_id", ignoreDuplicates: true });
+        if (error) throw error;
+        break;
+      }
       if (object["mode"] !== "subscription" || !object["subscription"]) return;
       const { retrieveStripeSubscription } = await import("@/lib/stripe.server");
       const sub = await retrieveStripeSubscription(String(object["subscription"]));
@@ -88,6 +104,21 @@ async function handleEvent(event: StripeEvent) {
       const { retrieveStripeSubscription } = await import("@/lib/stripe.server");
       const sub = await retrieveStripeSubscription(String(subId));
       await syncSubscription(sub, livemode);
+      break;
+    }
+    case "charge.refunded": {
+      // Pack refund (manual, Jeff-approved): revoke the unspent remainder.
+      // Spent credits are already gone; partially used packs are stated
+      // non-refundable, but if money went back the rest must not stay live.
+      const paymentIntent = object["payment_intent"];
+      if (!paymentIntent) return;
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { error } = await supabaseAdmin
+        .from("credit_grants")
+        .update({ revoked_at: new Date().toISOString(), remaining_credits: 0 })
+        .eq("stripe_payment_intent_id", String(paymentIntent))
+        .is("revoked_at", null);
+      if (error) throw error;
       break;
     }
     default:

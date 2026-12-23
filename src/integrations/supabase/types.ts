@@ -484,6 +484,89 @@ export type Database = {
         }
         Relationships: []
       }
+      credit_grant_deductions: {
+        Row: {
+          created_at: string
+          credits: number
+          grant_id: string
+          id: string
+          refunded_at: string | null
+          usage_event_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          credits: number
+          grant_id: string
+          id?: string
+          refunded_at?: string | null
+          usage_event_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          credits?: number
+          grant_id?: string
+          id?: string
+          refunded_at?: string | null
+          usage_event_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      credit_grants: {
+        Row: {
+          amount_total: number
+          created_at: string
+          credits: number
+          currency: string
+          environment: string
+          expires_at: string
+          id: string
+          pack_id: string
+          remaining_credits: number
+          revoked_at: string | null
+          stripe_payment_intent_id: string | null
+          stripe_session_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_total: number
+          created_at?: string
+          credits: number
+          currency: string
+          environment?: string
+          expires_at: string
+          id?: string
+          pack_id: string
+          remaining_credits: number
+          revoked_at?: string | null
+          stripe_payment_intent_id?: string | null
+          stripe_session_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount_total?: number
+          created_at?: string
+          credits?: number
+          currency?: string
+          environment?: string
+          expires_at?: string
+          id?: string
+          pack_id?: string
+          remaining_credits?: number
+          revoked_at?: string | null
+          stripe_payment_intent_id?: string | null
+          stripe_session_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       subscriptions: {
         Row: {
           cancel_at_period_end: boolean

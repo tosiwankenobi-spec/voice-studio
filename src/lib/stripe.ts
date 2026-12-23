@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { PLAN_CATALOG } from "./plans";
+import { CREDIT_PACKS, PLAN_CATALOG, type CreditPackId } from "./plans";
 
 /** Pure Stripe helpers (no secrets read here) so they stay unit-testable. */
 
@@ -102,4 +102,45 @@ export function subscriptionRow(sub: StripeSubscriptionLike, livemode: boolean) 
 /** Statuses that grant full access right now. */
 export function stripeStatusGrantsAccess(status: string): boolean {
   return ["active", "trialing", "past_due"].includes(status);
+}
+
+/** One-time credit-pack checkout: inline price_data, no Stripe product needed. */
+export function stripePackCheckoutParams(input: {
+  packId: CreditPackId;
+  userId: string;
+  email?: string | null;
+  customerId?: string | null;
+  origin: string;
+}): Record<string, string> {
+  const pack = CREDIT_PACKS[input.packId];
+  const params: Record<string, string> = {
+    mode: "payment",
+    "line_items[0][quantity]": "1",
+    "line_items[0][price_data][currency]": pack.currency.toLowerCase(),
+    "line_items[0][price_data][unit_amount]": String(pack.amount),
+    // Prices are tax-exclusive; Stripe Tax adds GST/HST + SK PST at checkout.
+    "line_items[0][price_data][tax_behavior]": "exclusive",
+    "automatic_tax[enabled]": "true",
+    billing_address_collection: "required",
+    "line_items[0][price_data][product_data][name]": `Vocalis credit pack — ${pack.label}`,
+    "line_items[0][price_data][product_data][description]":
+      `${pack.credits.toLocaleString()} Vocalis credits, valid 12 months from purchase. ` +
+      "Pack credits do not raise the premium-voice cap or unblock trial-blocked features.",
+    "line_items[0][price_data][product_data][metadata][pack_id]": input.packId,
+    client_reference_id: input.userId,
+    "metadata[kind]": "credit_pack",
+    "metadata[pack_id]": input.packId,
+    "metadata[user_id]": input.userId,
+    "payment_intent_data[metadata][kind]": "credit_pack",
+    "payment_intent_data[metadata][pack_id]": input.packId,
+    "payment_intent_data[metadata][user_id]": input.userId,
+    success_url: `${input.origin}/checkout/success?pack=${input.packId}&session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${input.origin}/pricing`,
+    allow_promotion_codes: "true",
+  };
+  if (input.customerId) {
+    params["customer"] = input.customerId;
+    params["customer_update[address]"] = "auto";
+  } else if (input.email) params["customer_email"] = input.email;
+  return params;
 }

@@ -56,7 +56,8 @@ export const recordAIUsage = createServerOnlyFn(
       .eq("user_id", context.userId)
       .maybeSingle();
     if (plan.error) throw new Error("Couldn't check your plan. Please try again.");
-    const { currentSubscription, loadSubscriptions, monthlyCreditBlock } = await import("./plans");
+    const { currentSubscription, loadSubscriptions, monthlyCreditBlock, PLAN_CATALOG } =
+      await import("./plans");
     const subscriptions = await loadSubscriptions(context.supabase, context.userId);
     // Missing subscriptions schema must not block usage: account_plans still
     // gates trial vs full (grandfathered full accounts keep working).
@@ -106,10 +107,34 @@ export const recordAIUsage = createServerOnlyFn(
       );
       if (reason) throw new UsageLimitError(reason);
     }
+    // Credit-pack grants top up the allowance. A missing credit_grants table
+    // (migration 0020 not applied yet) reads as no packs, never as free
+    // credits; pack checkout separately refuses to sell until it exists.
+    const { GRANT_COLUMNS, allocateGrants, packBalance } = await import("./credit-grants");
+    let grants: import("./credit-grants").CreditGrant[] = [];
+    if (planName !== "full" || paidPlan) {
+      const grantRows = await context.supabase
+        .from("credit_grants")
+        .select(GRANT_COLUMNS)
+        .eq("user_id", context.userId)
+        .limit(200);
+      if (grantRows.error) {
+        const { isMissingSubscriptionSchemaError } = await import("./plans");
+        if (!isMissingSubscriptionSchemaError(grantRows.error))
+          throw new Error("Couldn't check your credit packs. Please try again.");
+        console.warn("credit_grants unavailable; treating as no packs", grantRows.error.message);
+      } else {
+        grants = (grantRows.data ?? []) as typeof grants;
+      }
+    }
+    const packCredits = packBalance(grants, now);
+    const cost = creditsFor(kind, units);
+    let allowanceLeft = Number.POSITIVE_INFINITY;
     if (paidPlan) {
       const rows = await loadMonthRows();
       const used = rows.reduce((sum, r) => sum + creditsFor(r.kind, r.units), 0);
-      const reason = monthlyCreditBlock(paidPlan, used, kind, units);
+      allowanceLeft = Math.max(0, PLAN_CATALOG[paidPlan].monthlyCredits - used);
+      const reason = monthlyCreditBlock(paidPlan, used, kind, units, packCredits);
       if (reason) throw new UsageLimitError(reason);
     } else if (planName === "trial") {
       const rows = await context.supabase
@@ -119,9 +144,16 @@ export const recordAIUsage = createServerOnlyFn(
         .limit(5000);
       if (rows.error) throw new Error("Couldn't check your trial credits. Please try again.");
       const used = rows.data.reduce((sum, r) => sum + creditsFor(r.kind, r.units), 0);
-      const reason = trialBlock(used, kind, units);
+      const { TRIAL_CREDITS } = await import("./costs");
+      allowanceLeft = Math.max(0, TRIAL_CREDITS - used);
+      const reason = trialBlock(used, kind, units, packCredits);
       if (reason) throw new UsageLimitError(reason);
     }
+    // Spend order: allowance first, then packs oldest-expiry first. The
+    // excess is allocated now and deducted after the reservation lands.
+    const excess = Math.max(0, cost - allowanceLeft);
+    const allocations = allocateGrants(grants, excess, now);
+    if (!allocations) throw new UsageLimitError("Not enough credits for this.");
     // Deliberately not atomic: a small concurrent overshoot is accepted.
     const saved = await context.supabase
       .from("usage_events")
@@ -133,6 +165,47 @@ export const recordAIUsage = createServerOnlyFn(
       .select("id")
       .single();
     if (saved.error || !saved.data) throw new Error("Couldn't record AI usage. Please try again.");
+    if (allocations.length > 0) {
+      // Deduct pack credits via service role (owners cannot write grants).
+      // Any failure zeroes the reservation so the spend fails closed rather
+      // than granting free pack-funded generation.
+      try {
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        for (const allocation of allocations) {
+          const grant = grants.find((g) => g.id === allocation.grantId)!;
+          const { data, error } = await supabaseAdmin
+            .from("credit_grants")
+            .update({ remaining_credits: grant.remaining_credits - allocation.credits })
+            .eq("id", allocation.grantId)
+            .eq("user_id", context.userId)
+            .gte("remaining_credits", allocation.credits)
+            .select("id");
+          if (error || !data?.length) throw error ?? new Error("grant deduction raced");
+          const { error: deductionError } = await supabaseAdmin
+            .from("credit_grant_deductions")
+            .insert({
+              user_id: context.userId,
+              grant_id: allocation.grantId,
+              usage_event_id: saved.data.id,
+              credits: allocation.credits,
+            });
+          if (deductionError) throw deductionError;
+        }
+      } catch (e) {
+        console.error("credit pack deduction failed; voiding reservation", e);
+        try {
+          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          await supabaseAdmin
+            .from("usage_events")
+            .update({ units: 0 })
+            .eq("id", saved.data.id)
+            .eq("user_id", context.userId);
+        } catch {
+          // Best effort; the throw below still stops the provider call.
+        }
+        throw new Error("Couldn't record AI usage. Please try again.");
+      }
+    }
     return saved.data.id as string;
   },
 );
@@ -163,6 +236,41 @@ export const refundAIUsage = createServerOnlyFn(
       if (error) {
         console.error("usage refund failed", error);
         return false;
+      }
+      try {
+      // Restore any pack credits that funded this reservation, exactly once
+      // (refunded_at guard), capped at the grant's original size.
+      const { data: deductions } = await supabaseAdmin
+        .from("credit_grant_deductions")
+        .select("id, grant_id, credits")
+        .eq("usage_event_id", reservationId)
+        .eq("user_id", context.userId)
+        .is("refunded_at", null);
+      for (const deduction of deductions ?? []) {
+        const { data: grant } = await supabaseAdmin
+          .from("credit_grants")
+          .select("credits, remaining_credits")
+          .eq("id", deduction.grant_id)
+          .maybeSingle();
+        if (grant) {
+          await supabaseAdmin
+            .from("credit_grants")
+            .update({
+              remaining_credits: Math.min(
+                grant.credits,
+                grant.remaining_credits + deduction.credits,
+              ),
+            })
+            .eq("id", deduction.grant_id);
+        }
+        await supabaseAdmin
+          .from("credit_grant_deductions")
+          .update({ refunded_at: new Date().toISOString() })
+          .eq("id", deduction.id)
+          .is("refunded_at", null);
+      }
+      } catch (e) {
+        console.error("pack credit restore failed", e);
       }
       return true;
     } catch (e) {

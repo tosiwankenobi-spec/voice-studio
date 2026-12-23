@@ -108,7 +108,11 @@ describe("Vera knowledge base coverage", () => {
     expect(all).toContain("2,000 credits");
     expect(all).toContain("5,000");
     expect(all).toContain("100,000");
-    expect(all).not.toMatch(/CA\$(?!39\/month)\d/);
+    expect(all).toContain("CA$12.99");
+    expect(all).toContain("CA$29.99");
+    expect(all).toContain("CA$54.99");
+    // Only real prices: Creator CA$39/month and the three pack prices.
+    expect(all).not.toMatch(/CA\$(?!39\/month|12\.99|29\.99|54\.99)\d/);
   });
 });
 

@@ -26,6 +26,10 @@ export const Route = createFileRoute("/checkout/success")({
 
 function CheckoutSuccess() {
   const { subscription } = useSubscription();
+  const pack =
+    typeof window !== "undefined"
+      ? new URLSearchParams(window.location.search).get("pack")
+      : null;
   return (
     <div className="min-h-screen bg-background bg-glow font-sans">
       <SiteHeader />
@@ -33,9 +37,11 @@ function CheckoutSuccess() {
         <CheckCircle2 className="h-12 w-12 text-primary" aria-hidden="true" />
         <h1 className="mt-6 font-display text-4xl font-bold">Thank you for your purchase</h1>
         <p className="mt-4 max-w-lg leading-relaxed text-muted-foreground" data-testid="purchase-status">
-          {subscription
-            ? "Your Creator plan is active. Your 2,000 monthly credits are ready to use."
-            : "Your purchase was submitted. Creator may take a few moments to appear in your account."}
+          {pack
+            ? "Your credit pack was submitted. Pack credits may take a few moments to appear in your balance; they last 12 months and are spent after your plan allowance."
+            : subscription
+              ? "Your Creator plan is active. Your 2,000 monthly credits are ready to use."
+              : "Your purchase was submitted. Creator may take a few moments to appear in your account."}
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Link

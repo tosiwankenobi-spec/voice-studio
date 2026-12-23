@@ -6,7 +6,7 @@ import {
   PRICES,
   TRIAL_CREDITS,
 } from "./costs";
-import { PLAN_CATALOG, formatPlanPrice } from "./plans";
+import { CREDIT_PACKS, PLAN_CATALOG, formatPackPrice, formatPlanPrice } from "./plans";
 
 /**
  * Vera — the dedicated in-app help agent for Vocalis.
@@ -1075,9 +1075,13 @@ export const VERA_TOPICS: VeraTopic[] = [
       "allowance",
       "reset",
       "roll over",
+      "top up",
+      "credit pack",
+      "buy credits",
+      "more credits",
       "usage",
     ],
-    answer: `Every tool shows its cost before you generate, and Usage insights (/usage) breaks down your month by tool and day, with a burn-rate forecast, cumulative-vs-pace chart, recent activity and a CSV export of your own records. Rates: stock speech 4 credits/1,000 characters, your-voice speech 12/1,000, Claude writing 2/request, scene planning 2, ad scripts 2, translation 1/2,000 characters, transcription 1/60 seconds, word timing 1–2/60 seconds, voice copy 50, voice changer 20/minute, animated video 25/second, images 20 each. Previews, product-page reads, cleanup, export and library saving are free. Creator includes ${creatorCredits} credits a month; allowances reset on the 1st and don't roll over. Asking me (Vera) never costs credits.`,
+    answer: `Every tool shows its cost before you generate, and Usage insights (/usage) breaks down your month by tool and day, with a burn-rate forecast, cumulative-vs-pace chart, recent activity and a CSV export of your own records. Rates: stock speech 4 credits/1,000 characters, your-voice speech 12/1,000, Claude writing 2/request, scene planning 2, ad scripts 2, translation 1/2,000 characters, transcription 1/60 seconds, word timing 1–2/60 seconds, voice copy 50, voice changer 20/minute, animated video 25/second, images 20 each. Previews, product-page reads, cleanup, export and library saving are free. Creator includes ${creatorCredits} credits a month; allowances reset on the 1st and don't roll over. One-time top-up packs on Pricing (${CREDIT_PACKS.pack_500.credits} credits ${formatPackPrice("pack_500")}, ${CREDIT_PACKS.pack_1500.credits.toLocaleString()} ${formatPackPrice("pack_1500")}, ${CREDIT_PACKS.pack_3000.credits.toLocaleString()} ${formatPackPrice("pack_3000")}, + tax) last 12 months, are spent after your allowance, and do not raise the premium-voice cap or unblock trial-blocked features. Asking me (Vera) never costs credits.`,
     actions: ["/usage", "/pricing"],
   },
   {

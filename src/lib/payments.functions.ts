@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { currentSubscription, loadSubscriptions } from "@/lib/plans";
+import { isCreditPackId } from "@/lib/credit-grants";
 
 function origin(): string {
   const request = getRequest();
@@ -53,4 +54,34 @@ export const cancelSubscription = createServerFn({ method: "POST" })
     const { cancelStripeSubscriptionAtPeriodEnd } = await import("./stripe.server");
     await cancelStripeSubscriptionAtPeriodEnd(subscription.stripe_subscription_id);
     return { ok: true, periodEnd: subscription.current_period_end };
+  });
+
+/**
+ * One-time credit-pack checkout. Trial and Creator accounts can both top up.
+ * Fails closed before Stripe if the credit_grants table is not migrated yet,
+ * so nobody can pay for credits the webhook cannot grant.
+ */
+export const createCreditPackCheckout = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { packId: string }) => {
+    if (!isCreditPackId(d?.packId)) throw new Error("Unknown credit pack.");
+    return { packId: d.packId };
+  })
+  .handler(async ({ context, data }) => {
+    const probe = await context.supabase.from("credit_grants").select("id").limit(1);
+    if (probe.error) {
+      console.error("credit_grants probe failed", probe.error.code, probe.error.message);
+      throw new Error("Credit packs aren't available yet. Please try again later.");
+    }
+    const rows = await mySubscriptions(context, true);
+    const customerId = rows.find((r) => r.stripe_customer_id)?.stripe_customer_id ?? null;
+    const email = (context.claims as { email?: string })?.email ?? null;
+    const { createStripePackCheckout } = await import("./stripe.server");
+    return createStripePackCheckout({
+      packId: data.packId,
+      userId: context.userId,
+      email,
+      customerId,
+      origin: origin(),
+    });
   });

@@ -254,11 +254,21 @@ export async function apiUsageSummary(userId: string) {
       ? PLAN_CATALOG[paidPlan].monthlyCredits
       : MONTHLY_ALLOWANCE
     : TRIAL_CREDITS;
+  const { GRANT_COLUMNS, nextPackExpiry, packBalance } = await import("./credit-grants");
+  const grantRows = await ctx.supabase
+    .from("credit_grants")
+    .select(GRANT_COLUMNS)
+    .eq("user_id", userId)
+    .limit(200);
+  const grants = (grantRows.error ? [] : (grantRows.data ?? [])) as never[];
+  const packCredits = packBalance(grants);
   return {
     plan: paidPlan ?? (full ? "full" : "trial"),
     credits_used: used,
-    credits_left: creditsLeft(used, allowance),
+    credits_left: creditsLeft(used, allowance) + packCredits,
     allowance,
+    pack_credits: packCredits,
+    pack_next_expiry: nextPackExpiry(grants),
     period: full ? "calendar_month" : "trial_total",
   };
 }

@@ -15,6 +15,26 @@ export const PLAN_CATALOG = {
 } as const;
 
 export type PaidPlanId = keyof typeof PLAN_CATALOG;
+
+/**
+ * One-time credit top-up packs (Jeff-approved 2026-12-23 paid plan step 2).
+ * Priced above the Creator per-credit rate on purpose: subscription stays the
+ * best rate for regulars, packs are for trial users and overflow. Pack
+ * credits expire 12 months after purchase, do not raise the premium-voice
+ * cap, and do not unblock trial-blocked features (voice copying, motion
+ * clips) — stated on the pricing page.
+ */
+export const CREDIT_PACKS = {
+  pack_500: { credits: 500, amount: 1299, currency: "CAD", label: "500 credits" },
+  pack_1500: { credits: 1500, amount: 2999, currency: "CAD", label: "1,500 credits" },
+  pack_3000: { credits: 3000, amount: 5499, currency: "CAD", label: "3,000 credits" },
+} as const;
+
+export type CreditPackId = keyof typeof CREDIT_PACKS;
+
+export function formatPackPrice(packId: CreditPackId) {
+  return `CA$${(CREDIT_PACKS[packId].amount / 100).toFixed(2)}`;
+}
 export type PaymentEnvironment = "sandbox" | "live";
 
 export type SubscriptionSummary = {
@@ -122,11 +142,17 @@ export function currentSubscription<T extends SubscriptionSummary>(rows: readonl
   return [...rows].sort((a, b) => b.created_at.localeCompare(a.created_at)).find((row) => subscriptionIsActive(row, now)) ?? null;
 }
 
-export function monthlyCreditBlock(plan: PaidPlanId, usedCredits: number, kind: UsageKind, units: number): string | null {
+export function monthlyCreditBlock(
+  plan: PaidPlanId,
+  usedCredits: number,
+  kind: UsageKind,
+  units: number,
+  packCredits = 0,
+): string | null {
   const allowance = PLAN_CATALOG[plan].monthlyCredits;
   const cost = creditsFor(kind, units);
-  if (cost > 0 && usedCredits + cost > allowance) {
-    return `This needs ${cost} credits and your ${PLAN_CATALOG[plan].name} plan has ${creditsLeft(usedCredits, allowance)} left of ${allowance.toLocaleString()} this month.`;
+  if (cost > 0 && usedCredits + cost > allowance + packCredits) {
+    return `This needs ${cost} credits and your ${PLAN_CATALOG[plan].name} plan has ${creditsLeft(usedCredits, allowance)} left of ${allowance.toLocaleString()} this month${packCredits > 0 ? ` plus ${packCredits.toLocaleString()} pack credits` : ""}. Top up on Pricing or wait for the 1st.`;
   }
   return null;
 }

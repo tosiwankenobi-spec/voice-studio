@@ -1,4 +1,10 @@
-import { stripeCheckoutParams, verifyStripeSignature, type StripeSubscriptionLike } from "./stripe";
+import {
+  stripeCheckoutParams,
+  stripePackCheckoutParams,
+  verifyStripeSignature,
+  type StripeSubscriptionLike,
+} from "./stripe";
+import type { CreditPackId } from "./plans";
 
 /**
  * Stripe server helpers. Uses the Stripe HTTP API directly (no SDK dependency),
@@ -89,4 +95,19 @@ export function verifyStripeWebhook(payload: string, signatureHeader: string | n
   const secret = process.env["STRIPE_WEBHOOK_SECRET"];
   if (!secret) return false;
   return verifyStripeSignature(payload, signatureHeader, secret);
+}
+
+export async function createStripePackCheckout(input: {
+  packId: CreditPackId;
+  userId: string;
+  email?: string | null;
+  customerId?: string | null;
+  origin: string;
+}): Promise<{ url: string }> {
+  const session = await stripePost<{ url?: string }>(
+    "checkout/sessions",
+    stripePackCheckoutParams(input),
+  );
+  if (!session.url) throw new Error("Checkout couldn't open. Please try again.");
+  return { url: session.url };
 }

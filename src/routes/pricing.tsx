@@ -10,10 +10,18 @@ import { useAuth } from "@/hooks/useAuth";
 import { useSubscription } from "@/hooks/useSubscription";
 import {
   cancelSubscription,
+  createCreditPackCheckout,
   createCustomerPortal,
   createStripeCheckout,
 } from "@/lib/payments.functions";
-import { formatPlanPrice, PLAN_CATALOG } from "@/lib/plans";
+import {
+  CREDIT_PACKS,
+  formatPackPrice,
+  formatPlanPrice,
+  PLAN_CATALOG,
+  type CreditPackId,
+} from "@/lib/plans";
+import { useMonthUsage } from "@/hooks/useMonthUsage";
 import { ELEVENLABS_MONTHLY_CHAR_CAPS, PRICES, TRIAL_CREDITS } from "@/lib/costs";
 import { publicSeoHead } from "@/lib/seo";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
@@ -40,6 +48,8 @@ function PricingPage() {
   const { user, ready } = useAuth();
   const { subscription, refetch } = useSubscription();
   const startCheckout = useServerFn(createStripeCheckout);
+  const startPackCheckout = useServerFn(createCreditPackCheckout);
+  const { packCredits, packExpiry } = useMonthUsage();
   const cancelPlan = useServerFn(cancelSubscription);
   const openPortal = useServerFn(createCustomerPortal);
   const queryClient = useQueryClient();
@@ -52,6 +62,20 @@ function PricingPage() {
     setBusy("creator");
     try {
       const { url } = await startCheckout();
+      window.location.href = url;
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Checkout couldn't open. Please try again.",
+      );
+      setBusy(null);
+    }
+  }
+
+  async function choosePack(packId: CreditPackId) {
+    if (!user) return;
+    setBusy(packId);
+    try {
+      const { url } = await startPackCheckout({ data: { packId } });
       window.location.href = url;
     } catch (error) {
       toast.error(
@@ -245,6 +269,61 @@ function PricingPage() {
           </section>
         </div>
 
+
+        <section className="mx-auto mt-10 max-w-3xl rounded-2xl border bg-card p-6 text-sm leading-6 text-muted-foreground">
+          <h2 className="font-display text-xl font-semibold text-foreground">
+            Credit top-up packs
+          </h2>
+          <p className="mt-2">
+            One-time packs for trial users and overflow months. Pack credits are spent after your
+            plan allowance, last 12 months from purchase, and work for every feature your account
+            can access. They do not raise the premium-voice cap and do not unblock trial-blocked
+            features (voice copying, motion clips). Unused packs are refundable within 14 days;
+            partially used packs are not.
+          </p>
+          {user && packCredits > 0 && (
+            <p className="mt-2 font-semibold text-primary">
+              You have {packCredits.toLocaleString()} pack credits
+              {packExpiry
+                ? ` · next expiry ${new Date(packExpiry).toLocaleDateString()}`
+                : ""}
+              .
+            </p>
+          )}
+          <div className="mt-5 grid gap-4 sm:grid-cols-3">
+            {(Object.keys(CREDIT_PACKS) as CreditPackId[]).map((packId) => (
+              <div key={packId} className="rounded-xl border p-4 text-center">
+                <p className="font-display text-2xl font-semibold text-foreground">
+                  {CREDIT_PACKS[packId].credits.toLocaleString()}
+                </p>
+                <p className="text-xs">credits</p>
+                <p className="mt-2 font-semibold text-foreground">
+                  {formatPackPrice(packId)} <span className="font-normal">+ tax</span>
+                </p>
+                {ready && !user ? (
+                  <Button asChild variant="outline" className="mt-4 w-full">
+                    <Link to="/auth" search={{ checkout: true }}>
+                      Sign in to top up
+                    </Link>
+                  </Button>
+                ) : (
+                  <Button
+                    variant="outline"
+                    className="mt-4 w-full"
+                    onClick={() => void choosePack(packId)}
+                    disabled={!ready || busy !== null}
+                    data-testid={`buy-${packId}`}
+                  >
+                    {busy === packId && <Loader2 className="animate-spin" />}
+                    Buy pack
+                  </Button>
+                )}
+              </div>
+            ))}
+          </div>
+          <p className="mt-3 text-center text-xs">Secure one-time checkout by Stripe.</p>
+        </section>
+
         <section className="mx-auto mt-10 max-w-3xl rounded-2xl border bg-card p-6 text-sm leading-6 text-muted-foreground">
           <h2 className="font-display text-xl font-semibold text-foreground">
             What credits cost
@@ -285,8 +364,8 @@ function PricingPage() {
             </p>
             <p>
               <strong className="block text-foreground">Credits</strong>Allowances reset on the 1st
-              of each month and don't roll over. Generation stops at your limit; free previews
-              remain available.
+              of each month and don't roll over; pack credits last 12 months and are spent after
+              your allowance. Generation stops at your limit; free previews remain available.
             </p>
           </div>
         </section>

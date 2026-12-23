@@ -166,13 +166,19 @@ export function estimateElevenLabsCostUsd(chars: number) {
 }
 
 /** Null when the trial may spend `units` of `kind`; otherwise a friendly reason. */
-export function trialBlock(usedCredits: number, kind: UsageKind, units: number): string | null {
+export function trialBlock(
+  usedCredits: number,
+  kind: UsageKind,
+  units: number,
+  packCredits = 0,
+): string | null {
   if (TRIAL_BLOCKED.includes(kind))
     return kind === "video"
       ? "Animated motion clips aren't part of the free trial. Still images work."
       : "Copying your voice isn't part of the free trial. Stock voices work.";
   const cost = creditsFor(kind, units);
-  if (cost > 0 && usedCredits + cost > TRIAL_CREDITS)
-    return `This needs ${cost} credits and your free trial has ${creditsLeft(usedCredits, TRIAL_CREDITS)} left of ${TRIAL_CREDITS}.`;
+  if (cost > 0 && usedCredits + cost > TRIAL_CREDITS + packCredits) {
+    return `This needs ${cost} credits and your free trial has ${creditsLeft(usedCredits, TRIAL_CREDITS)} left of ${TRIAL_CREDITS}${packCredits > 0 ? ` plus ${packCredits.toLocaleString()} pack credits` : ""}. Top up on Pricing or choose Creator.`;
+  }
   return null;
 }
