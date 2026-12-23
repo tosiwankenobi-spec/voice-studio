@@ -330,6 +330,9 @@ describe("Vera instant answers", () => {
     expect(instantAnswer("Slow my recording down to a halt then back up", "/")?.topicId).toBe(
       "tape-stop",
     );
+    expect(instantAnswer("Add vinyl crackle to my track", "/")?.topicId).toBe("vinyl-lofi");
+    expect(instantAnswer("Make it sound like an old radio", "/")?.topicId).toBe("vinyl-lofi");
+    expect(instantAnswer("I want a lo-fi effect", "/")?.topicId).toBe("vinyl-lofi");
     // Neighbour stays put: constant speed is the speed changer.
     expect(instantAnswer("Speed up my recording", "/")?.topicId).toBe("speed-change");
     // Neighbours stay put: slapback/reverb are effects rack, stereo
@@ -577,7 +580,8 @@ describe("Vera instant answers", () => {
     expect(instantAnswer("How do I add reverb to my recording?", "/")?.topicId).toBe(
       "effects-rack",
     );
-    expect(instantAnswer("Make it sound like an old radio", "/")?.topicId).toBe("effects-rack");
+    // Old-radio aging is the Vinyl & lo-fi maker now.
+    expect(instantAnswer("Make it sound like an old radio", "/")?.topicId).toBe("vinyl-lofi");
     expect(instantAnswer("How do I shift the pitch of my recording?", "/")?.topicId).toBe(
       "pitch-shift",
     );

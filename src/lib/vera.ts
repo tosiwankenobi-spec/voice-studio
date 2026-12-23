@@ -1481,7 +1481,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "which tool",
     ],
     answer:
-      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits. Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 54 free tools (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more), each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
+      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits. Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 55 free tools (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more), each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
@@ -2499,6 +2499,24 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
+    id: "vinyl-lofi",
+    title: "Vinyl & lo-fi maker",
+    keywords: [
+      "vinyl effect",
+      "lo-fi",
+      "lofi",
+      "vinyl crackle",
+      "cassette effect",
+      "old radio",
+      "wow and flutter",
+      "dusty vinyl",
+      "age my recording",
+    ],
+    answer:
+      "The Vinyl & lo-fi maker panel on the Studio Sound page (/enhance, under Tape stop & spin-up; also its own page at /tools/vinyl-lofi) ages a recording like old media, free and entirely in your browser — nothing leaves your device until you tap Save. Ingredients, each with a slider: seeded crackle/pops and surface hiss (same seed, same pops, reroll for new dust), wow/flutter pitch wobble, warmth (low-pass dulling plus rumble cut), saturation glue, mono-ize blend, and wet/dry mix. Presets: Dusty vinyl, Cassette tape, Old radio, and Lo-fi chill. A/B original vs aged, download WAV/MP3, save labelled like 'Vinyl · Dusty vinyl', or send to Timeline. Honest limits: the crackle is synthesized, not a real pressing, and pitch wobbles with the wow because it is varispeed. A pitch-diving stop is Tape stop; plain saturation without the aging is the Saturation/exciter tool; echo/reverb is the Effects rack. Signed out you can render and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
     id: "support-contact",
     title: "Contact support",
     keywords: [
@@ -3283,6 +3301,17 @@ export function instantAnswer(
     )
   ) {
     return topicInstant(topicById("stereo-tools"));
+  }
+  // Vinyl/lo-fi cues: "vinyl crackle", "lo-fi effect", "old
+  // radio sound" — before tape-stop/saturation neighbours (a
+  // pitch-diving stop stays tape stop, plain drive stays
+  // saturation).
+  if (
+    /\b(vinyl (effect|crackle|sound)|lo[- ]?fi( effect| maker)?|cassette (effect|sound|tape sound)|old radio( sound| effect)?|dusty vinyl|wow (and|&) flutter|age (my|the|this) (recording|clip|track|audio)|make (it|my|the) [^.]{0,30}(sound )?(old|vintage|lo[- ]?fi))\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("vinyl-lofi"));
   }
   // Tape-stop cues: "tape stop", "spin up intro", "record
   // player stop" — before stutter/speed neighbours (constant

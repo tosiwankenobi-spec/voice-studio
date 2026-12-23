@@ -766,6 +766,24 @@ export const STUDIO_TOOLS: StudioTool[] = [
       "tape start",
     ],
   },
+  {
+    id: "vinyl-lofi",
+    slug: "vinyl-lofi",
+    name: "Vinyl & lo-fi maker",
+    category: "Effects",
+    blurb: "Dusty vinyl crackle, wow/flutter and lo-fi warmth",
+    keywords: [
+      "vinyl effect",
+      "lo-fi",
+      "lofi",
+      "vinyl crackle",
+      "cassette effect",
+      "old radio",
+      "wow and flutter",
+      "age my recording",
+      "dusty vinyl",
+    ],
+  },
 ];
 
 export const toolById = (id: string): StudioTool | undefined =>

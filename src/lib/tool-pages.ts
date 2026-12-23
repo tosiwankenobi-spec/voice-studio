@@ -1228,5 +1228,25 @@ export const TOOL_PAGES: Record<string, ToolPageContent> = {
       },
     ],
   },
+  "vinyl-lofi": {
+    title: "Vinyl & Lo-Fi Effect — Crackle, Wow & Warmth Free | Vocalis",
+    description:
+      "Age any recording like dusty vinyl, worn cassette or an old radio, free in your browser: seeded crackle and pops, wow/flutter wobble, warmth and mono blend.",
+    heading: "Vinyl & lo-fi maker",
+    intro:
+      "Some recordings are too clean. This tool ages a clip the way old media does: surface crackle and random pops, wow and flutter bending the pitch as the record warps or the tape drags, warmth rolling off the top end and cutting rumble, saturation glue rounding the peaks, and a mono blend for that single-speaker radio feel. Presets cover dusty vinyl, cassette tape, old radio and lo-fi chill, and every ingredient has its own slider. The crackle is seeded, so the same seed always pops in the same places — reroll until the dust lands where you like it.",
+    action:
+      "Add your recording above, pick a preset or blend the ingredients, A/B against the original, then download or save.",
+    faqs: [
+      {
+        q: "Is the crackle a real vinyl recording?",
+        a: "No — it is synthesized surface noise and seeded pops, generated in your browser. That is the honest trade: it is instant, free, adjustable, and reproducible from the seed number, but it is not a needle on a real pressing, and it cannot add the room or performance an old record captured. Keep crackle moderate and it reads as dust; push it to 100% and it reads as damage, which is sometimes the point.",
+      },
+      {
+        q: "Why does the pitch wobble?",
+        a: "That is wow and flutter, done as honest varispeed: playback rate drifts slowly (wow) and quickly (flutter), and pitch follows speed exactly as it does on warped vinyl or tired cassette. Lower the wow slider for a steadier, cleaner age, or raise it for seasick lo-fi. A full stop with pitch diving to a halt is the Tape stop tool instead.",
+      },
+    ],
+  },
 };
 
