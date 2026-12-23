@@ -944,6 +944,23 @@ export const STUDIO_TOOLS: StudioTool[] = [
       "modulated delay",
     ],
   },
+  {
+    id: "phaser-flanger",
+    slug: "phaser-flanger",
+    name: "Phaser & flanger maker",
+    category: "Effects",
+    blurb: "Jet flanger and funk phaser: sweeping notches, feedback resonance",
+    keywords: [
+      "phaser effect",
+      "flanger effect",
+      "jet flanger",
+      "funk phaser",
+      "add phaser",
+      "add flanger",
+      "phase shifter",
+      "underwater effect",
+    ],
+  },
 ];
 
 export const toolById = (id: string): StudioTool | undefined =>

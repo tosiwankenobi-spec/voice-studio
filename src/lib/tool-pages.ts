@@ -1430,6 +1430,26 @@ export const TOOL_PAGES: Record<string, ToolPageContent> = {
       },
     ],
   },
+  "phaser-flanger": {
+    title: "Phaser & Flanger Maker — Free Sweeping Effects | Vocalis",
+    description:
+      "Add phaser or flanger free in your browser: jet flanger, slow and funk phaser and underwater presets with rate, depth, feedback and mix, WAV/MP3.",
+    heading: "Phaser & flanger maker",
+    intro:
+      "The two sweeping-notch classics in one panel. Flanger mixes a very short modulated delay (0.1–10 ms) with your sound so a comb of notches sweeps through it — add feedback and it whooshes like a jet. Phaser runs 4, 6 or 8 allpass stages so a few notches glide up and down instead: subtler, chewier, the funk-guitar sound. Presets run from Jet flanger through Slow phaser and Funk phaser to an eight-stage Underwater. Rate, depth, feedback and mix are yours to tune, and 50% mix gives the deepest notches. Honest limits: classic DSP, not modelled hardware, and high feedback can whistle on steady tones. Everything runs in your browser; signed out you can render and download WAV or MP3.",
+    action:
+      "Add your recording above, pick a preset or tune rate and depth, A/B, then download or save.",
+    faqs: [
+      {
+        q: "Phaser or flanger — what is the difference?",
+        a: "Flanger uses a very short modulated delay, which carves a whole comb of evenly spaced notches that sweep together — dramatic, metallic, jet-like with feedback. Phaser uses allpass stages that shift phase without delaying the sound, so only a few notches glide through the spectrum — rounder and subtler. If you want the whoosh, flanger; if you want movement and chew, phaser.",
+      },
+      {
+        q: "Why does high feedback whistle?",
+        a: "Feedback feeds the effect output back into itself, sharpening each notch into a resonant peak. Past about 70% those peaks ring on steady tones and can whistle or howl, especially on sustained notes. Back the feedback off, or lower the mix — the limiter keeps the level safe, but the ringing is the sound of the effect itself.",
+      },
+    ],
+  },
   "voice-isolation": {
     title: "AI Voice Isolation — 20 Credits/Min | Vocalis",
     description:

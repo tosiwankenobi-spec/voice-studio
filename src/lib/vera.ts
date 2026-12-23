@@ -1485,7 +1485,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "which tool",
     ],
     answer:
-      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits (the one paid exception is AI voice isolation, below). Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 64 tools — 63 free (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more) plus paid AI voice isolation (20 credits/min, audio sent to ElevenLabs) — each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
+      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits (the one paid exception is AI voice isolation, below). Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 65 tools — 64 free (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more) plus paid AI voice isolation (20 credits/min, audio sent to ElevenLabs) — each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
@@ -2666,6 +2666,22 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
+    id: "phaser-flanger",
+    title: "Phaser & flanger maker",
+    keywords: [
+      "phaser effect",
+      "flanger effect",
+      "jet flanger",
+      "funk phaser",
+      "add phaser",
+      "add flanger",
+      "phase shifter",
+    ],
+    answer:
+      "The Phaser & flanger maker panel on the Studio Sound page (/enhance, under Chorus maker; also its own page at /tools/phaser-flanger) holds both sweeping-notch classics, free and entirely in your browser — nothing leaves your device until you tap Save. Flanger mode mixes a very short modulated delay (0.1–10 ms) with the dry sound so a comb of notches sweeps through it; with feedback that is the jet-plane whoosh. Phaser mode runs 4, 6 or 8 allpass stages so a few notches glide instead — subtler and chewier. Presets: Jet flanger, Slow phaser, Funk phaser, and Underwater, with rate, depth, feedback and mix to tune (50% mix gives the deepest notches; mono renders stereo out). A/B original vs render, download WAV/MP3, save labelled like 'Phaser/Flanger · Jet flanger', or send to Timeline. Honest limits: classic DSP, not modelled hardware, and high feedback can whistle on steady tones. Chorus is the neighbouring shimmer effect; echo and reverb have their own makers. Signed out you can render and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
     id: "support-contact",
     title: "Contact support",
     keywords: [
@@ -3596,6 +3612,16 @@ export function instantAnswer(
     )
   ) {
     return topicInstant(topicById("harmony-maker"));
+  }
+  // Phaser/flanger cues: "jet flanger", "funk phaser", "add a
+  // phaser" — before chorus/effects neighbours (chorus shimmer
+  // stays chorus-maker, echo/reverb keep their makers).
+  if (
+    /\b(phaser|flanger)( maker| effect| pedal)?\b|\b(add (some |a )?(phaser|flanger)|jet flanger|funk phaser|slow phaser|phase shifter|underwater (effect|sound))\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("phaser-flanger"));
   }
   // Chorus-maker cues: "add chorus", "ensemble effect",
   // "detune widen" — before vocal-doubler/effects neighbours

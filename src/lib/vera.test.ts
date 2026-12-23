@@ -576,6 +576,20 @@ describe("Vera instant answers", () => {
     );
   });
 
+  it("routes phaser/flanger to the maker, chorus neighbour unchanged", () => {
+    expect(instantAnswer("How do I get a jet flanger sound?", "/")?.topicId).toBe(
+      "phaser-flanger",
+    );
+    expect(instantAnswer("Add a funk phaser to my guitar", "/enhance")?.topicId).toBe(
+      "phaser-flanger",
+    );
+    expect(instantAnswer("What does a phase shifter do?", "/")?.topicId).toBe("phaser-flanger");
+    // Neighbour stays put: chorus shimmer.
+    expect(instantAnswer("How do I add chorus to my guitar?", "/")?.topicId).toBe(
+      "chorus-maker",
+    );
+  });
+
   it("routes reverb to the reverb maker and echo to the delay maker, neighbours unchanged", () => {
     expect(instantAnswer("How do I add reverb to my recording?", "/")?.topicId).toBe(
       "reverb-maker",
