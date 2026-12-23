@@ -74,6 +74,7 @@ import { TapeStop } from "@/components/TapeStop";
 import { VinylLofi } from "@/components/VinylLofi";
 import { EightDAudio } from "@/components/EightDAudio";
 import { SlowedReverb } from "@/components/SlowedReverb";
+import { RobotVoice } from "@/components/RobotVoice";
 import { MidSideEq } from "@/components/MidSideEq";
 import { WindRemover } from "@/components/WindRemover";
 import { ToolFinder } from "@/components/ToolFinder";
@@ -915,6 +916,7 @@ export function StudioSound({ onlyTool }: { onlyTool?: string } = {}) {
       {panel("vinyl-lofi", "Vinyl & lo-fi maker", <VinylLofi source={source} />)}
       {panel("8d-audio", "8D audio maker", <EightDAudio source={source} />)}
       {panel("slowed-reverb", "Slowed + reverb maker", <SlowedReverb source={source} />)}
+      {panel("robot-voice", "Robot voice maker", <RobotVoice source={source} />)}
     </div>
   );
 }

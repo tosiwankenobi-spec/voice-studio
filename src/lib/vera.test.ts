@@ -340,6 +340,11 @@ describe("Vera instant answers", () => {
     expect(instantAnswer("I want sped up reverb nightcore style", "/")?.topicId).toBe(
       "slowed-reverb",
     );
+    expect(instantAnswer("Make my voice sound like a robot", "/")?.topicId).toBe("robot-voice");
+    expect(instantAnswer("I want a robot voice effect", "/")?.topicId).toBe("robot-voice");
+    expect(instantAnswer("Add ring modulation to my vocal", "/")?.topicId).toBe("robot-voice");
+    // Neighbour stays put: re-voicing as another person is the paid changer.
+    expect(instantAnswer("How does the voice changer work?", "/")?.topicId).toBe("voice-changer");
     // Neighbour stays put: static width is the stereo tools.
     expect(instantAnswer("Widen the stereo image", "/")?.topicId).toBe("stereo-tools");
     // Neighbour stays put: constant speed is the speed changer.

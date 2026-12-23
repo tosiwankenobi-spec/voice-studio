@@ -1288,4 +1288,24 @@ export const TOOL_PAGES: Record<string, ToolPageContent> = {
       },
     ],
   },
+  "robot-voice": {
+    title: "Robot Voice Maker — Free Ring Modulation Effect | Vocalis",
+    description:
+      "Make a robot voice free in your browser: ring modulation, tin-can bandpass, bitcrush and drive with presets, WAV/MP3 download, no sign-up.",
+    heading: "Robot voice maker",
+    intro:
+      "The classic sci-fi robot voice is ring modulation: your voice multiplied by a low carrier tone, which replaces natural harmonics with metallic sidebands that no human throat produces. This tool adds the rest of the recipe — a bandpass filter for the tin-can narrowing, bitcrush-lite for digital grit, and drive for harshness — each with its own amount slider, plus presets from Classic robot and Sci-fi villain to a half-human Cyborg and a door-speaker Intercom. Mix blends dry and wet so you can keep words understandable. Everything runs in your browser; signed out you can render and download WAV or MP3.",
+    action:
+      "Add your recording above, pick a preset or tune carrier and amounts, A/B, then download or save.",
+    faqs: [
+      {
+        q: "Is this a vocoder or the AI voice changer?",
+        a: "Neither — and the panel says so. A vocoder imposes your voice's shape onto a synth carrier, and the AI voice changer re-voices your performance as a different person for credits. This is a free DSP effect: ring modulation, bandpass, crush and drive. It does not flatten your pitch to a monotone or change who you sound like; it makes your own voice sound like a machine.",
+      },
+      {
+        q: "Why can't I understand the words anymore?",
+        a: "Ring modulation moves every frequency in your voice up and down by the carrier amount, which destroys the harmonic relationships speech intelligibility depends on. That is the robot sound — but at full mix and low carrier, words dissolve. Back the mix or ring amount off, or use the Cyborg preset, which keeps dry voice underneath the metallic edge.",
+      },
+    ],
+  },
 };

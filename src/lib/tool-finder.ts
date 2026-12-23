@@ -819,6 +819,23 @@ export const STUDIO_TOOLS: StudioTool[] = [
       "slow down song reverb",
     ],
   },
+  {
+    id: "robot-voice",
+    slug: "robot-voice",
+    name: "Robot voice maker",
+    category: "Effects",
+    blurb: "Metallic robot voice from ring modulation, bandpass and crush",
+    keywords: [
+      "robot voice",
+      "robot effect",
+      "ring modulation",
+      "metallic voice",
+      "sci-fi voice",
+      "cyborg voice",
+      "intercom voice",
+      "tin can voice",
+    ],
+  },
 ];
 
 export const toolById = (id: string): StudioTool | undefined =>
