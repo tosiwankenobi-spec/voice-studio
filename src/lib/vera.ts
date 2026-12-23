@@ -1481,7 +1481,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "which tool",
     ],
     answer:
-      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits. Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 46 free tools (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more), each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
+      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits. Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 47 free tools (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more), each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
@@ -2365,6 +2365,21 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
+    id: "loudness-match",
+    title: "Loudness match",
+    keywords: [
+      "loudness match",
+      "match loudness",
+      "match two clips volume",
+      "guest track level",
+      "match reference level",
+      "same volume as",
+    ],
+    answer:
+      "The Loudness match panel on the Studio Sound page (/enhance, under Two-clip sync finder; also its own page at /tools/loudness-match) gains one clip to another clip's loudness, free and entirely in your browser — clip B is decoded on your device and nothing leaves it until you tap Save. The recording above is clip A; upload clip B (guest track, new intro, second recorder), choose which clip moves, and both are measured with gated BS.1770 integrated LUFS — the measure podcast platforms use — before one static gain is applied through a -1 dB limiter. You get before/after LUFS and peak for both clips, A/B players, WAV/MP3 download, save labelled like 'Loudness matched · -16.0 LUFS', or send to Timeline. Honest limits: dynamics inside a clip don't change, a peaky clip may land short of the target because the limiter ceiling stops it (the shortfall is reported in LU, not hidden — compress or de-clip first, or match the other direction), matching loudness isn't matching quality, and very short clips measure less reliably. For many files to one platform target use the Batch loudness normalizer; for a platform level on export, the export loudness presets. Signed out you can match and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
     id: "support-contact",
     title: "Contact support",
     keywords: [
@@ -3022,6 +3037,17 @@ export function instantAnswer(
     )
   ) {
     return topicInstant(topicById("teleprompter"));
+  }
+  // Loudness-match cues: "match two clips' loudness", "guest track
+  // quieter than my host track" — before batch-normalize/export
+  // neighbours (many files to one target stays batch, platform
+  // targets stay export presets).
+  if (
+    /\b(loudness match|match (the )?(loudness|volume|levels?) (of )?(two|2|my|the|this|these) (clips|recordings|tracks)|match (clip|track) [ab] (to|with)|make (clip|track) [ab] (the )?same (volume|loudness|level)|two (clips|recordings|tracks) (at )?(the )?same (volume|loudness|level)|guest (track|recording) (is )?(quieter|louder)|match (the )?level (of|to) (my|the) (reference|other|first|host))\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("loudness-match"));
   }
   // Batch-normalize cues: "batch normalize my chapters", "make all
   // episodes the same volume" — before ACX and batch/audiobook so the

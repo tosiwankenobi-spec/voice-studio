@@ -626,6 +626,23 @@ export const STUDIO_TOOLS: StudioTool[] = [
       "two clips align",
     ],
   },
+  {
+    id: "loudness-match",
+    slug: "loudness-match",
+    name: "Loudness match",
+    category: "Export",
+    blurb: "Gain one clip to another clip's loudness",
+    keywords: [
+      "loudness match",
+      "match loudness",
+      "match volume of two clips",
+      "two clips same volume",
+      "guest track level",
+      "match guest loudness",
+      "level match two recordings",
+      "same level as reference",
+    ],
+  },
 ];
 
 export const toolById = (id: string): StudioTool | undefined =>

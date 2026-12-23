@@ -1068,4 +1068,24 @@ export const TOOL_PAGES: Record<string, ToolPageContent> = {
       },
     ],
   },
+  "loudness-match": {
+    title: "Loudness Match — Match Two Clips' Levels Free | Vocalis",
+    description:
+      "Match one clip's loudness to another, free in your browser: gated BS.1770 LUFS measurement of both clips, static gain through a -1 dB limiter, honest shortfall reporting.",
+    heading: "Loudness match",
+    intro:
+      "A guest track recorded quieter than your host track, a new intro that jumps out against last week's episode — some levels are relative, and no platform target fixes them. Load the reference clip, add the second, and this panel measures both with gated BS.1770 integrated loudness (the LUFS measure podcast platforms use), then gains one to match the other through a -1 dB limiter ceiling.",
+    action:
+      "Add the reference recording above, upload clip B in the panel, choose which clip moves, and tap Match loudness. Compare the before/after LUFS and peak readouts, A/B the result, then download or save.",
+    faqs: [
+      {
+        q: "Why did it land short of the target loudness?",
+        a: "Peaks. The gain is one static move through a -1 dB limiter ceiling: if the clip being raised has loud transients over a quiet body, the limiter ducks around those peaks and the integrated loudness ends up short. The panel reports the shortfall in LU instead of crushing the dynamics to hide it. Compress or de-clip the peaky clip first, then match again — or match in the other direction and bring the louder clip down.",
+      },
+      {
+        q: "How is this different from the batch normalizer or export presets?",
+        a: "Those aim every file at a fixed platform target like -16 LUFS podcast or -14 streaming. Loudness match aims one clip at another clip, whatever level that reference happens to be — the right tool when the reference is already finished and must not change. For many files to one target use the Batch loudness normalizer; for a platform level on export, use the export loudness presets.",
+      },
+    ],
+  },
 };

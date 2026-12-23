@@ -291,6 +291,14 @@ describe("Vera instant answers", () => {
     expect(instantAnswer("Find the offset between these clips", "/")?.topicId).toBe(
       "clip-sync-finder",
     );
+    expect(instantAnswer("Match the loudness of two clips", "/")?.topicId).toBe("loudness-match");
+    expect(instantAnswer("My guest track is quieter than my host track", "/")?.topicId).toBe(
+      "loudness-match",
+    );
+    // Neighbours stay put: many files to one target is batch,
+    // platform loudness is export presets.
+    expect(instantAnswer("Batch normalize my chapters", "/")?.topicId).toBe("batch-normalize");
+    expect(instantAnswer("What loudness for YouTube?", "/")?.topicId).toBe("export-loudness");
     // Neighbours stay put: overall tone and width-only are other tools.
     expect(instantAnswer("How does the stereo imager work?", "/")?.topicId).toBe("stereo-imager");
     expect(instantAnswer("What note am I singing?", "/")?.topicId).toBe("vocal-pitch-tracker");

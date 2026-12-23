@@ -41,7 +41,10 @@ describe("tool finder registry", () => {
     expect(analyse.length).toBeGreaterThan(0);
     expect(analyse.every((t) => t.category === "Analyse")).toBe(true);
     expect(searchTools("loudness", "Analyse")[0]?.id).toBe("loudness-timeline");
-    expect(searchTools("loudness", "Export").map((t) => t.id)).toEqual(["batch-normalize"]);
+    expect(searchTools("loudness", "Export").map((t) => t.id)).toEqual([
+      "loudness-match",
+      "batch-normalize",
+    ]);
     expect(searchTools("batch normalize")[0]?.id).toBe("batch-normalize");
   });
 
