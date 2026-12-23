@@ -279,6 +279,15 @@ describe("Vera instant answers", () => {
       "dc-offset-fixer",
     );
     expect(instantAnswer("My waveform is off centre", "/")?.topicId).toBe("dc-offset-fixer");
+    expect(instantAnswer("What note am I singing?", "/")?.topicId).toBe("vocal-pitch-tracker");
+    expect(instantAnswer("Show me the pitch contour of my voice", "/")?.topicId).toBe(
+      "vocal-pitch-tracker",
+    );
+    // Neighbours stay put: shifting pitch and song key are other tools.
+    expect(instantAnswer("How do I shift the pitch of my recording?", "/")?.topicId).toBe(
+      "pitch-shift",
+    );
+    expect(instantAnswer("What key is this song in?", "/")?.topicId).toBe("bpm-key");
     expect(instantAnswer("How do I contact support?", "/")?.topicId).toBe("support-contact");
     expect(instantAnswer("I want to report a bug", "/")?.topicId).toBe("support-contact");
     expect(instantAnswer("Can I talk to a human?", "/")?.topicId).toBe("support-contact");

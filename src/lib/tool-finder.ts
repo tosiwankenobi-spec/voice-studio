@@ -572,6 +572,24 @@ export const STUDIO_TOOLS: StudioTool[] = [
       "mono cancellation",
     ],
   },
+  {
+    id: "vocal-pitch-tracker",
+    slug: "vocal-pitch-tracker",
+    name: "Vocal pitch tracker",
+    category: "Analyse",
+    blurb: "Pitch contour, median note and range of a single voice",
+    keywords: [
+      "pitch tracker",
+      "vocal pitch",
+      "what note am i singing",
+      "pitch contour",
+      "singing pitch",
+      "note detection",
+      "fundamental frequency",
+      "voice range",
+      "pitch graph",
+    ],
+  },
 ];
 
 export const toolById = (id: string): StudioTool | undefined =>

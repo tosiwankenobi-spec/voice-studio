@@ -1008,4 +1008,24 @@ export const TOOL_PAGES: Record<string, ToolPageContent> = {
       },
     ],
   },
+  "vocal-pitch-tracker": {
+    title: "Vocal Pitch Tracker — Note & Contour Graph Free | Vocalis",
+    description:
+      "Track the pitch contour of singing or humming free in your browser: median note, reliable range, most-common notes and a CSV export of frequency per frame.",
+    heading: "Vocal pitch tracker",
+    intro:
+      "What note are you actually singing? This panel runs autocorrelation pitch detection over a monophonic recording — a sung line, a hum, or spoken pitch — and draws the contour on a log-frequency graph with note gridlines. You get the median note with its cents deviation, the reliable range, how much of the take was voiced, and the notes you landed on most.",
+    action:
+      "Use a clean single-voice take with no backing track, pick the range that fits the voice, and read the contour: gaps are unvoiced or unreliable frames. Export the CSV if you want time, frequency, note, cents and confidence for every frame in a spreadsheet.",
+    faqs: [
+      {
+        q: "Why does the contour jump by exactly an octave sometimes?",
+        a: "Octave errors are the classic failure of autocorrelation pitch tracking, especially on breathy voices or very harmonic tones where the second harmonic is stronger than the fundamental. The tracker prefers the shortest plausible period and the smoothing filter tames single-frame blips, but a sustained octave jump usually means that stretch really does look like the higher note to the maths — check it against your ear.",
+      },
+      {
+        q: "Can it track a song with instruments, or tell me the key?",
+        a: "No — it is monophonic only, so polyphonic music, backing tracks and harmony will confuse it and produce a wandering contour. For the key and tempo of a full song, use the BPM & key detection panel instead; for shifting a recording's pitch, use the Pitch shifter. This tracker answers one question: what pitch is this single voice at, moment by moment?",
+      },
+    ],
+  },
 };

@@ -61,6 +61,7 @@ import { PlosiveRemover } from "@/components/PlosiveRemover";
 import { AutoEqVoice } from "@/components/AutoEqVoice";
 import { RoomToneMatcher } from "@/components/RoomToneMatcher";
 import { DcOffsetFixer } from "@/components/DcOffsetFixer";
+import { VocalPitchTracker } from "@/components/VocalPitchTracker";
 import { WindRemover } from "@/components/WindRemover";
 import { ToolFinder } from "@/components/ToolFinder";
 import { STUDIO_TOOLS, toolById } from "@/lib/tool-finder";
@@ -887,6 +888,7 @@ export function StudioSound({ onlyTool }: { onlyTool?: string } = {}) {
       {panel("auto-eq-voice", "Auto EQ for voice", <AutoEqVoice source={source} />)}
       {panel("room-tone-matcher", "Room tone matcher", <RoomToneMatcher source={source} />)}
       {panel("dc-offset-fixer", "DC offset & balance fixer", <DcOffsetFixer source={source} />)}
+      {panel("vocal-pitch-tracker", "Vocal pitch tracker", <VocalPitchTracker source={source} />)}
     </div>
   );
 }

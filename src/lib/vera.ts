@@ -1481,7 +1481,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "which tool",
     ],
     answer:
-      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits. Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 43 free tools (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more), each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
+      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits. Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 44 free tools (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more), each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
@@ -2319,6 +2319,21 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
+    id: "vocal-pitch-tracker",
+    title: "Vocal pitch tracker",
+    keywords: [
+      "pitch tracker",
+      "vocal pitch",
+      "what note am i singing",
+      "pitch contour",
+      "singing pitch",
+      "voice range",
+    ],
+    answer:
+      "The Vocal pitch tracker panel on the Studio Sound page (/enhance, under DC offset & balance fixer; also its own page at /tools/vocal-pitch-tracker) draws the pitch contour of a single voice — singing, humming or spoken pitch — free and entirely in your browser, nothing leaves your device. Autocorrelation detection per frame with a confidence/voicing gate gives you a log-frequency contour graph with note gridlines, the median note with cents deviation, the reliable range (5th–95th percentile), percent voiced, most-common notes, and a CSV export of time/frequency/note/cents/confidence. Range presets cover voice, bass, soprano and wide, and a smoothing toggle tames single-frame octave blips. Analysis only — nothing is rendered or saved. Honest limits: monophonic only, so polyphonic music, backing tracks and harmony confuse it, and octave errors are possible on breathy or very harmonic voices — treat exact-octave jumps with suspicion. The key and tempo of a full song is BPM & key detection; actually shifting pitch is the Pitch shifter. Signed out works fully, CSV included.",
+    actions: ["/enhance"],
+  },
+  {
     id: "support-contact",
     title: "Contact support",
     keywords: [
@@ -2805,6 +2820,16 @@ export function instantAnswer(
     )
   ) {
     return topicInstant(topicById("support-contact"));
+  }
+  // Vocal pitch tracker cues: "what note am I singing", "pitch
+  // contour" — before bpm-key/pitch-shift neighbours (song key
+  // stays BPM & key, shifting pitch stays Pitch shifter).
+  if (
+    /\b(pitch tracker|track (my|the) pitch|pitch contour|what note (am i|is (she|he|that)) (singing|humming)|note (am i|is my voice) (singing|hitting)|my (singing|vocal) (pitch|range)|vocal range|fundamental frequency|pitch (graph|detection|of my voice))\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("vocal-pitch-tracker"));
   }
   // DC offset cues: "dc offset", "one side is louder", "polarity
   // inverted" — before stereo/spectrogram neighbours (width stays
