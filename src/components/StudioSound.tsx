@@ -70,6 +70,7 @@ import { HarmonyMaker } from "@/components/HarmonyMaker";
 import { ReverseSwell } from "@/components/ReverseSwell";
 import { FreezeDrone } from "@/components/FreezeDrone";
 import { StutterGlitch } from "@/components/StutterGlitch";
+import { TapeStop } from "@/components/TapeStop";
 import { MidSideEq } from "@/components/MidSideEq";
 import { WindRemover } from "@/components/WindRemover";
 import { ToolFinder } from "@/components/ToolFinder";
@@ -907,6 +908,7 @@ export function StudioSound({ onlyTool }: { onlyTool?: string } = {}) {
       {panel("reverse-swell", "Reverse swell maker", <ReverseSwell source={source} />)}
       {panel("freeze-drone", "Freeze drone maker", <FreezeDrone source={source} />)}
       {panel("stutter-glitch", "Stutter & glitch maker", <StutterGlitch source={source} />)}
+      {panel("tape-stop", "Tape stop & spin-up", <TapeStop source={source} />)}
     </div>
   );
 }

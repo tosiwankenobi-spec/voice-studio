@@ -1208,5 +1208,25 @@ export const TOOL_PAGES: Record<string, ToolPageContent> = {
       },
     ],
   },
+  "tape-stop": {
+    title: "Tape Stop Effect — Record Stop & Spin-Up Free | Vocalis",
+    description:
+      "Add a tape stop or record spin-up to any recording, free in your browser: pitch dives with speed, held silence, then spins back up where it stopped.",
+    heading: "Tape stop & spin-up",
+    intro:
+      "The tape stop is the sound of a record player losing power: the music slows, pitch diving lower and lower until it groans to a halt — then, if you want, spins back up and carries on exactly where it stopped. This tool does that to any recording with honest varispeed: pitch follows speed by design, because that dive IS the effect. Choose stop only for a dramatic ending, stop plus spin-up for the classic DJ transition, or spin-up intro to start a track from a standstill. Linear ramps feel mechanical, exponential ramps feel like a real platter coasting down.",
+    action:
+      "Add your recording above, pick a mode, set the stop point and ramp time, then A/B against the original and download or save.",
+    faqs: [
+      {
+        q: "Why does the pitch drop as it slows?",
+        a: "Because that is what tape and vinyl do, and it is the whole point of the effect. This is varispeed — playback rate and pitch move together — not pitch-preserved time-stretch. If you want a constant slower speed with the voice kept intact, that is the Speed changer tool instead.",
+      },
+      {
+        q: "Can it resume exactly where it stopped?",
+        a: "Yes — stop plus spin-up mode holds silence for as long as you set, then ramps back to full speed resuming from the exact sample where the slowdown ended, so no content is skipped or repeated. The output length shown in the panel accounts for the ramps and the held silence.",
+      },
+    ],
+  },
 };
 

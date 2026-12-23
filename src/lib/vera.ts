@@ -1481,7 +1481,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "which tool",
     ],
     answer:
-      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits. Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 53 free tools (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more), each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
+      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits. Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 54 free tools (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more), each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
@@ -2482,6 +2482,23 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
+    id: "tape-stop",
+    title: "Tape stop & spin-up",
+    keywords: [
+      "tape stop",
+      "spin up",
+      "record stop",
+      "turntable stop",
+      "vinyl stop",
+      "pitch dive",
+      "tape start",
+      "slow down effect",
+    ],
+    answer:
+      "The Tape stop & spin-up panel on the Studio Sound page (/enhance, under Stutter & glitch maker; also its own page at /tools/tape-stop) slows a recording to a halt like a record player losing power, free and entirely in your browser — nothing leaves your device until you tap Save. Honest varispeed: pitch dives with speed by design, not pitch-preserved. Modes: Stop only (ends at the halt), Stop + spin-up (held silence, then back to full speed resuming exactly where it stopped), and Spin-up intro (starts from a standstill). Stop point, ramp time 0.2–3 seconds, held silence up to 2 seconds, linear or exponential curve; output length is computed and shown. A/B original vs render, download WAV/MP3, save labelled like 'Tape stop · Stop + spin-up', or send to Timeline. Honest limits: the slowest moment is rumble, and it is not a DJ scratch. A constant faster/slower speed is the Speed changer; slice repeats are the Stutter & glitch maker. Signed out you can render and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
     id: "support-contact",
     title: "Contact support",
     keywords: [
@@ -3266,6 +3283,16 @@ export function instantAnswer(
     )
   ) {
     return topicInstant(topicById("stereo-tools"));
+  }
+  // Tape-stop cues: "tape stop", "spin up intro", "record
+  // player stop" — before stutter/speed neighbours (constant
+  // speed stays speed changer, slice repeats stay stutter).
+  if (
+    /\b(tape stop|tape start|spin[- ]?up (intro|effect)?|record (player )?stop|turntable stop|vinyl stop|pitch dive|slow(s|ed)? [^.]{0,30}to a (halt|stop)|stop (the )?(tape|record|vinyl))\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("tape-stop"));
   }
   // Stutter/glitch cues: "vocal chop", "trance gate", "stutter
   // effect" — before freeze/effects neighbours (sustained pad

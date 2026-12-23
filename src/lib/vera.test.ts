@@ -325,6 +325,13 @@ describe("Vera instant answers", () => {
     expect(instantAnswer("I want a stutter effect on the vocal", "/")?.topicId).toBe(
       "stutter-glitch",
     );
+    expect(instantAnswer("Add a tape stop to my track", "/")?.topicId).toBe("tape-stop");
+    expect(instantAnswer("Make a spin-up intro", "/")?.topicId).toBe("tape-stop");
+    expect(instantAnswer("Slow my recording down to a halt then back up", "/")?.topicId).toBe(
+      "tape-stop",
+    );
+    // Neighbour stays put: constant speed is the speed changer.
+    expect(instantAnswer("Speed up my recording", "/")?.topicId).toBe("speed-change");
     // Neighbours stay put: slapback/reverb are effects rack, stereo
     // width shaping is the stereo imager.
     expect(instantAnswer("Add a slapback echo", "/")?.topicId).toBe("effects-rack");

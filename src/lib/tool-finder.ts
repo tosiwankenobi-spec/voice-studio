@@ -749,6 +749,23 @@ export const STUDIO_TOOLS: StudioTool[] = [
       "glitch hop",
     ],
   },
+  {
+    id: "tape-stop",
+    slug: "tape-stop",
+    name: "Tape stop & spin-up",
+    category: "Effects",
+    blurb: "Record-player stop and spin-up with pitch diving with speed",
+    keywords: [
+      "tape stop",
+      "spin up",
+      "record stop",
+      "turntable stop",
+      "vinyl stop",
+      "slow down effect",
+      "pitch dive",
+      "tape start",
+    ],
+  },
 ];
 
 export const toolById = (id: string): StudioTool | undefined =>
