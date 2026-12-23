@@ -235,6 +235,15 @@ describe("Vera instant answers", () => {
     expect(instantAnswer("How do I make the bass mono?", "/")?.topicId).toBe("stereo-imager");
     expect(instantAnswer("Check my mono compatibility", "/")?.topicId).toBe("stereo-imager");
     expect(instantAnswer("Widen the stereo image", "/")?.topicId).toBe("stereo-tools");
+    expect(instantAnswer("How does the transient shaper work?", "/")?.topicId).toBe(
+      "transient-shaper",
+    );
+    expect(instantAnswer("How do I soften the plosives in my recording?", "/")?.topicId).toBe(
+      "transient-shaper",
+    );
+    expect(
+      instantAnswer("My speech sounds dull, how do I sharpen the attacks?", "/")?.topicId,
+    ).toBe("transient-shaper");
     expect(instantAnswer("How does the noise gate work?", "/")?.topicId).toBe("noise-gate");
     expect(instantAnswer("Quiet the gaps between phrases in my podcast", "/")?.topicId).toBe(
       "noise-gate",

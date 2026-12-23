@@ -388,6 +388,24 @@ export const STUDIO_TOOLS: StudioTool[] = [
       "fold down",
     ],
   },
+  {
+    id: "transient-shaper",
+    name: "Transient shaper",
+    category: "Effects",
+    blurb: "Soften plosives or sharpen attacks, shape the sustain separately",
+    keywords: [
+      "transient shaper",
+      "transients",
+      "soften plosives",
+      "plosive pops",
+      "harsh consonants",
+      "sharpen attacks",
+      "punch",
+      "attack sustain",
+      "dull speech",
+      "drum snap",
+    ],
+  },
 ];
 
 export const toolById = (id: string): StudioTool | undefined =>

@@ -2162,6 +2162,22 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
+    id: "transient-shaper",
+    title: "Transient shaper (attack & sustain)",
+    keywords: [
+      "transient shaper",
+      "transients",
+      "soften plosives",
+      "plosive",
+      "attack sustain",
+      "sharpen attacks",
+      "punch",
+    ],
+    answer:
+      "The Transient shaper panel on the Studio Sound page (/enhance, under Stereo imager) shapes the starts of sounds separately from their body, free and entirely in your browser — nothing leaves your device until you tap Save, and the original is never overwritten. It compares a fast envelope with a slow one: where the fast jumps above the slow, a transient is starting (a consonant, a plosive pop, a drum hit); where it sinks below is the sustain. Attack runs -100 to +100 — negative softens plosives and harsh consonants, positive sharpens dull speech or adds drum snap. Sustain does the same for the body that follows: positive fattens and lengthens, negative dries and tightens. Sensitivity sets how big an envelope difference counts, and there is no threshold to dial in. Presets: Soften plosives, Speech clarity, Punch and Gentle. The envelope graph shows fast vs slow with the gain curve, plus how many transients were detected and how strong they are. Auto level-match (on by default) gains the render back to your recording's integrated LUFS so the A/B compares shape, not volume; renders land under a -1 dB ceiling. Save to My Library labelled like 'Transients · Soften plosives', download WAV/MP3, or send to Timeline. Honest limits: this is level-based envelope maths, not source separation — it cannot tell a plosive from a door slam, so every sharp start gets the same treatment, and a big sustain boost also lifts room tone and reverb tails. For sibilant s-sounds specifically, the de-esser is the narrower tool; for overall dynamics, the compressor. Signed out you can render and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
     id: "vera-help",
     title: "About Vera",
     keywords: ["vera", "who are you", "help agent", "assistant", "chatbot", "ask vera"],
@@ -2618,6 +2634,15 @@ export function instantAnswer(
     /\b(make|add|put|use|tag|last line|first line|ending|beginning)\b/.test(norm)
   ) {
     return topicInstant(topicById("emotion-tags"));
+  }
+  // Transient shaper cues: "soften the plosives", "sharpen the
+  // attacks" — before de-esser/compressor neighbours.
+  if (
+    /\b(transient shaper|transients?|soften (the )?(plosives?|consonants?|attacks?)|plosive pops?|popping (p|b) sounds?|sharpen (the )?(attacks?|consonants?|transients?)|add punch|more punch|attack (and|&) sustain|dull (speech|recording|vocal))\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("transient-shaper"));
   }
   // Stereo imager cues: "mono bass", "multiband width", "mono
   // compatibility" — before stereo-tools neighbours.

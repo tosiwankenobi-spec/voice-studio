@@ -39,8 +39,9 @@ function EnhancePage() {
           inside one file and a dynamic EQ whose boom/mud/harshness bands move only when that
           frequency gets loud and a noise gate / downward expander with hold, hysteresis and
           lookahead for quieting the gaps between phrases and a stereo imager with multiband width,
-          mono bass and a mono-compatibility meter — find any of them with the sticky tool index at
-          the top. All on this device, free, no credits.
+          mono bass and a mono-compatibility meter and a transient shaper for softening plosives or
+          sharpening attacks — find any of them with the sticky tool index at the top. All on this
+          device, free, no credits.
         </p>
         <div className="mt-5">
           <StudioSound />
