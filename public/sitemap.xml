@@ -11,4 +11,45 @@
   <url><loc>https://vocalis.verolane.ca/ad</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://vocalis.verolane.ca/images</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://vocalis.verolane.ca/responsible-use</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://vocalis.verolane.ca/tools</loc><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://vocalis.verolane.ca/enhance</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://vocalis.verolane.ca/tone-generator</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://vocalis.verolane.ca/teleprompter</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://vocalis.verolane.ca/audiogram</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://vocalis.verolane.ca/tools/studio-sound-enhance</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://vocalis.verolane.ca/tools/one-click-audio-repair</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://vocalis.verolane.ca/tools/silence-trimmer</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://vocalis.verolane.ca/tools/audio-trimmer</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://vocalis.verolane.ca/tools/chapter-splitter</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://vocalis.verolane.ca/tools/audio-speed-changer</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://vocalis.verolane.ca/tools/pitch-shifter</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://vocalis.verolane.ca/tools/audio-effects-rack</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://vocalis.verolane.ca/tools/5-band-eq</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://vocalis.verolane.ca/tools/reverse-loop-maker</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://vocalis.verolane.ca/tools/stereo-tools</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://vocalis.verolane.ca/tools/vocal-remover</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://vocalis.verolane.ca/tools/audio-compressor</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://vocalis.verolane.ca/tools/de-esser</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://vocalis.verolane.ca/tools/noise-reduction</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://vocalis.verolane.ca/tools/audio-joiner</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://vocalis.verolane.ca/tools/hum-remover</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://vocalis.verolane.ca/tools/spectrogram-analyser</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://vocalis.verolane.ca/tools/ringtone-maker</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://vocalis.verolane.ca/tools/bpm-key-detector</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://vocalis.verolane.ca/tools/audio-converter</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://vocalis.verolane.ca/tools/lrc-maker</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://vocalis.verolane.ca/tools/mp3-tag-editor</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://vocalis.verolane.ca/tools/lufs-loudness-meter</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://vocalis.verolane.ca/tools/de-clipper</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://vocalis.verolane.ca/tools/click-pop-remover</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://vocalis.verolane.ca/tools/acx-audiobook-checker</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://vocalis.verolane.ca/tools/batch-loudness-normalizer</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://vocalis.verolane.ca/tools/saturation-warmth</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://vocalis.verolane.ca/tools/multiband-compressor</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://vocalis.verolane.ca/tools/voice-leveller</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://vocalis.verolane.ca/tools/mp3-chapter-markers</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://vocalis.verolane.ca/tools/dynamic-eq</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://vocalis.verolane.ca/tools/noise-gate</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://vocalis.verolane.ca/tools/stereo-imager</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://vocalis.verolane.ca/tools/transient-shaper</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
 </urlset>

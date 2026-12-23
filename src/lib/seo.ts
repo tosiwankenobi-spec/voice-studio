@@ -39,6 +39,8 @@ type SeoOptions = {
   description?: string;
   path?: string;
   structuredData?: boolean;
+  /** Extra JSON-LD blocks (e.g. per-tool WebApplication + FAQ). */
+  jsonLd?: unknown[];
 };
 
 export function publicSeoHead({
@@ -46,6 +48,7 @@ export function publicSeoHead({
   description = VOCALIS_DESCRIPTION,
   path = "/",
   structuredData = false,
+  jsonLd = [],
 }: SeoOptions = {}) {
   const canonical = vocalisCanonical(path);
   return {
@@ -70,14 +73,15 @@ export function publicSeoHead({
       { name: "twitter:image:alt", content: "Vocalis by Verolane app icon" },
     ],
     links: [{ rel: "canonical", href: canonical }],
-    scripts: structuredData
-      ? [
-          {
-            type: "application/ld+json",
-            children: JSON.stringify(vocalisStructuredData),
-          },
-        ]
-      : [],
+    scripts: [
+      ...(structuredData
+        ? [{ type: "application/ld+json", children: JSON.stringify(vocalisStructuredData) }]
+        : []),
+      ...jsonLd.map((block) => ({
+        type: "application/ld+json",
+        children: JSON.stringify(block),
+      })),
+    ],
   };
 }
 

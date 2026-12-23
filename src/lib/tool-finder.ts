@@ -17,6 +17,8 @@ export type ToolCategory = (typeof TOOL_CATEGORIES)[number];
 
 export type StudioTool = {
   id: string;
+  /** URL slug for the tool's landing page: /tools/<slug>. */
+  slug: string;
   name: string;
   category: ToolCategory;
   blurb: string;
@@ -26,6 +28,7 @@ export type StudioTool = {
 export const STUDIO_TOOLS: StudioTool[] = [
   {
     id: "enhance",
+    slug: "studio-sound-enhance",
     name: "Studio Sound enhance",
     category: "Clean up",
     blurb: "Presets, noise gate, clarity and loudness in one chain",
@@ -33,6 +36,7 @@ export const STUDIO_TOOLS: StudioTool[] = [
   },
   {
     id: "repair-chain",
+    slug: "one-click-audio-repair",
     name: "One-click repair chain",
     category: "Clean up",
     blurb: "Preset chains: declip, declick, hum, noise, de-ess, loudness",
@@ -50,6 +54,7 @@ export const STUDIO_TOOLS: StudioTool[] = [
   },
   {
     id: "silence-trim",
+    slug: "silence-trimmer",
     name: "Silence trimmer",
     category: "Edit",
     blurb: "Shorten long pauses",
@@ -57,6 +62,7 @@ export const STUDIO_TOOLS: StudioTool[] = [
   },
   {
     id: "clip-trim",
+    slug: "audio-trimmer",
     name: "Clip trimmer",
     category: "Edit",
     blurb: "Cut a section, add fades",
@@ -64,6 +70,7 @@ export const STUDIO_TOOLS: StudioTool[] = [
   },
   {
     id: "chapter-splitter",
+    slug: "chapter-splitter",
     name: "Chapter splitter",
     category: "Edit",
     blurb: "Split at long pauses into chapters",
@@ -71,6 +78,7 @@ export const STUDIO_TOOLS: StudioTool[] = [
   },
   {
     id: "speed-change",
+    slug: "audio-speed-changer",
     name: "Speed changer",
     category: "Edit",
     blurb: "0.5x–2x, keep pitch or shift it",
@@ -78,6 +86,7 @@ export const STUDIO_TOOLS: StudioTool[] = [
   },
   {
     id: "pitch-shift",
+    slug: "pitch-shifter",
     name: "Pitch shifter",
     category: "Effects",
     blurb: "Semitones up or down, same length",
@@ -85,6 +94,7 @@ export const STUDIO_TOOLS: StudioTool[] = [
   },
   {
     id: "effects-rack",
+    slug: "audio-effects-rack",
     name: "Effects rack",
     category: "Effects",
     blurb: "Reverb, echo and old radio",
@@ -92,6 +102,7 @@ export const STUDIO_TOOLS: StudioTool[] = [
   },
   {
     id: "eq",
+    slug: "5-band-eq",
     name: "5-band EQ",
     category: "Effects",
     blurb: "Shape bass, mud, body, clarity and air",
@@ -99,6 +110,7 @@ export const STUDIO_TOOLS: StudioTool[] = [
   },
   {
     id: "reverse-loop",
+    slug: "reverse-loop-maker",
     name: "Reverse & loop maker",
     category: "Create",
     blurb: "Backwards audio and seamless loops",
@@ -106,6 +118,7 @@ export const STUDIO_TOOLS: StudioTool[] = [
   },
   {
     id: "stereo-tools",
+    slug: "stereo-tools",
     name: "Stereo tools",
     category: "Effects",
     blurb: "Width, balance and channel modes",
@@ -113,6 +126,7 @@ export const STUDIO_TOOLS: StudioTool[] = [
   },
   {
     id: "vocal-remover",
+    slug: "vocal-remover",
     name: "Vocal remover",
     category: "Create",
     blurb: "Karaoke backing or centre vocal",
@@ -120,6 +134,7 @@ export const STUDIO_TOOLS: StudioTool[] = [
   },
   {
     id: "compressor",
+    slug: "audio-compressor",
     name: "Compressor",
     category: "Clean up",
     blurb: "Even out loud and quiet parts",
@@ -127,6 +142,7 @@ export const STUDIO_TOOLS: StudioTool[] = [
   },
   {
     id: "deesser",
+    slug: "de-esser",
     name: "De-esser & breath control",
     category: "Clean up",
     blurb: "Tame harsh s sounds and breaths",
@@ -134,6 +150,7 @@ export const STUDIO_TOOLS: StudioTool[] = [
   },
   {
     id: "noise-reduction",
+    slug: "noise-reduction",
     name: "Noise reduction",
     category: "Clean up",
     blurb: "Spectral gating for steady noise",
@@ -141,6 +158,7 @@ export const STUDIO_TOOLS: StudioTool[] = [
   },
   {
     id: "audio-joiner",
+    slug: "audio-joiner",
     name: "Audio joiner",
     category: "Edit",
     blurb: "Combine clips with gaps or crossfades",
@@ -148,6 +166,7 @@ export const STUDIO_TOOLS: StudioTool[] = [
   },
   {
     id: "hum-remover",
+    slug: "hum-remover",
     name: "Hum remover",
     category: "Clean up",
     blurb: "50/60 Hz mains notch filters",
@@ -155,6 +174,7 @@ export const STUDIO_TOOLS: StudioTool[] = [
   },
   {
     id: "spectrogram",
+    slug: "spectrogram-analyser",
     name: "Spectrogram & analysis",
     category: "Analyse",
     blurb: "Frequency picture, clipping and DC checks",
@@ -162,6 +182,7 @@ export const STUDIO_TOOLS: StudioTool[] = [
   },
   {
     id: "ringtone",
+    slug: "ringtone-maker",
     name: "Ringtone maker",
     category: "Create",
     blurb: "Up to 40 seconds, loop-ready",
@@ -169,6 +190,7 @@ export const STUDIO_TOOLS: StudioTool[] = [
   },
   {
     id: "bpm-key",
+    slug: "bpm-key-detector",
     name: "BPM & key detection",
     category: "Analyse",
     blurb: "Tempo and musical key estimates",
@@ -176,6 +198,7 @@ export const STUDIO_TOOLS: StudioTool[] = [
   },
   {
     id: "audio-converter",
+    slug: "audio-converter",
     name: "Audio converter",
     category: "Export",
     blurb: "Batch WAV/MP3, rates and bitrates",
@@ -183,6 +206,7 @@ export const STUDIO_TOOLS: StudioTool[] = [
   },
   {
     id: "lrc-maker",
+    slug: "lrc-maker",
     name: "Karaoke lyrics / LRC maker",
     category: "Create",
     blurb: "Tap-stamp lyric lines, export LRC/SRT",
@@ -190,6 +214,7 @@ export const STUDIO_TOOLS: StudioTool[] = [
   },
   {
     id: "tag-editor",
+    slug: "mp3-tag-editor",
     name: "Metadata tag editor",
     category: "Export",
     blurb: "Title, artist and cover art in the file",
@@ -197,6 +222,7 @@ export const STUDIO_TOOLS: StudioTool[] = [
   },
   {
     id: "loudness-timeline",
+    slug: "lufs-loudness-meter",
     name: "Loudness timeline meter",
     category: "Analyse",
     blurb: "LUFS over time and true-peak estimate",
@@ -204,6 +230,7 @@ export const STUDIO_TOOLS: StudioTool[] = [
   },
   {
     id: "declipper",
+    slug: "de-clipper",
     name: "De-clipper / clip repair",
     category: "Clean up",
     blurb: "Rebuild flat-topped clipped peaks",
@@ -220,6 +247,7 @@ export const STUDIO_TOOLS: StudioTool[] = [
   },
   {
     id: "declicker",
+    slug: "click-pop-remover",
     name: "Click & pop remover",
     category: "Clean up",
     blurb: "Remove clicks, pops and crackle",
@@ -237,6 +265,7 @@ export const STUDIO_TOOLS: StudioTool[] = [
   },
   {
     id: "acx-check",
+    slug: "acx-audiobook-checker",
     name: "ACX / Audible audiobook checker",
     category: "Analyse",
     blurb: "Check a chapter against ACX specs, fix levels",
@@ -253,6 +282,7 @@ export const STUDIO_TOOLS: StudioTool[] = [
   },
   {
     id: "batch-normalize",
+    slug: "batch-loudness-normalizer",
     name: "Batch loudness normalizer",
     category: "Export",
     blurb: "Many files to one loudness target",
@@ -270,6 +300,7 @@ export const STUDIO_TOOLS: StudioTool[] = [
   },
   {
     id: "saturation",
+    slug: "saturation-warmth",
     name: "Saturation & warmth",
     category: "Effects",
     blurb: "Tape, tube, exciter and console harmonic colour",
@@ -288,6 +319,7 @@ export const STUDIO_TOOLS: StudioTool[] = [
   },
   {
     id: "multiband",
+    slug: "multiband-compressor",
     name: "Multiband compressor",
     category: "Effects",
     blurb: "Compress lows, mids and highs separately",
@@ -305,6 +337,7 @@ export const STUDIO_TOOLS: StudioTool[] = [
   },
   {
     id: "voice-leveller",
+    slug: "voice-leveller",
     name: "Voice leveller",
     category: "Clean up",
     blurb: "Ride speech levels to a loudness target",
@@ -323,6 +356,7 @@ export const STUDIO_TOOLS: StudioTool[] = [
   },
   {
     id: "mp3-chapters",
+    slug: "mp3-chapter-markers",
     name: "MP3 chapter markers",
     category: "Export",
     blurb: "Embed ID3 chapters inside one MP3",
@@ -339,6 +373,7 @@ export const STUDIO_TOOLS: StudioTool[] = [
   },
   {
     id: "dynamic-eq",
+    slug: "dynamic-eq",
     name: "Dynamic EQ",
     category: "Effects",
     blurb: "EQ bands that move only when that frequency gets loud",
@@ -355,6 +390,7 @@ export const STUDIO_TOOLS: StudioTool[] = [
   },
   {
     id: "noise-gate",
+    slug: "noise-gate",
     name: "Noise gate / expander",
     category: "Clean up",
     blurb: "Quiet the gaps between phrases, with hold and lookahead",
@@ -372,6 +408,7 @@ export const STUDIO_TOOLS: StudioTool[] = [
   },
   {
     id: "stereo-imager",
+    slug: "stereo-imager",
     name: "Stereo imager",
     category: "Effects",
     blurb: "Multiband width with mono bass and a mono-compatibility meter",
@@ -390,6 +427,7 @@ export const STUDIO_TOOLS: StudioTool[] = [
   },
   {
     id: "transient-shaper",
+    slug: "transient-shaper",
     name: "Transient shaper",
     category: "Effects",
     blurb: "Soften plosives or sharpen attacks, shape the sustain separately",

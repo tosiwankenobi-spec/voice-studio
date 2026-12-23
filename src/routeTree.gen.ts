@@ -44,6 +44,8 @@ import { Route as ApiGenerateImageRouteImport } from './routes/api/generate-imag
 import { Route as CheckoutSuccessRouteImport } from './routes/checkout/success'
 import { Route as ReviewTokenRouteImport } from './routes/review.$token'
 import { Route as ShareTokenRouteImport } from './routes/share.$token'
+import { Route as ToolsIndexRouteImport } from './routes/tools.index'
+import { Route as ToolsSlugRouteImport } from './routes/tools.$slug'
 import { Route as ApiPublicStripeWebhookRouteImport } from './routes/api/public/stripe-webhook'
 import { Route as ApiV1TtsRouteImport } from './routes/api/v1/tts'
 import { Route as ApiV1UsageRouteImport } from './routes/api/v1/usage'
@@ -224,6 +226,16 @@ const ShareTokenRoute = ShareTokenRouteImport.update({
   path: '/share/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ToolsIndexRoute = ToolsIndexRouteImport.update({
+  id: '/tools/',
+  path: '/tools/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ToolsSlugRoute = ToolsSlugRouteImport.update({
+  id: '/tools/$slug',
+  path: '/tools/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicStripeWebhookRoute = ApiPublicStripeWebhookRouteImport.update({
   id: '/api/public/stripe-webhook',
   path: '/api/public/stripe-webhook',
@@ -280,6 +292,8 @@ export interface FileRoutesByFullPath {
   '/checkout/success': typeof CheckoutSuccessRoute
   '/review/$token': typeof ReviewTokenRoute
   '/share/$token': typeof ShareTokenRoute
+  '/tools/$slug': typeof ToolsSlugRoute
+  '/tools/': typeof ToolsIndexRoute
   '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
   '/api/v1/tts': typeof ApiV1TtsRoute
   '/api/v1/usage': typeof ApiV1UsageRoute
@@ -320,6 +334,8 @@ export interface FileRoutesByTo {
   '/checkout/success': typeof CheckoutSuccessRoute
   '/review/$token': typeof ReviewTokenRoute
   '/share/$token': typeof ShareTokenRoute
+  '/tools/$slug': typeof ToolsSlugRoute
+  '/tools': typeof ToolsIndexRoute
   '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
   '/api/v1/tts': typeof ApiV1TtsRoute
   '/api/v1/usage': typeof ApiV1UsageRoute
@@ -362,6 +378,8 @@ export interface FileRoutesById {
   '/checkout/success': typeof CheckoutSuccessRoute
   '/review/$token': typeof ReviewTokenRoute
   '/share/$token': typeof ShareTokenRoute
+  '/tools/$slug': typeof ToolsSlugRoute
+  '/tools/': typeof ToolsIndexRoute
   '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
   '/api/v1/tts': typeof ApiV1TtsRoute
   '/api/v1/usage': typeof ApiV1UsageRoute
@@ -404,6 +422,8 @@ export interface FileRouteTypes {
     | '/checkout/success'
     | '/review/$token'
     | '/share/$token'
+    | '/tools/$slug'
+    | '/tools/'
     | '/api/public/stripe-webhook'
     | '/api/v1/tts'
     | '/api/v1/usage'
@@ -444,6 +464,8 @@ export interface FileRouteTypes {
     | '/checkout/success'
     | '/review/$token'
     | '/share/$token'
+    | '/tools/$slug'
+    | '/tools'
     | '/api/public/stripe-webhook'
     | '/api/v1/tts'
     | '/api/v1/usage'
@@ -485,6 +507,8 @@ export interface FileRouteTypes {
     | '/checkout/success'
     | '/review/$token'
     | '/share/$token'
+    | '/tools/$slug'
+    | '/tools/'
     | '/api/public/stripe-webhook'
     | '/api/v1/tts'
     | '/api/v1/usage'
@@ -522,6 +546,8 @@ export interface RootRouteChildren {
   CheckoutSuccessRoute: typeof CheckoutSuccessRoute
   ReviewTokenRoute: typeof ReviewTokenRoute
   ShareTokenRoute: typeof ShareTokenRoute
+  ToolsSlugRoute: typeof ToolsSlugRoute
+  ToolsIndexRoute: typeof ToolsIndexRoute
   ApiPublicStripeWebhookRoute: typeof ApiPublicStripeWebhookRoute
   ApiV1TtsRoute: typeof ApiV1TtsRoute
   ApiV1UsageRoute: typeof ApiV1UsageRoute
@@ -775,6 +801,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShareTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tools/': {
+      id: '/tools/'
+      path: '/tools'
+      fullPath: '/tools/'
+      preLoaderRoute: typeof ToolsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tools/$slug': {
+      id: '/tools/$slug'
+      path: '/tools/$slug'
+      fullPath: '/tools/$slug'
+      preLoaderRoute: typeof ToolsSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/stripe-webhook': {
       id: '/api/public/stripe-webhook'
       path: '/api/public/stripe-webhook'
@@ -856,6 +896,8 @@ const rootRouteChildren: RootRouteChildren = {
   CheckoutSuccessRoute: CheckoutSuccessRoute,
   ReviewTokenRoute: ReviewTokenRoute,
   ShareTokenRoute: ShareTokenRoute,
+  ToolsSlugRoute: ToolsSlugRoute,
+  ToolsIndexRoute: ToolsIndexRoute,
   ApiPublicStripeWebhookRoute: ApiPublicStripeWebhookRoute,
   ApiV1TtsRoute: ApiV1TtsRoute,
   ApiV1UsageRoute: ApiV1UsageRoute,

@@ -1,0 +1,871 @@
+/**
+ * Individual landing pages for the free Studio Sound tools (/tools/<slug>).
+ *
+ * Identity (id, name, category, slug, keywords) lives in the tool-finder
+ * registry — the single source of truth. This file adds the page content
+ * keyed by tool id: SEO title/description, honest intro, how-to steps and
+ * FAQs grounded in what each panel actually does (same facts Vera uses).
+ * Every tool is free and browser-local: no credits, no sign-up to use or
+ * download, and nothing leaves the device until a signed-in user saves.
+ */
+import { STUDIO_TOOLS, toolById, type StudioTool } from "./tool-finder";
+import { vocalisCanonical } from "./seo";
+
+export type ToolFaq = { q: string; a: string };
+
+export type ToolPageContent = {
+  /** SEO <title>, unique per tool. */
+  title: string;
+  /** Meta description, unique per tool. */
+  description: string;
+  /** H1 heading. */
+  heading: string;
+  /** Short honest intro shown above the working panel. */
+  intro: string;
+  /** Middle how-to step: what to adjust in this panel. */
+  action: string;
+  /** Two tool-specific FAQs; shared free/privacy FAQs are appended. */
+  faqs: [ToolFaq, ToolFaq];
+  /** "analysis" tools measure only; "own-upload" panels take their own files. */
+  kind?: "analysis" | "own-upload" | "multi-file";
+};
+
+export const toolPagePath = (tool: StudioTool) => `/tools/${tool.slug}`;
+export const toolBySlug = (slug: string): StudioTool | undefined =>
+  STUDIO_TOOLS.find((t) => t.slug === slug);
+
+const freeFaq = (name: string): ToolFaq => ({
+  q: `Is the ${name} really free?`,
+  a: "Yes. It runs entirely in your browser, costs no Vocalis credits, and needs no sign-up to use or download. Signing in is only needed if you want to save the result to your Vocalis Library or send it to the Timeline.",
+});
+
+const privacyFaq: ToolFaq = {
+  q: "Are my files uploaded anywhere?",
+  a: "No. The audio is processed on your device in this browser tab. Nothing leaves the device unless you sign in and explicitly tap Save to Library.",
+};
+
+export function toolPageFaqs(tool: StudioTool): ToolFaq[] {
+  const page = TOOL_PAGES[tool.id];
+  if (!page) return [];
+  return [...page.faqs, freeFaq(tool.name), privacyFaq];
+}
+
+export function toolPageSteps(tool: StudioTool): string[] {
+  const page = TOOL_PAGES[tool.id];
+  if (!page) return [];
+  const add =
+    page.kind === "own-upload"
+      ? "Upload your file in the panel below — it is read on this device, not sent to a server."
+      : page.kind === "multi-file"
+        ? "Add your files in the panel below (or use a recording you add at the top of the page)."
+        : "Add a recording at the top of the page: upload audio or video, record with your mic, or pick a clip from your Library if signed in. Up to 15 minutes and 50 MB.";
+  const finish =
+    page.kind === "analysis"
+      ? "Read the measurements, download the report or picture if offered, and fix levels with the related tools below."
+      : "Preview the result against the original (A/B), then download WAV or MP3 — or save to your Library and send it to the Timeline when signed in.";
+  return [add, page.action, finish];
+}
+
+/** Same-category neighbours, deterministic, never itself. */
+export function relatedTools(tool: StudioTool, count = 3): StudioTool[] {
+  const same = STUDIO_TOOLS.filter((t) => t.category === tool.category && t.id !== tool.id);
+  const start = Math.max(
+    0,
+    same.findIndex((t) => STUDIO_TOOLS.indexOf(t) > STUDIO_TOOLS.indexOf(tool)),
+  );
+  const rotated = [...same.slice(start), ...same.slice(0, start)];
+  const out = rotated.slice(0, count);
+  if (out.length < count) {
+    for (const t of STUDIO_TOOLS) {
+      if (out.length >= count) break;
+      if (t.id !== tool.id && !out.includes(t)) out.push(t);
+    }
+  }
+  return out;
+}
+
+/** JSON-LD for a tool page: WebApplication (free offer) + FAQ. No ratings. */
+export function toolPageJsonLd(tool: StudioTool) {
+  const page = TOOL_PAGES[tool.id];
+  const url = vocalisCanonical(toolPagePath(tool));
+  return [
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      name: `${tool.name} — Vocalis by Verolane`,
+      url,
+      description: page?.description ?? tool.blurb,
+      applicationCategory: "MultimediaApplication",
+      operatingSystem: "Web",
+      browserRequirements: "Requires JavaScript and a modern web browser.",
+      offers: { "@type": "Offer", price: "0", priceCurrency: "CAD" },
+      publisher: {
+        "@type": "Organization",
+        name: "Verolane Digital Solutions",
+        url: "https://verolane.ca/",
+      },
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: toolPageFaqs(tool).map((f) => ({
+        "@type": "Question",
+        name: f.q,
+        acceptedAnswer: { "@type": "Answer", text: f.a },
+      })),
+    },
+  ];
+}
+
+/** Free tools that already have their own pages, listed on /tools too. */
+export const EXTRA_FREE_TOOLS = [
+  {
+    name: "Tone & metronome generator",
+    path: "/tone-generator",
+    category: "Create",
+    blurb: "Test tones, sweeps, noise colours and click tracks",
+  },
+  {
+    name: "Teleprompter",
+    path: "/teleprompter",
+    category: "Create",
+    blurb: "Script scrolling at your reading pace, record while you read",
+  },
+  {
+    name: "Audiogram maker",
+    path: "/audiogram",
+    category: "Create",
+    blurb: "Waveform social videos in 9:16, 1:1 or 16:9",
+  },
+] as const;
+
+export const TOOL_PAGES: Record<string, ToolPageContent> = {
+  enhance: {
+    title: "Audio Enhancer — Free Podcast Voice Cleanup | Vocalis",
+    description:
+      "Enhance a rough recording free in your browser: noise gate, clarity EQ, de-ess, compression and loudness normalize to -16 LUFS podcast or -14 streaming, with measured before/after stats.",
+    heading: "Audio enhancer",
+    intro:
+      "Make a rough voice recording sound finished in one chain: rumble cut, noise gate, presence EQ, de-ess lite, compression and loudness normalization, with measured loudness, peak and noise-floor stats before and after. Honest DSP on your device — not AI magic, and it cannot remove noise underneath speech.",
+    action:
+      "Pick a preset (Podcast, Voiceover, Cleanup strong or Gentle), then tweak noise reduction, clarity and loudness target, or bypass individual stages. The enhanced version re-renders instantly.",
+    faqs: [
+      {
+        q: "What loudness should a podcast be?",
+        a: "Apple Podcasts and most podcast apps target about -16 LUFS integrated for stereo speech; Spotify and YouTube normalize around -14 LUFS. The presets land within 0.1 LU of the target, measured to ITU-R BS.1770, with a -1 dB peak ceiling.",
+      },
+      {
+        q: "Can it remove background noise under my voice?",
+        a: "The gate quiets the gaps between phrases; noise underneath speech stays. For steady fan or hiss under speech, use the Noise reduction tool, which uses spectral gating.",
+      },
+    ],
+  },
+  "repair-chain": {
+    title: "One-Click Audio Repair — Fix a Recording Free | Vocalis",
+    description:
+      "Fix a damaged recording in one pass, free in your browser: de-clip, de-click, hum removal, noise reduction, de-essing and loudness, with a per-stage report of what changed.",
+    heading: "One-click repair chain",
+    intro:
+      "A preset chain that runs the repair tools in the right order — de-clipper, click remover, hum notches, noise reduction, de-esser, optional silence trim, then loudness last — and reports exactly what each stage found and changed. Convenience, not magic: the individual tools give finer control.",
+    action:
+      "Choose Podcast rescue, Voice note cleanup, Vinyl transfer or Gentle polish, toggle stages on or off, then render and compare before/after stats (loudness, peak, noise floor, clipped %, clicks).",
+    faqs: [
+      {
+        q: "Which preset should I start with?",
+        a: "Podcast rescue for spoken recordings, Voice note cleanup for phone memos, Vinyl transfer for record rips with crackle and hum, and Gentle polish when the recording is already decent.",
+      },
+      {
+        q: "Does it trim silences automatically?",
+        a: "No — silence trimming changes duration, so it is off in every preset. Tick that stage if you want long pauses shortened as part of the chain.",
+      },
+    ],
+  },
+  "silence-trim": {
+    title: "Silence Trimmer — Shorten Pauses in Audio Free | Vocalis",
+    description:
+      "Shorten long pauses in a recording free in your browser. See every detected gap, exact time saved, and A/B the result before downloading. No sign-up, files stay on your device.",
+    heading: "Silence trimmer",
+    intro:
+      "Tighten a rambling recording by shortening long pauses instead of deleting them outright, so speech still breathes. Every gap is listed with timestamps and shaded on the waveform, with the exact time you will save shown before you apply anything.",
+    action:
+      "Pick Gentle, Standard or Tight, or set the threshold, minimum pause and kept gap yourself. Preview A/B, then download.",
+    faqs: [
+      {
+        q: "Will it cut quiet words or breaths?",
+        a: "It is threshold-based, not speech-aware, so very quiet speech below the threshold can be shortened. Check the gap list and A/B preview first, and raise the kept gap if it feels rushed.",
+      },
+      {
+        q: "Is it good for music?",
+        a: "Not really — quiet musical passages look like silence to a threshold. It is built for speech: podcasts, narration, interviews and voice notes.",
+      },
+    ],
+  },
+  "clip-trim": {
+    title: "Audio Trimmer — Cut a Section with Fades Free | Vocalis",
+    description:
+      "Trim audio online free: drag start/end handles on the waveform, add equal-power fade in/out, loop the selection, and download WAV or MP3. Runs in your browser, no sign-up.",
+    heading: "Audio trimmer with fades",
+    intro:
+      "Cut exactly the section you want from a recording, with draggable waveform handles, typed times, nudge buttons and smooth fade in/out so the cut does not click. The original is never overwritten.",
+    action:
+      "Drag the handles or type start/end times, set fades up to 5 seconds, play the selection (loop if you like), then preview the exact render and download.",
+    faqs: [
+      {
+        q: "How precise is the trim?",
+        a: "Handles move in 0.1-second nudges (Shift for 1 second) and typed times accept seconds or m:ss.t. The render slices the exact samples you selected.",
+      },
+      {
+        q: "Can I trim a video file?",
+        a: "Upload a video and its sound is extracted for trimming; you download audio (WAV/MP3). For video editing with captions, use the Vocalis Timeline instead.",
+      },
+    ],
+  },
+  "chapter-splitter": {
+    title: "Chapter Splitter — Split Audio at Pauses Free | Vocalis",
+    description:
+      "Split a long recording into chapters at natural pauses, free in your browser. Download a numbered zip, copy YouTube chapter timestamps, or save chapters to your Library.",
+    heading: "Chapter splitter",
+    intro:
+      "Turn one long recording into chapters by detecting the long pauses between sections. Rename chapters, play each one, download a numbered zip with a chapters.txt, or copy YouTube-format timestamps for a video description.",
+    action:
+      "Set the minimum pause and minimum chapter length, review the detected chapters and titles, then download the zip or copy the timestamps.",
+    faqs: [
+      {
+        q: "How does it decide where chapters break?",
+        a: "Interior pauses at or above your minimum (default 2 seconds) become candidate breaks at the pause midpoint, accepted only when both neighbouring chapters meet the minimum length. It is pause-based, not speech-aware.",
+      },
+      {
+        q: "Can chapters go inside one MP3 instead?",
+        a: "Yes — use the MP3 chapter markers tool to embed ID3 chapters that podcast and audiobook apps can jump to, instead of separate files.",
+      },
+    ],
+  },
+  "speed-change": {
+    title: "Audio Speed Changer — 0.5x to 2x, Keep Pitch | Vocalis",
+    description:
+      "Speed up or slow down audio free in your browser, keeping pitch or shifting it. Target-length mode computes the exact speed. Download WAV/MP3, no sign-up.",
+    heading: "Audio speed changer",
+    intro:
+      "Make a recording faster or slower from 0.5x to 2x. Keep-pitch mode time-stretches so voices stay natural; pitch-shift mode resamples for the classic chipmunk or deep-voice effect. Or type the length you need and let it compute the speed.",
+    action:
+      "Drag the speed slider, tap a preset, or enter a target length. The new duration is shown before you render.",
+    faqs: [
+      {
+        q: "Will voices sound natural at 1.5x?",
+        a: "Keep-pitch uses overlap-add time-stretching, which is clean at modest changes and gets artefacts past about 1.5x or under 0.7x. The tool says so plainly — preview before you commit.",
+      },
+      {
+        q: "Can I fit audio to an exact length?",
+        a: "Yes, target-length mode computes the speed. If the target needs a speed outside 0.5x–2x it clamps and tells you the duration you will actually get.",
+      },
+    ],
+  },
+  "pitch-shift": {
+    title: "Pitch Shifter — Semitones Up or Down Free | Vocalis",
+    description:
+      "Shift audio pitch by semitones without changing length, free in your browser. Presets, fine half-step control, frequency multiplier readout, WAV/MP3 download.",
+    heading: "Pitch shifter",
+    intro:
+      "Raise or lower pitch by up to an octave in half-semitone steps while the duration stays exactly the same. Handy for matching a backing track key or making a voice deeper or higher for effect.",
+    action:
+      "Pick a preset (-5, -2, +2, +5, +12 semitones) or drag the slider; the frequency multiplier and unchanged duration are shown before rendering.",
+    faqs: [
+      {
+        q: "Does it change voice character?",
+        a: "Yes — formants shift with pitch, so a voice sounds like a different-sized person, not just a retuned one. Extreme shifts also add stretching artefacts.",
+      },
+      {
+        q: "Is this a voice changer?",
+        a: "No. To convert your performance into a different voice identity, use the Vocalis Voice changer, which uses speech-to-speech conversion.",
+      },
+    ],
+  },
+  "effects-rack": {
+    title: "Reverb & Echo Effects — Free Online Audio FX | Vocalis",
+    description:
+      "Add reverb (small room to cathedral), echo, slapback or old-radio effect to audio free in your browser, with mix, size and decay controls and WAV/MP3 download.",
+    heading: "Effects rack: reverb, echo, old radio",
+    intro:
+      "Generated spaces and echoes for voice and music: Small room, Hall, Cathedral and Stadium PA reverbs, Cave echo and Slapback delays, and a band-limited Old radio. The tail is rendered past the end of your clip so nothing gets cut off.",
+    action:
+      "Choose a preset, set the mix, then size/decay for reverb or delay/feedback for echo. A/B against the dry original.",
+    faqs: [
+      {
+        q: "Are these real hall recordings?",
+        a: "No — they are generated Freeverb-style spaces, honestly labelled. They sound convincing for voice work but are not convolution recordings of real rooms.",
+      },
+      {
+        q: "Why is the result longer than my clip?",
+        a: "Reverb and echo tails ring past the end; the render extends (up to 8 seconds of tail) so the decay finishes naturally instead of chopping off.",
+      },
+    ],
+  },
+  eq: {
+    title: "5-Band EQ — Free Online Equalizer for Voice | Vocalis",
+    description:
+      "Shape bass, mud, voice body, clarity and air with a free 5-band equalizer in your browser. Live response curve, voice presets, WAV/MP3 download, no sign-up.",
+    heading: "5-band EQ",
+    intro:
+      "A voice-first equalizer: low shelf for weight, 300 Hz for mud, 1 kHz for body, 3.5 kHz for clarity and a 10 kHz shelf for air, each ±12 dB. The response curve is computed from the same filters that render your audio, so what you see is what you get.",
+    action:
+      "Start from Voice clarity, Warm narrator, Bright/airy, Bass boost, De-mud or Podcast, then move bands; moving off a preset labels it custom.",
+    faqs: [
+      {
+        q: "How do I fix a muddy voice?",
+        a: "Try the De-mud preset, or cut 300 Hz a few dB before boosting clarity. Cutting the problem is usually cleaner than boosting everything else.",
+      },
+      {
+        q: "Will boosting clip my audio?",
+        a: "The render passes a -1 dB limiter ceiling, so boosts squash rather than clip — but heavy boosting still changes dynamics. Flat is an exact copy.",
+      },
+    ],
+  },
+  "reverse-loop": {
+    title: "Reverse & Loop Maker — Backwards Audio Free | Vocalis",
+    description:
+      "Reverse audio or loop it seamlessly up to 20 times, free in your browser. Ping-pong loops, join crossfades, auto-trim silent edges, WAV/MP3 download.",
+    heading: "Reverse & loop maker",
+    intro:
+      "Play a recording backwards sample-exactly, or loop it 2–20 times with equal-power crossfade joins so repeats do not click. Ping-pong mode alternates forward and reversed passes, and silent head/tail can be auto-trimmed first.",
+    action:
+      "Choose Loop or Reverse, set repeats and join crossfade, toggle ping-pong and auto-trim, and check the exact output duration before rendering.",
+    faqs: [
+      {
+        q: "How seamless is the loop?",
+        a: "Joins crossfade up to 500 ms, which hides clicks. It cannot harmonize mismatched pitches or tempos — pick a section that already loops well for best results.",
+      },
+      {
+        q: "What does auto-trim remove?",
+        a: "Near-silent head and tail below -50 dBFS, keeping a 10 ms pad. It is threshold-based, and an all-silent clip is never trimmed away.",
+      },
+    ],
+  },
+  "stereo-tools": {
+    title: "Stereo Tools — Width, Balance, Channel Modes | Vocalis",
+    description:
+      "Adjust stereo width and balance, swap channels or extract left/right/mono, free in your browser. Phase correlation meter warns about mono cancellation.",
+    heading: "Stereo tools",
+    intro:
+      "One width knob (0% mono to 200% extra wide), balance, and channel modes — keep, swap, left only, right only, mono mix — with before/after level meters and a phase correlation readout so you can see mono problems coming.",
+    action:
+      "Set width and balance, pick a channel mode, and watch correlation: negative values warn the mix will partly cancel on mono speakers.",
+    faqs: [
+      {
+        q: "What does phase correlation mean?",
+        a: "+1 means both channels are identical (mono), 0 means unrelated, and negative means opposite polarity, which cancels when folded to mono. The meter shows it before and after.",
+      },
+      {
+        q: "My recording is mono — can I widen it?",
+        a: "Width needs a stereo difference to work with. The Stereo imager offers an optional Haas delay widener for mono sources, labelled honestly as phasey.",
+      },
+    ],
+  },
+  "vocal-remover": {
+    title: "Vocal Remover — Karaoke Backing Track Free | Vocalis",
+    description:
+      "Remove centre vocals for a karaoke backing, or extract the centre vocal, free in your browser. Mid/side processing with honest limits and mono-source protection.",
+    heading: "Vocal remover / centre extractor",
+    intro:
+      "Mid/side arithmetic that removes what sits in the centre of a stereo mix (usually the lead vocal) for a karaoke backing, or extracts that centre as a dual-mono vocal. It is not AI separation, and the page says exactly what that means.",
+    action:
+      "Choose Remove centre or Extract centre, blend how much centre remains, and check the centre-vs-side energy readout before rendering.",
+    faqs: [
+      {
+        q: "Why is the bass gone too?",
+        a: "Bass and kick are usually centred, so they are removed with the vocal. Stereo reverb on the vocal also remains. That is the honest limit of centre removal.",
+      },
+      {
+        q: "It will not let me remove vocals from my file — why?",
+        a: "Your source is mono or dual-mono, so removing the centre would cancel everything to silence. The tool blocks that instead of handing you a silent file; extract mode still works.",
+      },
+    ],
+  },
+  compressor: {
+    title: "Audio Compressor — Even Out Levels Free | Vocalis",
+    description:
+      "Compress voice recordings free in your browser: threshold, ratio, attack, release, knee and makeup, with measured gain reduction and loudness before/after.",
+    heading: "Compressor",
+    intro:
+      "A feed-forward compressor with soft knee and stereo-linked detection for evening out loud and quiet speech. Presets from Gentle levelling to Limiter-ish, a gain-reduction graph, and a matched-loudness warning so louder does not fool you into thinking better.",
+    action:
+      "Start with Podcast voice, watch max/average gain reduction, and set makeup gain (or auto). Compare A/B at matched loudness.",
+    faqs: [
+      {
+        q: "How much gain reduction is too much?",
+        a: "For speech, peaks of 3–6 dB of reduction with the average near 1–2 dB is a sane starting point. Constant heavy reduction pumps and flattens the voice.",
+      },
+      {
+        q: "Compressor or voice leveller?",
+        a: "A compressor reacts in milliseconds to peaks; the Voice leveller rides overall level slowly over seconds. Quiet-guest interviews usually want the leveller first.",
+      },
+    ],
+  },
+  deesser: {
+    title: "De-Esser & Breath Control — Tame Harsh S Sounds | Vocalis",
+    description:
+      "Reduce harsh sibilance and loud breaths free in your browser. Split-band de-essing with measured reduction, breath detection with timestamps, WAV/MP3 download.",
+    heading: "De-esser & breath control",
+    intro:
+      "Split-band de-essing that only ducks the sibilant band when s sounds spike, plus heuristic breath detection that lists likely breaths with timestamps and reduces them by an amount you choose — reduced, never removed.",
+    action:
+      "Pick Gentle, Standard or Strong, set amount/threshold/split frequency, toggle breath control and its reduction, then A/B.",
+    faqs: [
+      {
+        q: "How do I know it is not dulling my voice?",
+        a: "The readout shows maximum and average reduction and how much of the clip is active. If reduction is active most of the time, raise the threshold — it should only catch s peaks.",
+      },
+      {
+        q: "Are all detected breaths really breaths?",
+        a: "Detection is heuristic: quiet, high-frequency bursts between louder speech. Quiet words can be flagged and overlapping breaths missed, which is why reduction is gentle and adjustable.",
+      },
+    ],
+  },
+  "noise-reduction": {
+    title: "Noise Reduction — Remove Fan & Hiss Free | Vocalis",
+    description:
+      "Reduce steady background noise like fans, hiss and air conditioning free in your browser with spectral gating. Residual preview shows exactly what was removed.",
+    heading: "Noise reduction",
+    intro:
+      "Classic spectral gating for steady noise — fans, hiss, air conditioning, traffic hum — with the noise profile learned from your quietest frames or an opening sample you choose. The residual preview plays what was removed, so you can hear if voice is being eaten.",
+    action:
+      "Pick Gentle, Standard or Strong, or set amount and sensitivity. If clear voice appears in the residual, back the settings off.",
+    faqs: [
+      {
+        q: "Is this AI noise removal?",
+        a: "No — it is classic spectral gating, honestly labelled. It works well on steady noise and poorly on changing sounds like passing cars or other voices.",
+      },
+      {
+        q: "My voice sounds watery after — why?",
+        a: "Strong settings with wall-to-wall speech poison the automatic noise profile. Use the opening-sample profile from a quiet moment, or lower the amount.",
+      },
+    ],
+  },
+  "audio-joiner": {
+    title: "Audio Joiner — Merge Clips with Crossfades | Vocalis",
+    description:
+      "Join up to 50 audio clips into one file free in your browser, with silence gaps or crossfades between joins and optional loudness matching to one target.",
+    heading: "Audio joiner",
+    kind: "multi-file",
+    intro:
+      "Combine clips in order with a silence gap or an equal-power crossfade at each join, and optionally loudness-match every clip to the same LUFS target so episodes or chapters sit at one level. Mixed sample rates and mono/stereo are unified automatically.",
+    action:
+      "Add clips by upload, from the recording above, or from your Library; reorder them, set each join, and check the exact joined duration.",
+    faqs: [
+      {
+        q: "What happens with different sample rates?",
+        a: "Clips are resampled to the highest rate present and mono is duplicated if any clip is stereo. The panel states when this happens.",
+      },
+      {
+        q: "How exact is loudness matching?",
+        a: "Each clip is measured to BS.1770 LUFS and gained toward the target (clamped ±24 dB). Very quiet clips may hit the -1 dB ceiling before reaching the target, and the applied gains are listed.",
+      },
+    ],
+  },
+  "hum-remover": {
+    title: "Hum Remover — 50/60 Hz Mains Buzz Fix Free | Vocalis",
+    description:
+      "Remove electrical hum and buzz free in your browser with notch filters at 50 or 60 Hz and harmonics. Automatic detection suggests which mains frequency you have.",
+    heading: "Hum remover",
+    intro:
+      "A cascade of notch filters at the mains fundamental and its harmonics — 60 Hz for Canada/US, 50 Hz for Europe — with a detection readout that estimates your hum level and suggests the right frequency. Better than broad noise reduction for electrical buzz.",
+    action:
+      "Check the detection suggestion, pick Gentle/Standard/Strong, and adjust harmonics, Q and depth. A/B to confirm the buzz is gone and the voice is intact.",
+    faqs: [
+      {
+        q: "50 Hz or 60 Hz?",
+        a: "North America uses 60 Hz mains; most of Europe uses 50 Hz. The detector measures both harmonic series and suggests one, with a one-tap switch.",
+      },
+      {
+        q: "Will notches hurt my voice?",
+        a: "Narrow notches cut whatever sits exactly at those frequencies, including a little voice fundamental. Standard settings keep that inaudible for speech; very wide notches can ring.",
+      },
+    ],
+  },
+  spectrogram: {
+    title: "Spectrogram & Audio Analysis — Free Online | Vocalis",
+    description:
+      "See a spectrogram of your audio and measure peak, RMS, LUFS, clipping, DC offset, spectral centroid and stereo correlation, free in your browser.",
+    heading: "Spectrogram & audio analysis",
+    kind: "analysis",
+    intro:
+      "A frequency-over-time picture of your recording plus measured readouts: peak, RMS, integrated LUFS, crest factor, strongest frequency, centroid, rolloff, DC offset, clipping count and stereo correlation. Click the picture to seek and play from there.",
+    action:
+      "Adjust FFT size for time vs frequency detail and the colour floor/ceiling, then click the spectrogram to audition moments. Download the picture as PNG.",
+    faqs: [
+      {
+        q: "What FFT size should I use?",
+        a: "Small sizes (512–1024) show timing detail like clicks; large sizes (4096–8192) resolve low frequencies and harmonics. It is a trade-off, and the panel explains it.",
+      },
+      {
+        q: "Is my audio clipping?",
+        a: "The analysis counts full-scale samples and their percentage. Any sustained clipping is worth fixing at the source or with the De-clipper.",
+      },
+    ],
+  },
+  ringtone: {
+    title: "Ringtone Maker — 40-Second Loop, Free | Vocalis",
+    description:
+      "Make a phone ringtone from any audio free in your browser: pick up to 40 seconds, loop crossfade, loudness normalize, MP3/WAV download with honest install steps.",
+    heading: "Ringtone maker",
+    intro:
+      "Pick the best 40 seconds (the iPhone limit), add fades and a tail-into-head loop crossfade so it repeats cleanly, and normalize loudness so it is actually audible. Exports MP3/WAV with plain install instructions for Android and iPhone.",
+    action:
+      "Drag the selection or tap 15/30/40-second presets, set fades and loop crossfade, preview looping, then download.",
+    faqs: [
+      {
+        q: "Can I download an .m4r for iPhone?",
+        a: "Not directly — there is no AAC encoder in the browser tool, and renaming an MP3 to .m4r does not work. The install card gives the GarageBand and computer routes that do work.",
+      },
+      {
+        q: "Why 40 seconds maximum?",
+        a: "That is Apple's ringtone limit; keeping selections at or under 40 seconds means the file stays valid on both Android and iPhone routes.",
+      },
+    ],
+  },
+  "bpm-key": {
+    title: "BPM & Key Detector — Tempo and Key Free | Vocalis",
+    description:
+      "Detect tempo (BPM) and musical key from audio free in your browser, with confidence, half/double alternatives, tap tempo, and a metronome handoff.",
+    heading: "BPM & key detection",
+    kind: "analysis",
+    intro:
+      "Estimates tempo from onset patterns and key from a chromagram, with confidence scores and honest ambiguity: half/double-time alternatives are named, and the top three key candidates are shown with pitch-class bars. Includes tap tempo and a one-click metronome at the detected BPM.",
+    action:
+      "Run the analysis (first 120 seconds), check confidence and alternatives, or tap along to measure tempo yourself.",
+    faqs: [
+      {
+        q: "Why does it say 70 BPM when the song feels like 140?",
+        a: "Tempo detection has a classic half/double ambiguity. The tool shows both alternatives; pick the one that matches how you count the beat.",
+      },
+      {
+        q: "Does it work on speech?",
+        a: "Not reliably — it needs musical onsets and pitched content. Speech, podcasts and ambient recordings will produce low-confidence guesses, labelled as estimates.",
+      },
+    ],
+  },
+  "audio-converter": {
+    title: "Audio Converter — WAV to MP3 Batch, Free | Vocalis",
+    description:
+      "Convert up to 20 audio or video files to WAV (16/24-bit) or MP3 (64–320 kbps) free in your browser, with sample-rate, mono/stereo and loudness options.",
+    heading: "Audio converter",
+    kind: "multi-file",
+    intro:
+      "Batch-convert files on your device: WAV 16/24-bit or MP3 from 64 to 320 kbps, sample rates from 8 to 48 kHz, mono or stereo, optional -14 LUFS normalization. Video files contribute their audio track. Nothing is uploaded.",
+    action:
+      "Add up to 20 files, choose format/bitrate/rate, check estimated sizes, convert, then download individually or as a zip.",
+    faqs: [
+      {
+        q: "Can it make AAC, FLAC or OGG?",
+        a: "No — only WAV and MP3 are offered, and the page says so. MP3 is lossy; WAV is the safe archival choice.",
+      },
+      {
+        q: "Does converting to a higher sample rate improve quality?",
+        a: "No. Upsampling adds no detail that was not captured. Convert down for smaller files, or match the rate your destination expects (44.1 kHz for ACX, 48 kHz for video).",
+      },
+    ],
+  },
+  "lrc-maker": {
+    title: "LRC Maker — Synced Karaoke Lyrics Free | Vocalis",
+    description:
+      "Create synced .lrc karaoke lyrics by tapping along to your audio, free in your browser. Import LRC/SRT/VTT, export LRC, SRT or VTT, send captions to Timeline.",
+    heading: "Karaoke lyrics / LRC maker",
+    intro:
+      "Paste lyrics one line per row, play the audio, and stamp each line as it is sung. Edit times, nudge by tenths, preview karaoke highlighting, then export a standard .lrc file (or SRT/VTT subtitles) for players that show synced lyrics.",
+    action:
+      "Paste lyrics, press play, and tap Stamp (or Space) on each line. Fix any line's time by typing, then export.",
+    faqs: [
+      {
+        q: "Are word-by-word timings included?",
+        a: "Enhanced LRC word timings are optional and estimated from line length, labelled as estimates in the file itself — they are not measured from the audio.",
+      },
+      {
+        q: "Can I import existing subtitles?",
+        a: "Yes — .lrc, .srt and .vtt files import, repeated LRC stamps expand, and metadata tags are handled instead of becoming lyric lines.",
+      },
+    ],
+  },
+  "tag-editor": {
+    title: "MP3 Tag Editor — ID3 Title, Artist, Cover Art | Vocalis",
+    description:
+      "Edit MP3 ID3 tags and WAV INFO metadata free in your browser: title, artist, album, track, year, genre, comment and cover art, with audio frames kept byte-exact.",
+    heading: "Metadata tag editor",
+    kind: "own-upload",
+    intro:
+      "Read and rewrite the tags inside an MP3 (ID3v2) or WAV (LIST INFO) file: title, artist, album, track, year, genre, comment and cover art. The audio itself is copied byte-exact — only the tag block changes — and the result is re-parsed to prove it.",
+    action:
+      "Upload an MP3 or WAV, edit the fields or cover, then download the tagged file or a tag-stripped copy.",
+    faqs: [
+      {
+        q: "Does re-tagging re-encode my audio?",
+        a: "No. MP3 audio frames and WAV audio chunks are copied byte-for-byte; only metadata is rewritten, so there is zero quality loss.",
+      },
+      {
+        q: "Why does my WAV cover art not show in some players?",
+        a: "WAV INFO tags have no standard cover-art field and some players ignore them. MP3 with ID3 APIC cover is the safer choice for artwork.",
+      },
+    ],
+  },
+  "loudness-timeline": {
+    title: "LUFS Loudness Meter — True-Peak Estimate Free | Vocalis",
+    description:
+      "Measure integrated LUFS, momentary/short-term loudness over time, loudness range and estimated true peak against -14/-16/-23 targets, free in your browser.",
+    heading: "Loudness timeline & true-peak meter",
+    kind: "analysis",
+    intro:
+      "A loudness graph over time (momentary and short-term LUFS) with gated integrated loudness to BS.1770, loudness-range estimate, sample peak and an estimated true peak from 4x oversampling. A plain verdict tells you if you pass YouTube (-14), podcast (-16) or broadcast (-23) targets.",
+    action:
+      "Pick a target, read the verdict, click the graph to hear loud moments, and download the CSV or PNG for your records.",
+    faqs: [
+      {
+        q: "What is true peak and why estimate it?",
+        a: "True peak is the level between samples after digital-to-analogue conversion, which can exceed the sample peak and clip on playback. The 4x oversampled estimate is labelled an estimate, not a certified meter.",
+      },
+      {
+        q: "My file is louder than -14 LUFS — is that bad?",
+        a: "Platforms turn loud audio down to their target, so extra loudness buys nothing and can cost dynamics. The verdict explains the direction to fix.",
+      },
+    ],
+  },
+  declipper: {
+    title: "De-Clipper — Repair Clipped Audio Free | Vocalis",
+    description:
+      "Detect and repair flat-topped clipped peaks free in your browser. Clipped spans shaded on the waveform, interpolation rebuild, residual preview, WAV/MP3 download.",
+    heading: "De-clipper / clip repair",
+    intro:
+      "Finds flat-topped runs where the waveform slammed into the ceiling, shades them red, and rebuilds plausible peaks by interpolation between the unclipped shoulders. An estimate, not recovery — severe clipping stays distorted, and re-recording quieter is the real fix.",
+    action:
+      "Check the severity readout, pick Gentle/Standard/Strong, set strength and headroom, then compare A/B and the residual.",
+    faqs: [
+      {
+        q: "Can clipped audio be fully restored?",
+        a: "No — the original peaks were never recorded. Interpolation estimates a believable shape and removes much of the crunch, but heavy clipping remains audible.",
+      },
+      {
+        q: "Why does it flag my loud master?",
+        a: "Masters pushed near 0 dBFS contain flat runs that may not be audible distortion. Raise the detection threshold or use Gentle if the readout looks worse than it sounds.",
+      },
+    ],
+  },
+  declicker: {
+    title: "Click & Pop Remover — Declick Audio Free | Vocalis",
+    description:
+      "Remove clicks, pops and crackle from recordings and vinyl transfers free in your browser, with detected-click timestamps and a residual preview of what was removed.",
+    heading: "Click & pop remover",
+    intro:
+      "Statistical click detection that finds short spikes — mouth clicks, pops, vinyl crackle — and interpolates over them. The residual preview should contain only clicks; if you hear drums or consonants there, sensitivity is too high.",
+    action:
+      "Pick Gentle/Standard/Strong, check the click count and timestamps, listen to the residual, then render.",
+    faqs: [
+      {
+        q: "Will it eat drum hits or sharp consonants?",
+        a: "It can at high sensitivity, because drums look like clicks to a detector. The max click length keeps longer sounds, and the residual preview lets you verify.",
+      },
+      {
+        q: "What about constant crackle?",
+        a: "Dense crackle merges into spans longer than the max click length and is kept. Vinyl preset settings in the repair chain combine declicking with gentle noise reduction for that case.",
+      },
+    ],
+  },
+  "acx-check": {
+    title: "ACX Audiobook Checker — RMS, Peak, Noise Floor | Vocalis",
+    description:
+      "Check an audiobook chapter against ACX specs free in your browser: RMS -23 to -18 dB, peak, noise floor, room tone, sample rate — plus one-click level fix.",
+    heading: "ACX / Audible audiobook checker",
+    intro:
+      "Measures your chapter against ACX's published submission specs — RMS between -23 and -18 dB, peak at or below -3 dB, noise floor at or below -60 dB, 44.1 kHz, head/tail room tone — with pass/warn/fail per check and a one-click fix for levels and format. A measurement aid, not official ACX certification.",
+    action:
+      "Review each check, then use Fix to ACX to resample, trim/pad room tone and set RMS to -20.5 dB, and re-check the verdict before exporting MP3.",
+    faqs: [
+      {
+        q: "Does passing here guarantee ACX acceptance?",
+        a: "No. ACX also judges performance, room-tone consistency and other rules a meter cannot. This checks the measurable specs so technical rejection is unlikely.",
+      },
+      {
+        q: "The fix added silence — is that room tone?",
+        a: "Pads are digital silence, not recorded room tone, and a strict reviewer could flag the difference. Recording real room tone at the head and tail is better when you can.",
+      },
+    ],
+  },
+  "batch-normalize": {
+    title: "Batch Loudness Normalizer — Many Files, One Level | Vocalis",
+    description:
+      "Normalize up to 20 audio files to one loudness target free in your browser: podcast -16, YouTube -14, broadcast -23 LUFS or ACX RMS, with before/after table and zip.",
+    heading: "Batch loudness normalizer",
+    kind: "multi-file",
+    intro:
+      "Bring a whole season of episodes or a book of chapters to one loudness target in a single pass. Every file is measured, gained, re-measured, and listed before→after; files that cannot reach the target are flagged with the reason instead of being squashed silently.",
+    action:
+      "Queue up to 20 files, choose a target, normalize all, then download individually, as a zip, or save all to your Library.",
+    faqs: [
+      {
+        q: "Does it change dynamics?",
+        a: "No — it applies one static gain per file through a peak ceiling. Compression and levelling are separate tools if a file needs them.",
+      },
+      {
+        q: "Why did one file miss the target?",
+        a: "Peak-bound files hit the ceiling before reaching the loudness target, and silent files are copied unchanged. Both cases are flagged in the table with the reason.",
+      },
+    ],
+  },
+  saturation: {
+    title: "Saturation & Warmth — Tape, Tube, Exciter Free | Vocalis",
+    description:
+      "Add tape warmth, tube glow, exciter air or console drive to audio free in your browser, with level-matched A/B, distortion estimate and band-energy readout.",
+    heading: "Saturation & warmth",
+    intro:
+      "Harmonic colour on purpose: Tape warmth, Tube glow (even harmonics), an Exciter that saturates only the top band for air, and Console drive. Auto level-match keeps A/B honest, and a distortion estimate plus band-energy bars show what the drive actually added.",
+    action:
+      "Pick a mode, set drive and mix, adjust tone, and compare at matched loudness. Subtle settings are usually the right ones for voice.",
+    faqs: [
+      {
+        q: "How much drive is too much?",
+        a: "Watch the distortion estimate and trust level-matched A/B. If B only sounds better with level-match off, it is just louder, not warmer.",
+      },
+      {
+        q: "What does oversampling do?",
+        a: "Saturation creates harmonics that can alias back as fizz. 2x/4x oversampling reduces that; it is a simple implementation, so it reduces rather than eliminates aliasing.",
+      },
+    ],
+  },
+  multiband: {
+    title: "Multiband Compressor — Lows, Mids, Highs Free | Vocalis",
+    description:
+      "Compress low, mid and high bands separately free in your browser, with per-band threshold/ratio/gain, solo, gain-reduction meters and broadcast presets.",
+    heading: "Multiband compressor",
+    intro:
+      "Three bands split at 250 Hz and 4 kHz, each with its own threshold, ratio and gain — tame boomy lows without dulling the voice, or control harsh highs without touching the body. Solo a band to hear exactly what it contains.",
+    action:
+      "Start from Podcast voice, Broadcast, Gentle glue or Bass control; watch per-band gain reduction and solo bands to check your work.",
+    faqs: [
+      {
+        q: "When is multiband better than a normal compressor?",
+        a: "When one frequency range misbehaves — boomy proximity effect, harsh top end — while the rest is fine. For overall level evening, the single-band Compressor or Voice leveller is simpler.",
+      },
+      {
+        q: "Can it make things worse?",
+        a: "Yes — crossover bands are phase-shifted, so heavy per-band gains can colour the joins at 250 Hz and 4 kHz. The tool warns when gain reduction gets heavy.",
+      },
+    ],
+  },
+  "voice-leveller": {
+    title: "Voice Leveller — Even Out Quiet & Loud Speakers | Vocalis",
+    description:
+      "Automatically ride speech levels to a loudness target free in your browser. Fixes quiet guests and loud hosts, freezes in pauses, shows the gain curve.",
+    heading: "Voice leveller",
+    intro:
+      "Slow automatic gain riding that brings quiet and loud speech toward one loudness target without pumping — the fix for a quiet guest and a loud host. It freezes during pauses so room noise does not swell, and the gain curve is drawn before you render.",
+    action:
+      "Pick Podcast, Interview, Gentle or Strong, set target and range, and check max gain up/down and the frozen percentage.",
+    faqs: [
+      {
+        q: "Leveller or compressor?",
+        a: "The leveller moves a fader slowly over seconds; a compressor reacts to peaks in milliseconds. Interviews with mismatched levels want the leveller; punch and peak control want the compressor.",
+      },
+      {
+        q: "Why did very quiet speech not come up?",
+        a: "Speech far below the target is treated like a pause and frozen, to avoid riding up noise. Lower the target or clean the recording first; the frozen percentage readout shows how much was held.",
+      },
+    ],
+  },
+  "mp3-chapters": {
+    title: "MP3 Chapter Markers — Embed ID3 Chapters Free | Vocalis",
+    description:
+      "Embed chapter markers inside one MP3 free in your browser. Paste YouTube timestamps or auto-detect from pauses; audio frames stay byte-exact, round-trip verified.",
+    heading: "MP3 chapter markers",
+    kind: "own-upload",
+    intro:
+      "Write real ID3 CHAP/CTOC chapter frames into an MP3 so podcast and audiobook apps can jump between chapters in a single file. Paste timestamp lines, import chapters.txt, or auto-detect from long pauses — then the finished file is re-parsed in the panel to prove the chapters stuck.",
+    action:
+      "Upload an MP3 (or render the recording above), build the chapter list, fix any validation errors, embed, and download.",
+    faqs: [
+      {
+        q: "Which players show embedded chapters?",
+        a: "Apple Podcasts, Overcast, Pocket Casts and most audiobook players read ID3 chapters. Some players ignore them entirely; YouTube still wants timestamps in the description.",
+      },
+      {
+        q: "Does embedding re-encode my MP3?",
+        a: "No — audio frames are copied byte-exact and existing tags are preserved. Only the ID3 chapter frames are added or replaced.",
+      },
+    ],
+  },
+  "dynamic-eq": {
+    title: "Dynamic EQ — Cut Harshness Only When Loud | Vocalis",
+    description:
+      "Dynamic EQ free in your browser: boom, mud and harshness bands that cut or boost only when that frequency gets loud, leaving quiet passages untouched.",
+    heading: "Dynamic EQ",
+    intro:
+      "Three bands — boom, mud and harshness — that move only while that region is loud, then get out of the way. The narrow tool for a voice that is fine until it gets brittle at full volume, where a static EQ cut would dull everything.",
+    action:
+      "Start with De-harsh, Podcast polish, Bass tame or Gentle; set each band's threshold and maximum move, and watch the movement meters.",
+    faqs: [
+      {
+        q: "Dynamic EQ or de-esser?",
+        a: "A de-esser targets sibilance specifically. Dynamic EQ handles broader regions — harsh presence, mud, boom — that only misbehave at higher levels.",
+      },
+      {
+        q: "Why is the cut at the centre frequency smaller than set?",
+        a: "The extracted band's magnitude at its exact centre is slightly under unity, so the effective cut there is a little less than the maximum-move figure. Meters report band movement honestly.",
+      },
+    ],
+  },
+  "noise-gate": {
+    title: "Noise Gate / Expander — Quiet the Gaps Free | Vocalis",
+    description:
+      "Gate room noise between phrases free in your browser: threshold with auto-suggestion, hold, hysteresis, lookahead, expander mode and residual preview.",
+    heading: "Noise gate / expander",
+    intro:
+      "Quiets the gaps between phrases with a proper gate state machine — attack, hold, release, hysteresis to prevent chatter, and lookahead so word starts are not clipped. Expander mode reduces gradually instead of switching. Auto-threshold reads your measured noise floor.",
+    action:
+      "Try Podcast gate or Gentle expander, apply the auto-threshold suggestion, and check the reduction graph and percentage gated.",
+    faqs: [
+      {
+        q: "Gate or noise reduction?",
+        a: "A gate only quiets gaps; noise under speech passes with the speech. Spectral Noise reduction is the tool for steady noise underneath the voice.",
+      },
+      {
+        q: "Words sound chopped at the ends — why?",
+        a: "The threshold is too high, so quiet word tails fall below it. Lower the threshold, lengthen hold/release, or use expander mode for a gentler slope. The residual preview reveals chopped voice.",
+      },
+    ],
+  },
+  "stereo-imager": {
+    title: "Stereo Imager — Multiband Width & Mono Bass | Vocalis",
+    description:
+      "Per-band stereo width with mono bass and a mono-compatibility meter, free in your browser. Vectorscope, correlation readout, podcast-safe preset.",
+    heading: "Stereo imager",
+    intro:
+      "Width per band — narrow the lows, widen the highs — with a mono-bass toggle for phone-safe podcasts, centre/side gain, a vectorscope, and a mono-compatibility meter that shows how much level survives folding to one speaker.",
+    action:
+      "Start from Podcast safe, Wide music, Narrow/centre or Mono check; watch correlation and mono-retained percentage as you move band widths.",
+    faqs: [
+      {
+        q: "Why make the bass mono?",
+        a: "Low frequencies carry little stereo information and out-of-phase bass cancels on phones and small speakers. Mono bass keeps podcasts and music solid everywhere.",
+      },
+      {
+        q: "My source is mono — can I widen it?",
+        a: "There is no stereo difference to widen. An optional Haas delay widener is offered and labelled phasey, with the meter showing the mono fold-down cost.",
+      },
+    ],
+  },
+  "transient-shaper": {
+    title: "Transient Shaper — Soften Plosives, Add Punch | Vocalis",
+    description:
+      "Shape attack and sustain separately free in your browser: soften plosive pops and harsh consonants, or sharpen dull speech and drum hits, level-matched A/B.",
+    heading: "Transient shaper",
+    intro:
+      "Attack and sustain controls driven by fast/slow envelope difference: soften plosive pops and spiky consonants, or sharpen dull speech and add drum punch, while the body of the sound is shaped independently. No threshold to dial in — sensitivity sets how much counts as a transient.",
+    action:
+      "Try Soften plosives, Speech clarity, Punch or Gentle; check the envelope graph and detected transient count, then A/B level-matched.",
+    faqs: [
+      {
+        q: "Will it fix plosives from a close mic?",
+        a: "It softens the spike of p and b pops noticeably, which is often enough. A pop filter and slightly off-axis mic placement prevent them better than any repair.",
+      },
+      {
+        q: "Does it separate drums from voice?",
+        a: "No — it is level-based envelope maths, so every sharp start is treated alike. Sibilance specifically belongs to the de-esser.",
+      },
+    ],
+  },
+};

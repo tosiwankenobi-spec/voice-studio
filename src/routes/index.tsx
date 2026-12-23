@@ -60,6 +60,7 @@ const STUDIOS: ReadonlyArray<{
     | "/templates"
     | "/dubbing"
     | "/enhance"
+    | "/tools"
     | "/publish";
   title: string;
   description: string;
@@ -159,6 +160,15 @@ const STUDIOS: ReadonlyArray<{
     icon: Wand2,
     art: "voice",
     eyebrow: "Audio enhance",
+  },
+  {
+    to: "/tools",
+    title: "Free audio tools",
+    description:
+      "36 free browser tools with their own pages — noise reduction, de-esser, ACX checker, loudness, vocal remover and more. No sign-up.",
+    icon: Wand2,
+    art: "voice",
+    eyebrow: "Free tools",
   },
   {
     to: "/publish",

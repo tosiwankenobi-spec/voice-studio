@@ -14,6 +14,7 @@ import {
   Wand2,
   ChevronDown,
   ChevronUp,
+  ExternalLink,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -55,7 +56,7 @@ import { NoiseGate } from "@/components/NoiseGate";
 import { StereoImager } from "@/components/StereoImager";
 import { TransientShaper } from "@/components/TransientShaper";
 import { ToolFinder } from "@/components/ToolFinder";
-import { STUDIO_TOOLS } from "@/lib/tool-finder";
+import { STUDIO_TOOLS, toolById } from "@/lib/tool-finder";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { encodeWav } from "@/lib/audio";
@@ -155,6 +156,7 @@ const statsCells = (s: AudioStats) => ({
 function ToolPanel({
   id,
   name,
+  slug,
   collapsed,
   highlighted,
   onToggle,
@@ -162,6 +164,8 @@ function ToolPanel({
 }: {
   id: string;
   name: string;
+  /** Landing-page slug; omitted on the standalone tool page itself. */
+  slug?: string | undefined;
   collapsed: boolean;
   highlighted: boolean;
   onToggle: (id: string) => void;
@@ -177,28 +181,53 @@ function ToolPanel({
       {collapsed ? (
         <section className="flex items-center justify-between rounded-2xl border bg-card px-5 py-3">
           <h2 className="font-display text-base font-bold">{name}</h2>
+          {slug && (
+            <Link
+              to="/tools/$slug"
+              params={{ slug }}
+              className="ml-auto mr-1 inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+            >
+              Open tool page <ExternalLink className="h-3 w-3" />
+            </Link>
+          )}
           <Button size="sm" variant="ghost" onClick={() => onToggle(id)} aria-expanded={false}>
             <ChevronDown className="mr-1 h-4 w-4" /> Expand
           </Button>
         </section>
       ) : (
-        <button
-          type="button"
-          aria-label={`Collapse ${name}`}
-          aria-expanded={true}
-          title={`Collapse ${name}`}
-          onClick={() => onToggle(id)}
-          className="absolute right-3 top-3 z-10 rounded-full border bg-card p-1.5 text-muted-foreground shadow-sm hover:bg-muted"
-        >
-          <ChevronUp className="h-4 w-4" />
-        </button>
+        <>
+          {slug && (
+            <Link
+              to="/tools/$slug"
+              params={{ slug }}
+              className="absolute right-12 top-3 z-10 inline-flex items-center gap-1 rounded-full border bg-card px-2.5 py-1.5 text-xs font-medium text-muted-foreground shadow-sm hover:bg-muted hover:text-foreground"
+            >
+              Open tool page <ExternalLink className="h-3 w-3" />
+            </Link>
+          )}
+          <button
+            type="button"
+            aria-label={`Collapse ${name}`}
+            aria-expanded={true}
+            title={`Collapse ${name}`}
+            onClick={() => onToggle(id)}
+            className="absolute right-3 top-3 z-10 rounded-full border bg-card p-1.5 text-muted-foreground shadow-sm hover:bg-muted"
+          >
+            <ChevronUp className="h-4 w-4" />
+          </button>
+        </>
       )}
       <div className={collapsed ? "hidden" : undefined}>{children}</div>
     </div>
   );
 }
 
-export function StudioSound() {
+/**
+ * Full Studio Sound page (all panels), or a single panel standalone for
+ * its /tools/<slug> landing page via `onlyTool` (tool id). Standalone
+ * mode provides the same source picker and hides the finder/other panels.
+ */
+export function StudioSound({ onlyTool }: { onlyTool?: string } = {}) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [tab, setTab] = useState<"record" | "upload" | "library">("upload");
@@ -403,25 +432,133 @@ export function StudioSound() {
   const tweak = (patch: Partial<EnhanceSettings>) =>
     setSettings((s) => ({ ...s, ...patch, preset: "custom" }));
 
-  const panel = (id: string, name: string, node: React.ReactNode) => (
-    <ToolPanel
-      id={id}
-      name={name}
-      collapsed={collapsedTools.has(id)}
-      highlighted={highlightedTool === id}
-      onToggle={toggleTool}
-    >
-      {node}
-    </ToolPanel>
+  const panel = (id: string, name: string, node: React.ReactNode) =>
+    onlyTool && onlyTool !== id ? null : (
+      <ToolPanel
+        id={id}
+        name={name}
+        slug={onlyTool ? undefined : toolById(id)?.slug}
+        collapsed={collapsedTools.has(id)}
+        highlighted={highlightedTool === id}
+        onToggle={toggleTool}
+      >
+        {node}
+      </ToolPanel>
+    );
+
+  const sourcePicker = (
+    <>
+      <div className="mt-4 flex gap-2" role="tablist" aria-label="Source">
+        {(
+          [
+            ["upload", Upload, "Upload"],
+            ["record", Mic, "Record"],
+            ["library", Library, "My Library"],
+          ] as const
+        ).map(([id, Icon, label]) => (
+          <Button
+            key={id}
+            variant={tab === id ? "default" : "outline"}
+            size="sm"
+            onClick={() => setTab(id)}
+            role="tab"
+            aria-selected={tab === id}
+          >
+            <Icon className="mr-1 h-4 w-4" /> {label}
+          </Button>
+        ))}
+      </div>
+
+      <div className="mt-4">
+        {tab === "upload" && (
+          <div>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="audio/*,video/*"
+              className="hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) void acceptBlob(f, f.name);
+                e.target.value = "";
+              }}
+            />
+            <Button variant="outline" onClick={() => fileRef.current?.click()}>
+              <Upload className="mr-1 h-4 w-4" /> Choose audio or video
+            </Button>
+            <p className="mt-2 text-xs text-muted-foreground">
+              Up to 15 minutes and 50 MB. Processed entirely in your browser.
+            </p>
+          </div>
+        )}
+        {tab === "record" && (
+          <RecordStudio
+            signedIn={!!user}
+            useLabel="Use this recording"
+            onUse={(file) => void acceptBlob(file, "My recording")}
+          />
+        )}
+        {tab === "library" &&
+          (user ? (
+            <ul className="max-h-64 space-y-1 overflow-auto">
+              {libraryClips.map((clip) => (
+                <li key={clip.id}>
+                  <button
+                    className="w-full rounded-lg border px-3 py-2 text-left text-sm hover:bg-muted"
+                    disabled={loadingClip === clip.id}
+                    onClick={() => void pickLibraryClip(clip)}
+                  >
+                    <span className="font-medium">{clip.voice}</span>{" "}
+                    <span className="text-muted-foreground">{(clip.text || "").slice(0, 70)}</span>
+                    {loadingClip === clip.id && (
+                      <Loader2 className="ml-2 inline h-4 w-4 animate-spin" />
+                    )}
+                  </button>
+                </li>
+              ))}
+              {!libraryClips.length && (
+                <li className="text-sm text-muted-foreground">No clips yet.</li>
+              )}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              Sign in to pick from My Library — upload and record work signed out.
+            </p>
+          ))}
+      </div>
+    </>
   );
 
   return (
     <div className="grid gap-5">
-      <ToolFinder
-        onJump={jumpToTool}
-        onExpandAll={() => setCollapsedTools(new Set())}
-        onCollapseAll={() => setCollapsedTools(new Set(STUDIO_TOOLS.map((t) => t.id)))}
-      />
+      {!onlyTool && (
+        <ToolFinder
+          onJump={jumpToTool}
+          onExpandAll={() => setCollapsedTools(new Set())}
+          onCollapseAll={() => setCollapsedTools(new Set(STUDIO_TOOLS.map((t) => t.id)))}
+        />
+      )}
+      {onlyTool && onlyTool !== "enhance" && onlyTool !== "tag-editor" && (
+        <section className="rounded-2xl border bg-card p-5">
+          <h2 className="font-display text-lg font-bold">Your recording</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Upload audio or video (its sound is extracted), record, or pick a Library clip.{" "}
+            <strong className="text-foreground">
+              Nothing leaves this device until you tap Save
+            </strong>{" "}
+            — this tool is free and costs no credits.
+          </p>
+          {sourcePicker}
+          {source && (
+            <div className="mt-4 rounded-xl bg-muted/60 p-3">
+              <p className="text-sm font-medium">
+                {source.name} · {source.seconds.toFixed(1)}s
+              </p>
+              <audio controls src={source.url} className="mt-1 w-full" />
+            </div>
+          )}
+        </section>
+      )}
       {panel(
         "enhance",
         "Studio Sound enhance",
@@ -435,86 +572,7 @@ export function StudioSound() {
               </strong>{" "}
               — enhancement is free and costs no credits.
             </p>
-            <div className="mt-4 flex gap-2" role="tablist" aria-label="Source">
-              {(
-                [
-                  ["upload", Upload, "Upload"],
-                  ["record", Mic, "Record"],
-                  ["library", Library, "My Library"],
-                ] as const
-              ).map(([id, Icon, label]) => (
-                <Button
-                  key={id}
-                  variant={tab === id ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => setTab(id)}
-                  role="tab"
-                  aria-selected={tab === id}
-                >
-                  <Icon className="mr-1 h-4 w-4" /> {label}
-                </Button>
-              ))}
-            </div>
-
-            <div className="mt-4">
-              {tab === "upload" && (
-                <div>
-                  <input
-                    ref={fileRef}
-                    type="file"
-                    accept="audio/*,video/*"
-                    className="hidden"
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (f) void acceptBlob(f, f.name);
-                      e.target.value = "";
-                    }}
-                  />
-                  <Button variant="outline" onClick={() => fileRef.current?.click()}>
-                    <Upload className="mr-1 h-4 w-4" /> Choose audio or video
-                  </Button>
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    Up to 15 minutes and 50 MB. Processed entirely in your browser.
-                  </p>
-                </div>
-              )}
-              {tab === "record" && (
-                <RecordStudio
-                  signedIn={!!user}
-                  useLabel="Use this recording"
-                  onUse={(file) => void acceptBlob(file, "My recording")}
-                />
-              )}
-              {tab === "library" &&
-                (user ? (
-                  <ul className="max-h-64 space-y-1 overflow-auto">
-                    {libraryClips.map((clip) => (
-                      <li key={clip.id}>
-                        <button
-                          className="w-full rounded-lg border px-3 py-2 text-left text-sm hover:bg-muted"
-                          disabled={loadingClip === clip.id}
-                          onClick={() => void pickLibraryClip(clip)}
-                        >
-                          <span className="font-medium">{clip.voice}</span>{" "}
-                          <span className="text-muted-foreground">
-                            {(clip.text || "").slice(0, 70)}
-                          </span>
-                          {loadingClip === clip.id && (
-                            <Loader2 className="ml-2 inline h-4 w-4 animate-spin" />
-                          )}
-                        </button>
-                      </li>
-                    ))}
-                    {!libraryClips.length && (
-                      <li className="text-sm text-muted-foreground">No clips yet.</li>
-                    )}
-                  </ul>
-                ) : (
-                  <p className="text-sm text-muted-foreground">
-                    Sign in to pick from My Library — upload and record work signed out.
-                  </p>
-                ))}
-            </div>
+            {sourcePicker}
 
             {source && result && (
               <div className="mt-4 space-y-3">

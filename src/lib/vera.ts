@@ -37,6 +37,7 @@ export const VERA_ROUTES = {
   "/voice-changer": "Open Voice changer",
   "/dubbing": "Open Dubbing studio",
   "/enhance": "Open Studio Sound",
+  "/tools": "Open free audio tools",
   "/audiogram": "Open Audiogram maker",
   "/tone-generator": "Open Tone & metronome generator",
   "/teleprompter": "Open Teleprompter",
@@ -237,6 +238,17 @@ export const VERA_PAGES: Record<VeraRoute, VeraPage> = {
       "What loudness should a podcast be?",
       "Can it remove background noise?",
       "Is enhancing free?",
+    ],
+  },
+  "/tools": {
+    route: "/tools",
+    label: "Free audio tools",
+    greeting:
+      "You're in the free tools index. Every tool runs free on your device — ask me which one fixes your problem.",
+    suggestions: [
+      "Which free tool removes fan noise?",
+      "How do I check my audiobook against ACX specs?",
+      "Are the free tools really free?",
     ],
   },
   "/audiogram": {
@@ -486,6 +498,7 @@ export const VERA_NUDGES: Record<VeraRoute, string> = {
     "Tip: paste a transcript to skip transcription — translation is 1 credit per 2,000 characters, then normal speech cost.",
   "/enhance":
     "Tip: A/B with the buttons to keep your place — Podcast preset targets -16 LUFS, streaming -14.",
+  "/tools": "Tip: search by problem, not tool name — try fan noise, boomy lows, or quiet guest.",
   "/audiogram":
     "Tip: 9:16 for Shorts/Reels/TikTok, and keep the tab in front while export records in real time.",
   "/tone-generator":
@@ -1454,7 +1467,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "which tool",
     ],
     answer:
-      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits. Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 20+ free tools (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more) — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
+      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits. Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 36 free tools (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more), each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
