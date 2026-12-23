@@ -1481,7 +1481,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "which tool",
     ],
     answer:
-      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits. Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 51 free tools (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more), each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
+      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits. Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 52 free tools (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more), each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
@@ -2448,6 +2448,23 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
+    id: "freeze-drone",
+    title: "Freeze drone maker",
+    keywords: [
+      "freeze drone",
+      "spectral freeze",
+      "freeze reverb",
+      "ambient pad",
+      "drone maker",
+      "sustained pad",
+      "freeze a note",
+      "freeze a moment",
+    ],
+    answer:
+      "The Freeze drone maker panel on the Studio Sound page (/enhance, under Reverse swell maker; also its own page at /tools/freeze-drone) turns one moment of a recording into a sustained pad, free and entirely in your browser — nothing leaves your device until you tap Save. Pick the freeze point (or auto-pick the loudest moment) and that instant's spectrum is held and resynthesised for 2–30 seconds with fades and slow phase-drift movement, so it breathes instead of buzzing. Presets: Ambient pad, Dark drone (octave-down layer), and Bright shimmer (octave-up layer), plus an option to mix the original over its own drone. Mono renders stereo out, stereo keeps each channel's spectrum. A/B original vs drone, download WAV/MP3, save labelled like 'Freeze drone · 12s', or send to Timeline. Honest limits: it is a frozen spectrum, not new notes — it holds that instant's harmony and noise, so tonal moments (a held note, chord or vowel) freeze best and a noisy moment makes a noisy drone. A swell that rises into each phrase is the Reverse swell maker; ordinary reverb is the Effects rack. Signed out you can render and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
     id: "support-contact",
     title: "Contact support",
     keywords: [
@@ -3232,6 +3249,17 @@ export function instantAnswer(
     )
   ) {
     return topicInstant(topicById("stereo-tools"));
+  }
+  // Freeze drone cues: "spectral freeze", "freeze a moment into
+  // a pad", "ambient drone from my recording" — before reverse-
+  // swell/effects neighbours (swell into a phrase stays reverse
+  // swell, trailing reverb stays effects rack).
+  if (
+    /\b(freeze drone|spectral freeze|freeze (a|the|one|this) (moment|note|chord|sound|recording|clip)|freeze reverb|ambient (pad|drone) (from|maker)|drone maker|sustained pad|pad from (my|the|a) (recording|clip|audio|voice))\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("freeze-drone"));
   }
   // Reverse swell cues: "reverse reverb", "swell into the vocal",
   // "ghost intro" — before reverse-loop/effects-rack neighbours

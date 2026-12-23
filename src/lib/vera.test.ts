@@ -311,6 +311,13 @@ describe("Vera instant answers", () => {
       "reverse-swell",
     );
     expect(instantAnswer("Make a ghost intro for my song", "/")?.topicId).toBe("reverse-swell");
+    expect(instantAnswer("Freeze a moment of my recording into a pad", "/")?.topicId).toBe(
+      "freeze-drone",
+    );
+    expect(instantAnswer("How does spectral freeze work?", "/")?.topicId).toBe("freeze-drone");
+    expect(instantAnswer("Make an ambient drone from my clip", "/")?.topicId).toBe(
+      "freeze-drone",
+    );
     // Neighbours stay put: slapback/reverb are effects rack, stereo
     // width shaping is the stereo imager.
     expect(instantAnswer("Add a slapback echo", "/")?.topicId).toBe("effects-rack");

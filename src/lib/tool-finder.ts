@@ -715,6 +715,23 @@ export const STUDIO_TOOLS: StudioTool[] = [
       "whoosh into vocal",
     ],
   },
+  {
+    id: "freeze-drone",
+    slug: "freeze-drone",
+    name: "Freeze drone maker",
+    category: "Effects",
+    blurb: "Freeze one moment into a sustained pad or drone",
+    keywords: [
+      "freeze drone",
+      "spectral freeze",
+      "freeze reverb",
+      "ambient pad maker",
+      "drone maker",
+      "sustained pad",
+      "freeze a note",
+      "pad from audio",
+    ],
+  },
 ];
 
 export const toolById = (id: string): StudioTool | undefined =>

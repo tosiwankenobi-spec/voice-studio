@@ -1168,4 +1168,25 @@ export const TOOL_PAGES: Record<string, ToolPageContent> = {
       },
     ],
   },
+  "freeze-drone": {
+    title: "Freeze Drone Maker — Spectral Freeze Pad Free | Vocalis",
+    description:
+      "Freeze one moment of a recording into a sustained ambient pad or drone, free in your browser: pick the instant, set length, fades and movement, download.",
+    heading: "Freeze drone maker",
+    intro:
+      "Every recording has a moment worth holding — a chord ringing, a vowel at full bloom, the last note before silence. Spectral freeze holds exactly that: one instant is analysed, its spectrum kept, and resynthesis stretches it into a pad that sustains for up to thirty seconds, drifting slowly so it breathes instead of buzzing. Pick the freeze point yourself or auto-pick the loudest moment, add an octave layer for weight or shimmer, or mix the original back over its own drone. Mono recordings render stereo; stereo keeps each channel's frozen spectrum.",
+    action:
+      "Add your recording above, choose Ambient pad, Dark drone or Bright shimmer, then slide the freeze point to a tonal moment — held notes and chords freeze best. A/B against the original, then download or save.",
+    faqs: [
+      {
+        q: "Why does my drone sound noisy or harsh?",
+        a: "Because the moment you froze was. The drone holds that instant's whole spectrum — breath, consonants, room noise and all — sustained. Freeze mid-word on a sibilant and you get a hiss pad; freeze on a held vowel or a ringing chord and you get a pad. Slide the freeze point a fraction of a second and listen again; small moves make a big difference, and the loudest-moment auto-pick is a starting point, not a guarantee.",
+      },
+      {
+        q: "Can it play new notes or follow my song?",
+        a: "No — honestly, it cannot. It is a frozen spectrum: one harmony, held. It does not detect your key, invent chords, or follow a melody. What it does well is turn your own sound into a bed that matches your recording's tone exactly, because it literally is your recording, held still. For generated music beds, the built-in sounds are the tool; for harmonies that follow a vocal, the Harmony maker.",
+      },
+    ],
+  },
 };
+
