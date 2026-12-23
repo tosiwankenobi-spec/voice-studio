@@ -1467,7 +1467,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "which tool",
     ],
     answer:
-      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits. Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 37 free tools (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more), each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
+      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits. Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 38 free tools (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more), each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
@@ -2208,6 +2208,22 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
+    id: "spectral-repair",
+    title: "Spectral repair (paint out beeps/rings)",
+    keywords: [
+      "spectral repair",
+      "remove a beep",
+      "beep in my recording",
+      "phone ring",
+      "chair squeak",
+      "whistle",
+      "spectrogram edit",
+    ],
+    answer:
+      "The Spectral repair panel on the Studio Sound page (/enhance, under Dereverb; also its own page at /tools/spectral-repair) paints out one unwanted sound, free and entirely in your browser — nothing leaves your device until you tap Save, and the original is never overwritten. Drag a box around the sound on the spectrogram (time across, pitch up): a beep is a thin bright line, a phone ring repeats in bursts, a chair squeak sweeps in pitch. The panel interpolates that time-and-frequency patch from the audio around it — magnitude from neighbouring frames and bins, original phase — with strength and feather controls so the edges do not click. Guides for beep/whistle, phone ring and chair squeak set sensible starting values; add several regions for repeated rings, undo or remove regions individually. The residual preview plays what was removed: mostly the noise is right, clear voice there means a box is too big. Save to My Library labelled like 'Spectral repair · 2 regions', download WAV/MP3, or send to Timeline; renders land under a -1 dB ceiling. Honest limits: it works on narrowband or short sounds that stand out from their surroundings — it cannot remove a voice or music overlapping the wanted sound, and a big box leaves a dull patch. Steady fan or hiss across the whole clip is the Noise reduction panel instead. Signed out you can render and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
     id: "vera-help",
     title: "About Vera",
     keywords: ["vera", "who are you", "help agent", "assistant", "chatbot", "ask vera"],
@@ -2664,6 +2680,15 @@ export function instantAnswer(
     /\b(make|add|put|use|tag|last line|first line|ending|beginning)\b/.test(norm)
   ) {
     return topicInstant(topicById("emotion-tags"));
+  }
+  // Spectral repair cues: "remove a beep", "phone ring in my
+  // recording" — before dereverb/noise neighbours.
+  if (
+    /\b(spectral repair|spectrogram edit|remove (a |the )?(beep|whistle|phone ring|ringtone|chair squeak|squeak)|beep (in|on) my (recording|audio|podcast)|phone (ring|rang)( went off)? (in|during|on)|chair squeak|paint out (a |the )?(sound|beep|noise))\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("spectral-repair"));
   }
   // Dereverb cues: "room echo", "too much reverb", "echoey room" —
   // before noise-reduction/effects neighbours (adding reverb is the

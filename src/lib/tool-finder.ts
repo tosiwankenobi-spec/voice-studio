@@ -463,6 +463,24 @@ export const STUDIO_TOOLS: StudioTool[] = [
       "rt60",
     ],
   },
+  {
+    id: "spectral-repair",
+    slug: "spectral-repair",
+    name: "Spectral repair",
+    category: "Clean up",
+    blurb: "Drag-select a beep, ring or squeak on the spectrogram and paint it out",
+    keywords: [
+      "spectral repair",
+      "remove a beep",
+      "beep removal",
+      "phone ring removal",
+      "chair squeak",
+      "whistle removal",
+      "spectrogram edit",
+      "paint out sound",
+      "remove unwanted sound",
+    ],
+  },
 ];
 
 export const toolById = (id: string): StudioTool | undefined =>

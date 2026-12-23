@@ -888,4 +888,24 @@ export const TOOL_PAGES: Record<string, ToolPageContent> = {
       },
     ],
   },
+  "spectral-repair": {
+    title: "Spectral Repair — Remove Beeps & Rings Free | Vocalis",
+    description:
+      "Paint out a beep, phone ring or chair squeak free in your browser: drag-select it on the spectrogram and interpolate the patch from surrounding audio.",
+    heading: "Spectral repair",
+    intro:
+      "For the one unwanted sound in an otherwise good take: drag a box around the beep, ring or squeak on the spectrogram (time across, pitch up) and the panel interpolates that time-and-frequency patch from the audio around it, feathering the edges so it does not click. Several regions can be repaired in one render, with undo per region.",
+    action:
+      "Pick a guide (beep, phone ring, chair squeak), drag tight boxes around each unwanted sound, then check the residual preview — it should be mostly the noise, not clear voice.",
+    faqs: [
+      {
+        q: "Can it remove a voice or music in the background?",
+        a: "No. It works on narrowband or short sounds that stand out from their surroundings. A voice or music overlapping the wanted sound in time and frequency has nothing clean to interpolate from, and a big box leaves a dull patch.",
+      },
+      {
+        q: "Spectral repair or noise reduction?",
+        a: "Noise reduction targets steady noise across the whole clip, like fans and hiss. Spectral repair targets one specific sound at one moment — a beep at 0:42, a ring during one sentence.",
+      },
+    ],
+  },
 };
