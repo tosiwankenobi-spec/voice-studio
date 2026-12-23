@@ -1481,7 +1481,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "which tool",
     ],
     answer:
-      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits. Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 52 free tools (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more), each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
+      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits. Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 53 free tools (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more), each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
@@ -2465,6 +2465,23 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
+    id: "stutter-glitch",
+    title: "Stutter & glitch maker",
+    keywords: [
+      "stutter effect",
+      "glitch maker",
+      "vocal chop",
+      "trance gate",
+      "beat repeat",
+      "slice repeat",
+      "stutter edit",
+      "glitch hop",
+    ],
+    answer:
+      "The Stutter & glitch maker panel on the Studio Sound page (/enhance, under Freeze drone maker; also its own page at /tools/stutter-glitch) cuts a recording into rhythmic slices and repeats some of them, free and entirely in your browser — nothing leaves your device until you tap Save. Slices are a musical division (1/4 to 1/32) at 60–180 BPM or a fixed 30–500 ms; density sets how often a slice is captured and repeated 1–3 times; gate shape cuts each slice to silence partway; repeats can pitch-drop per repeat, play reversed, or ping-pong left-right. Presets: Vocal chop, Glitch hop, Trance gate, and Random chaos (labelled). The pattern is seeded — same seed, same glitches — with a reroll button for a new pattern. Wet/dry mix, A/B original vs stutter, download WAV/MP3, save labelled like 'Stutter · Vocal chop', or send to Timeline. Honest limits: the seeded pattern does not listen to the music, so repeats can land on ugly transients — reroll, lower density, or match the BPM to your track. A sustained pad from one moment is the Freeze drone maker; ordinary echo/reverb is the Effects rack. Signed out you can render and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
     id: "support-contact",
     title: "Contact support",
     keywords: [
@@ -3249,6 +3266,16 @@ export function instantAnswer(
     )
   ) {
     return topicInstant(topicById("stereo-tools"));
+  }
+  // Stutter/glitch cues: "vocal chop", "trance gate", "stutter
+  // effect" — before freeze/effects neighbours (sustained pad
+  // stays freeze drone, echo/reverb stays effects rack).
+  if (
+    /\b(stutter (effect|edit|maker)|glitch (maker|effect|hop)|vocal chop|trance gate|beat repeat|slice repeat|repeat (slices|chops)|chop (up )?(my|the) (vocal|voice|recording))\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("stutter-glitch"));
   }
   // Freeze drone cues: "spectral freeze", "freeze a moment into
   // a pad", "ambient drone from my recording" — before reverse-

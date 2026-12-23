@@ -1188,5 +1188,25 @@ export const TOOL_PAGES: Record<string, ToolPageContent> = {
       },
     ],
   },
+  "stutter-glitch": {
+    title: "Stutter & Glitch Maker — Vocal Chops Free | Vocalis",
+    description:
+      "Add rhythmic stutter, vocal chops and trance gates to any recording, free in your browser: BPM slices, seeded repeat patterns, pitch-drop and ping-pong repeats.",
+    heading: "Stutter & glitch maker",
+    intro:
+      "The stutter edit is the sound of modern pop and electronic music: a vocal chopped into sixteenth notes, a phrase repeating and dropping in pitch, a pad pulsing through a trance gate. This tool cuts your recording into slices — a musical division at your tempo, or a fixed millisecond length — and repeats a seeded selection of them, one to three times each. Add a gate shape so each slice cuts to silence, pitch-drop repeats like a tape stopping, reverse them, or bounce them left-right. Same seed, same pattern: find a glitch you love and it renders identically every time.",
+    action:
+      "Add your recording above, pick Vocal chop, Glitch hop, Trance gate or Random chaos, match the BPM to your track, then reroll the seed until the pattern grooves. A/B against the original, then download or save.",
+    faqs: [
+      {
+        q: "Why do some repeats sound ugly or off-beat?",
+        a: "Because the pattern is seeded chance, not musical intelligence — it does not listen to your recording, so a repeat can capture a breath, half a consonant, or a slice that starts mid-word. That is the honest trade for instant glitches. Reroll the seed for a different pattern, lower the density so fewer slices repeat, or match the BPM exactly to your track so slices land on the grid instead of across it.",
+      },
+      {
+        q: "Can I get the same pattern again later?",
+        a: "Yes — the seed number shown in the panel fully determines the pattern. Same recording, same settings, same seed: identical render, every time. Note the seed (it is also in the saved clip's description) and you can recreate or tweak around a pattern you liked. Rerolling just picks a new seed.",
+      },
+    ],
+  },
 };
 

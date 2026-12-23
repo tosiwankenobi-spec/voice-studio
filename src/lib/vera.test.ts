@@ -318,6 +318,13 @@ describe("Vera instant answers", () => {
     expect(instantAnswer("Make an ambient drone from my clip", "/")?.topicId).toBe(
       "freeze-drone",
     );
+    expect(instantAnswer("Make a vocal chop from my recording", "/")?.topicId).toBe(
+      "stutter-glitch",
+    );
+    expect(instantAnswer("Add a trance gate to my pad", "/")?.topicId).toBe("stutter-glitch");
+    expect(instantAnswer("I want a stutter effect on the vocal", "/")?.topicId).toBe(
+      "stutter-glitch",
+    );
     // Neighbours stay put: slapback/reverb are effects rack, stereo
     // width shaping is the stereo imager.
     expect(instantAnswer("Add a slapback echo", "/")?.topicId).toBe("effects-rack");

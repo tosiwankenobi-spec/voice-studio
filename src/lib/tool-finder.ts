@@ -732,6 +732,23 @@ export const STUDIO_TOOLS: StudioTool[] = [
       "pad from audio",
     ],
   },
+  {
+    id: "stutter-glitch",
+    slug: "stutter-glitch",
+    name: "Stutter & glitch maker",
+    category: "Effects",
+    blurb: "Rhythmic slice repeats, vocal chops and trance gates",
+    keywords: [
+      "stutter effect",
+      "glitch maker",
+      "vocal chop",
+      "trance gate",
+      "slice repeat",
+      "beat repeat",
+      "stutter edit",
+      "glitch hop",
+    ],
+  },
 ];
 
 export const toolById = (id: string): StudioTool | undefined =>
