@@ -337,6 +337,22 @@ export const STUDIO_TOOLS: StudioTool[] = [
       "audiobook chapters in one file",
     ],
   },
+  {
+    id: "dynamic-eq",
+    name: "Dynamic EQ",
+    category: "Effects",
+    blurb: "EQ bands that move only when that frequency gets loud",
+    keywords: [
+      "dynamic eq",
+      "de-harsh",
+      "harshness when loud",
+      "cut mud only when loud",
+      "boom control",
+      "eq that moves",
+      "problem frequency",
+      "brittle presence",
+    ],
+  },
 ];
 
 export const toolById = (id: string): StudioTool | undefined =>

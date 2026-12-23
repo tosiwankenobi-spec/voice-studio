@@ -36,7 +36,8 @@ function EnhancePage() {
           many files to one target a saturation & warmth exciter for tape/tube harmonic colour and a
           multiband compressor for per-band dynamics and a voice leveller that rides speech levels
           to a loudness target and an MP3 chapter-marker embedder for podcast/audiobook chapters
-          inside one file — find any of them with the sticky tool index at the top. All on this
+          inside one file and a dynamic EQ whose boom/mud/harshness bands move only when that
+          frequency gets loud — find any of them with the sticky tool index at the top. All on this
           device, free, no credits.
         </p>
         <div className="mt-5">

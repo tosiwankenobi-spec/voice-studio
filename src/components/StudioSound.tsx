@@ -50,6 +50,7 @@ import { Saturation } from "@/components/Saturation";
 import { Multiband } from "@/components/Multiband";
 import { VoiceLeveller } from "@/components/VoiceLeveller";
 import { Mp3Chapters } from "@/components/Mp3Chapters";
+import { DynamicEq } from "@/components/DynamicEq";
 import { ToolFinder } from "@/components/ToolFinder";
 import { STUDIO_TOOLS } from "@/lib/tool-finder";
 import { useAuth } from "@/hooks/useAuth";
@@ -807,6 +808,7 @@ export function StudioSound() {
       {panel("multiband", "Multiband compressor", <Multiband source={source} />)}
       {panel("voice-leveller", "Voice leveller", <VoiceLeveller source={source} />)}
       {panel("mp3-chapters", "MP3 chapter markers", <Mp3Chapters source={source} />)}
+      {panel("dynamic-eq", "Dynamic EQ", <DynamicEq source={source} />)}
     </div>
   );
 }

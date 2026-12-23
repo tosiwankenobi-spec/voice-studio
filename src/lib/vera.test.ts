@@ -226,6 +226,11 @@ describe("Vera instant answers", () => {
     expect(instantAnswer("How do I split my recording into chapters?", "/")?.topicId).toBe(
       "chapter-splitter",
     );
+    expect(instantAnswer("How does the dynamic EQ work?", "/")?.topicId).toBe("dynamic-eq");
+    expect(instantAnswer("Cut the harshness only when it gets loud", "/")?.topicId).toBe(
+      "dynamic-eq",
+    );
+    expect(instantAnswer("I need to de-harsh my vocal", "/")?.topicId).toBe("dynamic-eq");
     expect(instantAnswer("I need a level rider for my podcast", "/")?.topicId).toBe(
       "voice-leveller",
     );

@@ -2114,6 +2114,22 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library"],
   },
   {
+    id: "dynamic-eq",
+    title: "Dynamic EQ",
+    keywords: [
+      "dynamic eq",
+      "de-harsh",
+      "harshness when loud",
+      "cut mud only when loud",
+      "boom control",
+      "eq that moves",
+      "problem frequency",
+    ],
+    answer:
+      "The Dynamic EQ panel on the Studio Sound page (/enhance, under MP3 chapter markers) is EQ that moves only when a problem frequency gets loud, free and entirely in your browser — nothing leaves your device until you tap Save, and the original is never overwritten. Three bands: Boom around 100 Hz, Mud around 300 Hz and Harshness around 3.5 kHz. Each has an on/off switch, a threshold and a signed max move (negative cuts, positive boosts, up to 12 dB either way): while that region stays under its threshold the recording passes untouched, and the further over it goes, the more the band ducks, up to your max. Presets: De-harsh (default), Podcast polish, Bass tame and Gentle. Movement meters show each band's max and average move and how much of the clip it is working — a band that never moves is set too high, one that never rests is set too low. Auto level-match (on by default) gains the render back to your recording's integrated LUFS so the A/B compares tone, not loudness; with it off, the panel warns when B is more than 1 LU from A, and everything lands under a -1 dB ceiling. Save to My Library labelled like 'Dynamic EQ · De-harsh', download WAV/MP3, or send to Timeline. How it differs from its neighbours: the static 5-band EQ cuts all the time, quiet passages included; the de-esser targets sibilance above its split; the multiband compressor squeezes whole low/mid/high ranges with ratios. Dynamic EQ is the narrow tool for one region that only misbehaves when loud. Honest limits: attack and release are fixed per band (lows slower), and very deep moves can colour the region because the extracted band is phase-shifted against the original. Signed out you can render and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
     id: "vera-help",
     title: "About Vera",
     keywords: ["vera", "who are you", "help agent", "assistant", "chatbot", "ask vera"],
@@ -2570,6 +2586,15 @@ export function instantAnswer(
     /\b(make|add|put|use|tag|last line|first line|ending|beginning)\b/.test(norm)
   ) {
     return topicInstant(topicById("emotion-tags"));
+  }
+  // Dynamic EQ cues: "dynamic eq", "de-harsh", "cut the mud only
+  // when it gets loud" — before multiband/eq/de-esser neighbours.
+  if (
+    /\b(dynamic eq|de[- ]?harsh|eq that moves|harsh(ness)? (only )?when (it )?(gets |is )?loud|cut (the )?(mud|boom|harshness|bass) only when|duck (the )?(mud|boom|harshness|bass)|problem frequency|brittle (presence|highs?) when loud)\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("dynamic-eq"));
   }
   // Voice leveller cues: "one voice is quieter than the other",
   // "level rider for my interview" — before multiband/compressor.
