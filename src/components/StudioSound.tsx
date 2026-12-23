@@ -33,6 +33,7 @@ import { VocalRemover } from "@/components/VocalRemover";
 import { Compressor } from "@/components/Compressor";
 import { Deesser } from "@/components/Deesser";
 import { NoiseReduction } from "@/components/NoiseReduction";
+import { VoiceIsolation } from "@/components/VoiceIsolation";
 import { AudioJoiner } from "@/components/AudioJoiner";
 import { HumRemover } from "@/components/HumRemover";
 import { Spectrogram } from "@/components/Spectrogram";
@@ -107,7 +108,9 @@ import { errorMessage } from "@/lib/timeline";
  * Studio Sound — browser-local audio enhance. The whole chain (noise
  * gate, rumble cut, presence EQ, de-ess, compression, loudness
  * normalize, limiter) runs on this device in pure DSP (src/lib/enhance):
- * free, no credits, and nothing leaves the device until Save.
+ * free, no credits, and nothing leaves the device until Save. The one
+ * exception is the paid AI voice isolation panel (20 credits/min),
+ * which sends audio to ElevenLabs and is labelled as such.
  */
 
 type Source = {
@@ -510,7 +513,8 @@ export function StudioSound({ onlyTool }: { onlyTool?: string } = {}) {
               <Upload className="mr-1 h-4 w-4" /> Choose audio or video
             </Button>
             <p className="mt-2 text-xs text-muted-foreground">
-              Up to 15 minutes and 50 MB. Processed entirely in your browser.
+              Up to 15 minutes and 50 MB. Free tools process entirely in your browser; the paid AI
+              voice isolation panel sends audio to ElevenLabs when you approve.
             </p>
           </div>
         )}
@@ -566,10 +570,21 @@ export function StudioSound({ onlyTool }: { onlyTool?: string } = {}) {
           <h2 className="font-display text-lg font-bold">Your recording</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Upload audio or video (its sound is extracted), record, or pick a Library clip.{" "}
-            <strong className="text-foreground">
-              Nothing leaves this device until you tap Save
-            </strong>{" "}
-            — this tool is free and costs no credits.
+            {onlyTool === "voice-isolation" ? (
+              <>
+                <strong className="text-foreground">
+                  This paid AI tool sends your audio to ElevenLabs
+                </strong>{" "}
+                when you approve a run — 20 credits per started minute, exact cost shown first.
+              </>
+            ) : (
+              <>
+                <strong className="text-foreground">
+                  Nothing leaves this device until you tap Save
+                </strong>{" "}
+                — this tool is free and costs no credits.
+              </>
+            )}
           </p>
           {sourcePicker}
           {source && (
@@ -875,6 +890,11 @@ export function StudioSound({ onlyTool }: { onlyTool?: string } = {}) {
       {panel("compressor", "Compressor", <Compressor source={source} />)}
       {panel("deesser", "De-esser & breath control", <Deesser source={source} />)}
       {panel("noise-reduction", "Noise reduction", <NoiseReduction source={source} />)}
+      {panel(
+        "voice-isolation",
+        "AI voice isolation — 20 credits/min",
+        <VoiceIsolation source={source} />,
+      )}
       {panel("audio-joiner", "Audio joiner", <AudioJoiner source={source} />)}
       {panel("hum-remover", "Hum remover", <HumRemover source={source} />)}
       {panel("spectrogram", "Spectrogram & analysis", <Spectrogram source={source} />)}

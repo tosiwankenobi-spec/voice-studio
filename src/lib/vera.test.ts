@@ -177,6 +177,19 @@ describe("Vera instant answers", () => {
       "noise-reduction",
     );
     expect(instantAnswer("What is a noise profile?", "/")?.topicId).toBe("noise-reduction");
+    // Paid AI isolation routes before noise/dereverb/sounds neighbours;
+    // free hiss and echo stay with their free tools.
+    const iso = instantAnswer("Can AI isolate the voice from background music?", "/");
+    expect(iso?.topicId).toBe("voice-isolation");
+    expect(iso?.text).toContain("20 credits per started minute");
+    expect(iso?.text).toContain("sent to ElevenLabs");
+    expect(
+      instantAnswer("How do I remove background music from my voice recording?", "/")?.topicId,
+    ).toBe("voice-isolation");
+    expect(instantAnswer("What does voice isolation cost?", "/")?.topicId).toBe("voice-isolation");
+    expect(instantAnswer("There's hiss in my recording, how do I remove it?", "/")?.topicId).toBe(
+      "noise-reduction",
+    );
     expect(instantAnswer("How do I join these clips together?", "/")?.topicId).toBe("audio-joiner");
     expect(instantAnswer("Merge my recordings into one file", "/")?.topicId).toBe("audio-joiner");
     expect(instantAnswer("Add a crossfade between clips", "/")?.topicId).toBe("audio-joiner");

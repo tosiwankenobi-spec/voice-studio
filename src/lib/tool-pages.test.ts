@@ -15,9 +15,9 @@ import {
 const sitemap = readFileSync("public/sitemap.xml", "utf8");
 const robots = readFileSync("public/robots.txt", "utf8");
 
-describe("free tool landing pages", () => {
+describe("Studio Sound tool landing pages (59 free + 1 paid)", () => {
   it("gives every Studio Sound tool a unique slug and page", () => {
-    expect(STUDIO_TOOLS).toHaveLength(59);
+    expect(STUDIO_TOOLS).toHaveLength(60);
     const slugs = STUDIO_TOOLS.map((t) => t.slug);
     expect(new Set(slugs).size).toBe(slugs.length);
     for (const tool of STUDIO_TOOLS) {
@@ -69,7 +69,7 @@ describe("free tool landing pages", () => {
     }
   });
 
-  it("JSON-LD is a free WebApplication plus FAQ, no ratings", () => {
+  it("JSON-LD is a WebApplication plus FAQ, no ratings; only free tools claim a free offer", () => {
     for (const tool of STUDIO_TOOLS) {
       const [app, faq] = toolPageJsonLd(tool) as unknown as [
         Record<string, unknown>,
@@ -77,10 +77,30 @@ describe("free tool landing pages", () => {
       ];
       expect(app["@type"]).toBe("WebApplication");
       expect(app["url"]).toBe(`https://vocalis.verolane.ca${toolPagePath(tool)}`);
-      expect(app["offers"]).toMatchObject({ price: "0", priceCurrency: "CAD" });
+      if (tool.paid) expect(app).not.toHaveProperty("offers");
+      else expect(app["offers"]).toMatchObject({ price: "0", priceCurrency: "CAD" });
       expect(app).not.toHaveProperty("aggregateRating");
       expect(faq.mainEntity).toHaveLength(4);
     }
+  });
+
+  it("the one paid tool is labelled paid everywhere, never free", () => {
+    const paid = STUDIO_TOOLS.filter((t) => t.paid);
+    expect(paid.map((t) => t.id)).toEqual(["voice-isolation"]);
+    const tool = paid[0]!;
+    expect(tool.name).toContain("20 credits/min");
+    expect(tool.blurb).toMatch(/Paid/);
+    const page = TOOL_PAGES[tool.id]!;
+    const copy = `${page.title} ${page.description} ${page.heading} ${page.intro}`;
+    expect(copy).toContain("20 credits");
+    expect(page.title).not.toMatch(/free/i);
+    const faqs = toolPageFaqs(tool);
+    expect(faqs.some((f) => /Is AI voice isolation free\?/.test(f.q) && /^No/.test(f.a))).toBe(
+      true,
+    );
+    expect(faqs.some((f) => /sent to ElevenLabs/.test(f.a))).toBe(true);
+    expect(toolPageSteps(tool).join(" ")).toContain("10 minutes");
+    expect(STUDIO_TOOLS.length + EXTRA_FREE_TOOLS.length).toBe(63);
   });
 
   it("sitemap lists the index, every tool page and the extra free tools", () => {
@@ -98,5 +118,10 @@ describe("free tool landing pages", () => {
     const index = readFileSync("src/routes/tools.index.tsx", "utf8");
     const total = STUDIO_TOOLS.length + EXTRA_FREE_TOOLS.length;
     expect(index).toContain(`${total} Browser Tools`);
+    expect(index).toContain("62 Free");
+    const enhance = readFileSync("src/routes/enhance.tsx", "utf8");
+    expect(enhance).toContain("60 audio tools");
+    expect(enhance).toContain("59 free");
+    expect(enhance).toContain("20 credits/min");
   });
 });

@@ -18,6 +18,7 @@ export type UsageKind =
   | "word_timings_ai"
   | "voice_clone"
   | "voice_changer"
+  | "voice_isolation"
   | "video"
   | "image"
   | "product_fetch"
@@ -238,37 +239,37 @@ export const refundAIUsage = createServerOnlyFn(
         return false;
       }
       try {
-      // Restore any pack credits that funded this reservation, exactly once
-      // (refunded_at guard), capped at the grant's original size.
-      const { data: deductions } = await supabaseAdmin
-        .from("credit_grant_deductions")
-        .select("id, grant_id, credits")
-        .eq("usage_event_id", reservationId)
-        .eq("user_id", context.userId)
-        .is("refunded_at", null);
-      for (const deduction of deductions ?? []) {
-        const { data: grant } = await supabaseAdmin
-          .from("credit_grants")
-          .select("credits, remaining_credits")
-          .eq("id", deduction.grant_id)
-          .maybeSingle();
-        if (grant) {
-          await supabaseAdmin
-            .from("credit_grants")
-            .update({
-              remaining_credits: Math.min(
-                grant.credits,
-                grant.remaining_credits + deduction.credits,
-              ),
-            })
-            .eq("id", deduction.grant_id);
-        }
-        await supabaseAdmin
+        // Restore any pack credits that funded this reservation, exactly once
+        // (refunded_at guard), capped at the grant's original size.
+        const { data: deductions } = await supabaseAdmin
           .from("credit_grant_deductions")
-          .update({ refunded_at: new Date().toISOString() })
-          .eq("id", deduction.id)
+          .select("id, grant_id, credits")
+          .eq("usage_event_id", reservationId)
+          .eq("user_id", context.userId)
           .is("refunded_at", null);
-      }
+        for (const deduction of deductions ?? []) {
+          const { data: grant } = await supabaseAdmin
+            .from("credit_grants")
+            .select("credits, remaining_credits")
+            .eq("id", deduction.grant_id)
+            .maybeSingle();
+          if (grant) {
+            await supabaseAdmin
+              .from("credit_grants")
+              .update({
+                remaining_credits: Math.min(
+                  grant.credits,
+                  grant.remaining_credits + deduction.credits,
+                ),
+              })
+              .eq("id", deduction.grant_id);
+          }
+          await supabaseAdmin
+            .from("credit_grant_deductions")
+            .update({ refunded_at: new Date().toISOString() })
+            .eq("id", deduction.id)
+            .is("refunded_at", null);
+        }
       } catch (e) {
         console.error("pack credit restore failed", e);
       }

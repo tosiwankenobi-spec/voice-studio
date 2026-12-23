@@ -37,7 +37,7 @@ export const VERA_ROUTES = {
   "/voice-changer": "Open Voice changer",
   "/dubbing": "Open Dubbing studio",
   "/enhance": "Open Studio Sound",
-  "/tools": "Open free audio tools",
+  "/tools": "Open audio tools",
   "/audiogram": "Open Audiogram maker",
   "/tone-generator": "Open Tone & metronome generator",
   "/teleprompter": "Open Teleprompter",
@@ -233,7 +233,7 @@ export const VERA_PAGES: Record<VeraRoute, VeraPage> = {
     route: "/enhance",
     label: "Studio Sound",
     greeting:
-      "You're in Studio Sound. Enhancement runs free on your device — ask me about presets, loudness targets, or what the measurements mean.",
+      "You're in Studio Sound. 59 tools run free on your device, plus paid AI voice isolation (20 credits/min) — ask me about presets, loudness targets, or what the measurements mean.",
     suggestions: [
       "How does Studio Sound enhance my recording?",
       "What loudness should a podcast be?",
@@ -243,13 +243,13 @@ export const VERA_PAGES: Record<VeraRoute, VeraPage> = {
   },
   "/tools": {
     route: "/tools",
-    label: "Free audio tools",
+    label: "Audio tools",
     greeting:
-      "You're in the free tools index. Every tool runs free on your device — ask me which one fixes your problem.",
+      "You're in the audio tools index: 62 tools run free on your device, plus paid AI voice isolation (20 credits/min) — ask me which one fixes your problem.",
     suggestions: [
       "Which free tool removes fan noise?",
       "How do I check my audiobook against ACX specs?",
-      "Are the free tools really free?",
+      "What does AI voice isolation cost?",
     ],
   },
   "/audiogram": {
@@ -1081,7 +1081,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "more credits",
       "usage",
     ],
-    answer: `Every tool shows its cost before you generate, and Usage insights (/usage) breaks down your month by tool and day, with a burn-rate forecast, cumulative-vs-pace chart, recent activity and a CSV export of your own records. Rates: stock speech 4 credits/1,000 characters, your-voice speech 12/1,000, Claude writing 2/request, scene planning 2, ad scripts 2, translation 1/2,000 characters, transcription 1/60 seconds, word timing 1–2/60 seconds, voice copy 50, voice changer 20/minute, animated video 25/second, images 20 each. Previews, product-page reads, cleanup, export and library saving are free. Creator includes ${creatorCredits} credits a month; allowances reset on the 1st and don't roll over. One-time top-up packs on Pricing (${CREDIT_PACKS.pack_500.credits} credits ${formatPackPrice("pack_500")}, ${CREDIT_PACKS.pack_1500.credits.toLocaleString()} ${formatPackPrice("pack_1500")}, ${CREDIT_PACKS.pack_3000.credits.toLocaleString()} ${formatPackPrice("pack_3000")}, + tax) last 12 months, are spent after your allowance, and do not raise the premium-voice cap or unblock trial-blocked features. Asking me (Vera) never costs credits.`,
+    answer: `Every tool shows its cost before you generate, and Usage insights (/usage) breaks down your month by tool and day, with a burn-rate forecast, cumulative-vs-pace chart, recent activity and a CSV export of your own records. Rates: stock speech 4 credits/1,000 characters, your-voice speech 12/1,000, Claude writing 2/request, scene planning 2, ad scripts 2, translation 1/2,000 characters, transcription 1/60 seconds, word timing 1–2/60 seconds, voice copy 50, voice changer 20/minute, AI voice isolation 20 per started minute (minimum 20), animated video 25/second, images 20 each. Previews, product-page reads, browser-local cleanup, export and library saving are free. Creator includes ${creatorCredits} credits a month; allowances reset on the 1st and don't roll over. One-time top-up packs on Pricing (${CREDIT_PACKS.pack_500.credits} credits ${formatPackPrice("pack_500")}, ${CREDIT_PACKS.pack_1500.credits.toLocaleString()} ${formatPackPrice("pack_1500")}, ${CREDIT_PACKS.pack_3000.credits.toLocaleString()} ${formatPackPrice("pack_3000")}, + tax) last 12 months, are spent after your allowance, and do not raise the premium-voice cap or unblock trial-blocked features. Asking me (Vera) never costs credits.`,
     actions: ["/usage", "/pricing"],
   },
   {
@@ -1485,7 +1485,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "which tool",
     ],
     answer:
-      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits. Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 59 free tools (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more), each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
+      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits (the one paid exception is AI voice isolation, below). Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 60 tools — 59 free (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more) plus paid AI voice isolation (20 credits/min, audio sent to ElevenLabs) — each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
@@ -1790,6 +1790,21 @@ export const VERA_TOPICS: VeraTopic[] = [
     answer:
       "The De-esser & breath control panel on the Studio Sound page (/enhance, under the Compressor) tames harsh 's' and 'sh' sounds and turns down breaths between sentences, free and entirely in your browser — nothing leaves your device until you tap Save, and the original is never overwritten. Load the recording the same way as Studio Sound (upload, record, or My Library clip). The de-esser is split-band: reduction applies only above the split frequency (around 5 kHz) and only while that band is loud, so the voice body stays untouched; start from Gentle, Standard or Strong, or set amount, threshold and split frequency yourself. The readout measures this clip: maximum and average sibilance reduction and how much of the clip is active. Breath control detects likely breaths — quiet broadband bursts between louder speech — lists their timestamps, and turns them down by the amount you choose (reduced, never removed, so speech still sounds human). The two stages have separate toggles and combine in one render. A/B the original against the render, then save to My Library labelled like 'De-essed · Breaths -6dB', download WAV/MP3, or send it to Timeline; renders are limited to a -1 dB ceiling. Honest limits: this is classic DSP plus a heuristic, not AI — too much de-essing dulls consonants toward a lisp, quiet words can be mistaken for breaths, and breaths overlapping speech are missed, so check the timestamps and preview before saving. Signed out you can render and download; saving needs sign-in.",
     actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
+    id: "voice-isolation",
+    title: "AI voice isolation (paid)",
+    keywords: [
+      "voice isolation",
+      "isolate voice",
+      "ai isolate",
+      "remove background music",
+      "voice isolator",
+      "extract voice",
+    ],
+    answer:
+      "AI voice isolation is the one paid Studio Sound panel (/enhance, under Noise reduction; also its own page at /tools/voice-isolation): 20 credits per started minute, minimum 20, exact cost shown before you approve, up to 10 minutes and 25 MB per run. Sign-in is required to run it, trial credits and credit-pack credits spend on it, and it does not count against the premium-voice cap. Unlike the free tools it is not browser-local — your audio is sent to ElevenLabs for processing when you approve, and the isolated voice comes back for A/B against the original, WAV/MP3 download, Save to My Library labelled 'Voice isolated · AI', or Send to Timeline. If ElevenLabs fails, the credits refund automatically. Honest limits: AI isolation is not magic — overlapping speakers and loud music bleed can leave artefacts or a watery voice. For light steady hiss, the free Noise reduction panel does the job on-device for no credits; room echo is Dereverb.",
+    actions: ["/enhance", "/pricing", "/library"],
   },
   {
     id: "noise-reduction",
@@ -3153,6 +3168,17 @@ export function instantAnswer(
     )
   ) {
     return topicInstant(topicById("plosive-remover"));
+  }
+  // Voice-isolation cues: "AI isolate", "remove background music",
+  // "isolate the voice" — before noise-reduction/dereverb/sounds
+  // neighbours (free hiss stays noise reduction, echo stays dereverb,
+  // adding a music bed stays sounds).
+  if (
+    /\b(voice isolation|voice isolator|isolate (the |my )?voice|ai isolate|ai isolation|remove (the )?background music|music (behind|under) (the |my )?voice|extract (the )?voice|separate (the )?voice from)/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("voice-isolation"));
   }
   // Wind cues: "wind noise", "remove the wind", "rumble" — before
   // spectral/dereverb/noise neighbours (steady fan/hiss stays noise

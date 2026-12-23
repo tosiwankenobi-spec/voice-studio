@@ -269,7 +269,6 @@ function PricingPage() {
           </section>
         </div>
 
-
         <section className="mx-auto mt-10 max-w-3xl rounded-2xl border bg-card p-6 text-sm leading-6 text-muted-foreground">
           <h2 className="font-display text-xl font-semibold text-foreground">
             Credit top-up packs
@@ -284,10 +283,7 @@ function PricingPage() {
           {user && packCredits > 0 && (
             <p className="mt-2 font-semibold text-primary">
               You have {packCredits.toLocaleString()} pack credits
-              {packExpiry
-                ? ` · next expiry ${new Date(packExpiry).toLocaleDateString()}`
-                : ""}
-              .
+              {packExpiry ? ` · next expiry ${new Date(packExpiry).toLocaleDateString()}` : ""}.
             </p>
           )}
           <div className="mt-5 grid gap-4 sm:grid-cols-3">
@@ -325,12 +321,11 @@ function PricingPage() {
         </section>
 
         <section className="mx-auto mt-10 max-w-3xl rounded-2xl border bg-card p-6 text-sm leading-6 text-muted-foreground">
-          <h2 className="font-display text-xl font-semibold text-foreground">
-            What credits cost
-          </h2>
+          <h2 className="font-display text-xl font-semibold text-foreground">What credits cost</h2>
           <p className="mt-2">
             Exact cost is shown before you generate. Every paid use costs at least 1 credit;
-            previews, cleanup, editing and exports are free.
+            previews, browser-local cleanup, editing and exports are free — AI voice isolation is
+            the paid exception below (20 credits per started minute).
           </p>
           <ul className="mt-4 grid gap-x-8 gap-y-2 sm:grid-cols-2">
             {Object.values(PRICES)

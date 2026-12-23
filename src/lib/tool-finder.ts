@@ -1,6 +1,7 @@
 /**
  * Studio Sound tool finder — pure registry + search logic for the
- * /enhance page, which now stacks 20+ free browser-local panels.
+ * /enhance page, which stacks free browser-local panels plus one paid
+ * AI panel (voice isolation, clearly labelled with its credit price).
  * The registry is the single list the finder UI renders; ids match
  * the `tool-<id>` anchors StudioSound wraps each panel in.
  */
@@ -23,6 +24,8 @@ export type StudioTool = {
   category: ToolCategory;
   blurb: string;
   keywords: string[];
+  /** Paid tools cost credits and are labelled as such everywhere. */
+  paid?: boolean;
 };
 
 export const STUDIO_TOOLS: StudioTool[] = [
@@ -155,6 +158,25 @@ export const STUDIO_TOOLS: StudioTool[] = [
     category: "Clean up",
     blurb: "Spectral gating for steady noise",
     keywords: ["fan noise", "hiss", "air conditioner", "background noise", "denoise", "traffic"],
+  },
+  {
+    id: "voice-isolation",
+    slug: "voice-isolation",
+    name: "AI voice isolation — 20 credits/min",
+    category: "Clean up",
+    blurb: "Paid AI: keep the voice, suppress music, traffic and room noise",
+    paid: true,
+    keywords: [
+      "voice isolation",
+      "isolate voice",
+      "ai isolate",
+      "remove background music",
+      "remove music from voice",
+      "voice isolator",
+      "extract voice",
+      "background noise ai",
+      "noisy recording ai cleanup",
+    ],
   },
   {
     id: "audio-joiner",

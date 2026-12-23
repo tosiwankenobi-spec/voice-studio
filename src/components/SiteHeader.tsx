@@ -48,7 +48,7 @@ const CREATE = [
   { to: "/voice-changer", label: "Voice changer", icon: Repeat2 },
   { to: "/dubbing", label: "Dubbing", icon: Languages },
   { to: "/enhance", label: "Studio Sound", icon: Wand2 },
-  { to: "/tools", label: "Free tools", icon: Wrench },
+  { to: "/tools", label: "Audio tools", icon: Wrench },
   { to: "/audiogram", label: "Audiogram", icon: AudioWaveform },
   { to: "/tone-generator", label: "Tone generator", icon: Activity },
   { to: "/teleprompter", label: "Teleprompter", icon: ScrollText },

@@ -65,3 +65,7 @@ export function anthropicEnvKey(env: EnvMap = process.env): string | null {
     env,
   );
 }
+
+export function elevenLabsEnvKey(env: EnvMap = process.env): string | null {
+  return resolveEnvSecret("ELEVENLABS_API_KEY", ["ELEVENLABS_KEY", "ELEVEN_LABS_API_KEY"], env);
+}

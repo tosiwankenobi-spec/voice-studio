@@ -1,12 +1,15 @@
 /**
- * Individual landing pages for the free Studio Sound tools (/tools/<slug>).
+ * Individual landing pages for the Studio Sound tools (/tools/<slug>).
  *
  * Identity (id, name, category, slug, keywords) lives in the tool-finder
  * registry — the single source of truth. This file adds the page content
  * keyed by tool id: SEO title/description, honest intro, how-to steps and
  * FAQs grounded in what each panel actually does (same facts Vera uses).
- * Every tool is free and browser-local: no credits, no sign-up to use or
- * download, and nothing leaves the device until a signed-in user saves.
+ * All but one tool are free and browser-local: no credits, no sign-up to
+ * use or download, nothing leaves the device until a signed-in user
+ * saves. The exception is AI voice isolation (paid, 20 credits/min,
+ * audio sent to ElevenLabs) — its page, FAQs, steps and JSON-LD must
+ * never claim free or browser-local.
  */
 import { STUDIO_TOOLS, toolById, type StudioTool } from "./tool-finder";
 import { vocalisCanonical } from "./seo";
@@ -44,9 +47,20 @@ const privacyFaq: ToolFaq = {
   a: "No. The audio is processed on your device in this browser tab. Nothing leaves the device unless you sign in and explicitly tap Save to Library.",
 };
 
+const paidFaq: ToolFaq = {
+  q: "Is AI voice isolation free?",
+  a: "No — this is the one paid Studio Sound tool: 20 credits per started minute, minimum 20, with the exact cost shown before you approve a run. Sign-in is required to run it; trial credits and credit-pack credits spend on it, and it doesn't count against the premium-voice cap. If ElevenLabs fails, the credits are refunded automatically.",
+};
+
+const paidPrivacyFaq: ToolFaq = {
+  q: "Are my files uploaded anywhere?",
+  a: "Yes, for this tool only: when you approve a run, your audio is sent to ElevenLabs for AI processing and the isolated result comes back to your browser. Unlike the free Studio Sound tools, this one does not run on your device. Nothing is sent before you tap approve.",
+};
+
 export function toolPageFaqs(tool: StudioTool): ToolFaq[] {
   const page = TOOL_PAGES[tool.id];
   if (!page) return [];
+  if (tool.paid) return [...page.faqs, paidFaq, paidPrivacyFaq];
   return [...page.faqs, freeFaq(tool.name), privacyFaq];
 }
 
@@ -59,6 +73,13 @@ export function toolPageSteps(tool: StudioTool): string[] {
       : page.kind === "multi-file"
         ? "Add your files in the panel below (or use a recording you add at the top of the page)."
         : "Add a recording at the top of the page: upload audio or video, record with your mic, or pick a clip from your Library if signed in. Up to 15 minutes and 50 MB.";
+  if (tool.paid) {
+    return [
+      "Add a recording at the top of the page: upload audio or video, record with your mic, or pick a clip from your Library if signed in. Isolation runs up to 10 minutes per run.",
+      page.action,
+      "A/B original against isolated, then download WAV or MP3 — or save to your Library and send it to the Timeline.",
+    ];
+  }
   const finish =
     page.kind === "analysis"
       ? "Read the measurements, download the report or picture if offered, and fix levels with the related tools below."
@@ -98,7 +119,8 @@ export function toolPageJsonLd(tool: StudioTool) {
       applicationCategory: "MultimediaApplication",
       operatingSystem: "Web",
       browserRequirements: "Requires JavaScript and a modern web browser.",
-      offers: { "@type": "Offer", price: "0", priceCurrency: "CAD" },
+      // Paid tools never claim a free offer; credits have no single CAD price.
+      ...(tool.paid ? {} : { offers: { "@type": "Offer", price: "0", priceCurrency: "CAD" } }),
       publisher: {
         "@type": "Organization",
         name: "Verolane Digital Solutions",
@@ -1325,6 +1347,26 @@ export const TOOL_PAGES: Record<string, ToolPageContent> = {
       {
         q: "Why does it sound giant or muddy at extreme settings?",
         a: "Formants — the resonances that give a voice its size — shift down with the pitch here, because there is no true formant preservation. A few semitones reads as a bigger person; a full octave reads as a giant, and heavy bass plus glue can bury consonants. Back the pitch toward -2 to -4 and ease the bass off if words disappear.",
+      },
+    ],
+  },
+  "voice-isolation": {
+    title: "AI Voice Isolation — 20 Credits/Min | Vocalis",
+    description:
+      "AI voice isolation: keep the voice, suppress background music, traffic and room noise. Paid — 20 credits per started minute, exact cost shown before you run it.",
+    heading: "AI voice isolation — 20 credits/min",
+    intro:
+      "For recordings the free tools can't save — a voice over background music, traffic, or a busy room. This paid AI panel (20 credits per started minute, minimum 20) sends your audio to ElevenLabs, which keeps the voice and suppresses everything else, then A/B the result against the original. Sign-in is required to run it; trial and credit-pack credits spend on it. It is not magic: overlapping speakers and loud music bleed can leave artefacts, and for light steady hiss the free Noise reduction tool usually does the job on-device for no credits.",
+    action:
+      "Check the exact credit estimate for your clip, then tap Approve & isolate — nothing spends before that tap, and a provider failure refunds automatically.",
+    faqs: [
+      {
+        q: "AI voice isolation or free noise reduction?",
+        a: "Noise reduction is free, browser-local spectral gating for steady noise like fan and hiss. AI voice isolation is paid (20 credits/min) and separates the voice from changing, complex backgrounds — music, traffic, other sounds — by sending the audio to ElevenLabs. Try the free tool first for light hiss; use isolation when the background moves or overlaps the voice.",
+      },
+      {
+        q: "What are the limits?",
+        a: "Up to 10 minutes and 25 MB per run, 20 credits per started minute (a 61-second clip is 40 credits). Overlapping speakers are the hard case — the AI may keep both voices or artefact between them — and very loud music under quiet speech can leave a watery residue. Judge the A/B before saving; the original is never overwritten.",
       },
     ],
   },

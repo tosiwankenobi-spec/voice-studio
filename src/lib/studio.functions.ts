@@ -799,3 +799,51 @@ export const convertVoice = createServerFn({ method: "POST" })
       return { audio: toBase64(audio), mime: "audio/mpeg" };
     });
   });
+
+/**
+ * AI voice isolation (paid, 20 credits per started minute, minimum 20).
+ * Mirrors convertVoice: authenticated, format/size/duration validated
+ * before any reservation, credits reserved first via the shared usage
+ * helper, ElevenLabs key server-only, and any provider failure refunds
+ * the reservation exactly with a provider-named "you weren't charged"
+ * error. Does not count against the premium character cap. Trial and
+ * credit-pack credits spend on it (not trial-blocked).
+ */
+export const isolateVoice = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => {
+    if (!(d instanceof FormData)) throw new Error("Add a recording to isolate.");
+    const file = d.get("file");
+    if (!(file instanceof File) || !file.size) throw new Error("Add a recording to isolate.");
+    const seconds = Number(d.get("seconds") ?? 0);
+    return { file, seconds };
+  })
+  .handler(async ({ data, context }) => {
+    const { isolationBlock, runVoiceIsolation } = await import("@/lib/voice-isolation");
+    // Cap + format enforced server-side BEFORE reserving: an over-cap or
+    // unsupported clip never spends.
+    const block = isolationBlock({
+      seconds: data.seconds,
+      bytes: data.file.size,
+      type: data.file.type,
+      name: data.file.name,
+    });
+    if (block) throw new Error(block);
+    const { elevenLabsEnvKey } = await import("@/lib/env.server");
+    const apiKey = elevenLabsEnvKey();
+    if (!apiKey)
+      throw new Error(
+        "ElevenLabs isn't connected, so AI voice isolation can't run. You weren't charged any Vocalis credits for this attempt.",
+      );
+    const out = await runVoiceIsolation({
+      reserve: (seconds) => recordAIUsage(context, "voice_isolation", seconds),
+      refund: (reservationId) => refundAIUsage(context, reservationId),
+      fetchFn: fetch,
+      apiKey,
+      file: data.file,
+      fileName: data.file.name || "recording.mp3",
+      seconds: data.seconds,
+      failure: elevenFailure,
+    });
+    return { audio: toBase64(out.audio), mime: out.mime, credits: out.credits };
+  });

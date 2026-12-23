@@ -6,9 +6,9 @@ import { publicSeoHead, vocalisCanonical } from "@/lib/seo";
 import { STUDIO_TOOLS, TOOL_CATEGORIES, searchTools, type ToolCategory } from "@/lib/tool-finder";
 import { EXTRA_FREE_TOOLS } from "@/lib/tool-pages";
 
-const TITLE = "Free Audio Tools — 62 Browser Tools, No Sign-Up | Vocalis";
+const TITLE = "Audio Tools — 63 Browser Tools, 62 Free | Vocalis";
 const DESCRIPTION =
-  "Free audio tools that run in your browser: noise reduction, de-esser, ACX checker, loudness normalizer, vocal remover, audio converter and more. No sign-up, files stay on your device.";
+  "63 audio tools: 62 free in your browser (noise reduction, de-esser, ACX checker, loudness, vocal remover, converter) plus paid AI voice isolation at 20 credits/min. Free tools need no sign-up and files stay on your device.";
 
 export const Route = createFileRoute("/tools/")({
   head: () =>
@@ -20,7 +20,7 @@ export const Route = createFileRoute("/tools/")({
         {
           "@context": "https://schema.org",
           "@type": "ItemList",
-          name: "Free audio tools — Vocalis by Verolane",
+          name: "Audio tools — Vocalis by Verolane",
           itemListElement: [
             ...STUDIO_TOOLS.map((tool, i) => ({
               "@type": "ListItem",
@@ -58,26 +58,29 @@ function ToolsIndexPage() {
       <SiteHeader />
       <main className="mx-auto max-w-7xl px-4 pb-24 pt-6 sm:px-6 lg:pb-16">
         <h1 className="font-display text-3xl font-bold tracking-tight">
-          Free audio <span className="text-primary">tools</span>
+          Audio <span className="text-primary">tools</span>
         </h1>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-          {total} tools for cleaning, editing, analysing and exporting audio — every one runs in
-          your browser on your device. Search by name or by problem (&ldquo;fan noise&rdquo;,
-          &ldquo;boomy lows&rdquo;, &ldquo;quiet guest&rdquo;). Each tool has its own page you can
-          bookmark or share; they also live together on the{" "}
+          {total} tools for cleaning, editing, analysing and exporting audio — {total - 1} free in
+          your browser on your device, plus paid AI voice isolation (20 credits/min, sent to
+          ElevenLabs). Search by name or by problem (&ldquo;fan noise&rdquo;, &ldquo;boomy
+          lows&rdquo;, &ldquo;quiet guest&rdquo;). Each tool has its own page you can bookmark or
+          share; they also live together on the{" "}
           <Link to="/enhance" className="font-medium text-foreground underline">
             Studio Sound page
           </Link>{" "}
           sharing one recording.
         </p>
         <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm font-medium">
-          {["Free — no credits", "No sign-up to use or download", "Files stay on your device"].map(
-            (item) => (
-              <li key={item} className="flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4 text-primary" /> {item}
-              </li>
-            ),
-          )}
+          {[
+            "62 free — no credits",
+            "Free tools: no sign-up, files stay on your device",
+            "1 paid AI tool, labelled with its price",
+          ].map((item) => (
+            <li key={item} className="flex items-center gap-1.5">
+              <CheckCircle2 className="h-4 w-4 text-primary" /> {item}
+            </li>
+          ))}
         </ul>
 
         <div className="mt-6 flex flex-col gap-3">
@@ -88,7 +91,7 @@ function ToolsIndexPage() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search tools or problems…"
-              aria-label="Search free tools"
+              aria-label="Search audio tools"
               className="w-full rounded-xl border bg-card py-2.5 pl-9 pr-3 text-sm outline-none focus:ring-2 focus:ring-primary"
             />
           </label>
@@ -125,7 +128,14 @@ function ToolsIndexPage() {
                 <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   {tool.category}
                 </span>
-                <span className="mt-1 block font-display font-bold">{tool.name}</span>
+                <span className="mt-1 block font-display font-bold">
+                  {tool.name}
+                  {tool.paid && (
+                    <span className="ml-2 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
+                      Paid
+                    </span>
+                  )}
+                </span>
                 <span className="mt-1 block text-sm text-muted-foreground">{tool.blurb}</span>
               </Link>
             ))}

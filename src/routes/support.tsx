@@ -111,16 +111,16 @@ function SupportPage() {
           <h2 className="font-display text-lg font-bold">Before you write</h2>
           <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-muted-foreground">
             <li>
-              Vera, the guide inside Vocalis, answers most how-to questions instantly and free —
-              tap her button on any page.
+              Vera, the guide inside Vocalis, answers most how-to questions instantly and free — tap
+              her button on any page.
             </li>
             <li>
               For a bug, tell us the tool or page, what happened, what you expected, and your
               browser/device. That turns a mystery into a fix.
             </li>
             <li>
-              For an account or billing question, include the email you sign in with so we can
-              find the account.
+              For an account or billing question, include the email you sign in with so we can find
+              the account.
             </li>
             <li>
               Never send your password or payment card details — support will never ask for them.
@@ -220,9 +220,9 @@ function SupportPage() {
             </Button>
           </div>
           <p className="text-sm text-muted-foreground">
-            Sending opens your own email app with the message filled in — nothing is submitted to
-            a server here, and your message only leaves your device when you press send in your
-            email app. No email app set up? Copy the message and paste it into any mailbox.
+            Sending opens your own email app with the message filled in — nothing is submitted to a
+            server here, and your message only leaves your device when you press send in your email
+            app. No email app set up? Copy the message and paste it into any mailbox.
           </p>
         </form>
 
@@ -249,9 +249,9 @@ function SupportPage() {
         </section>
 
         <p className="mt-8 text-sm text-muted-foreground">
-          Looking for the free tools instead?{" "}
+          Looking for the audio tools instead?{" "}
           <Link to="/tools" className="text-primary hover:underline">
-            Browse all free audio tools
+            Browse all audio tools (62 free + 1 paid AI)
           </Link>{" "}
           or check{" "}
           <Link to="/pricing" className="text-primary hover:underline">

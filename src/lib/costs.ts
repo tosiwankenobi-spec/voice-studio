@@ -39,6 +39,11 @@ export const PRICES: Record<UsageKind, Price> = {
   // (US$0.12/min API); 20 Vocalis credits/min (repriced 2026-12-23, see
   // vocalis-paid-upgrades plan: burn rates track provider cost per credit).
   voice_changer: { per: 60, credits: 20, unit: "seconds", label: "Voice changer" },
+  // AI voice isolation (ElevenLabs audio-isolation, US$0.12/min API):
+  // 20 credits per STARTED minute, minimum 20 — creditsFor special-cases
+  // the ceil-per-minute rounding below. Not TTS, so it never counts
+  // against the premium character cap.
+  voice_isolation: { per: 60, credits: 20, unit: "seconds", label: "AI voice isolation" },
   video: { per: 1, credits: 25, unit: "seconds", label: "Animated video" },
   image: { per: 1, credits: 20, unit: "images", label: "AI images" },
   product_fetch: { per: 1, credits: 0, unit: "pages", label: "Product page reads" },
@@ -51,6 +56,9 @@ export const PRICES: Record<UsageKind, Price> = {
 export function creditsFor(kind: UsageKind | string, units: number): number {
   const p = PRICES[kind as UsageKind];
   if (!p || p.credits === 0 || !(units > 0)) return 0;
+  // Voice isolation bills per started minute (minimum one minute), unlike
+  // the pro-rata kinds: 61 seconds is 2 minutes = 40 credits, not 21.
+  if (kind === "voice_isolation") return Math.max(p.credits, Math.ceil(units / p.per) * p.credits);
   return Math.max(1, Math.ceil((units / p.per) * p.credits));
 }
 

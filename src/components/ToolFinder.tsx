@@ -144,7 +144,8 @@ export function ToolFinder({
           <Search className="h-4 w-4 text-primary" /> Find a tool
         </h2>
         <span className="text-xs text-muted-foreground">
-          {STUDIO_TOOLS.length} free tools on this page · press / to search
+          {STUDIO_TOOLS.length} tools on this page ({STUDIO_TOOLS.length - 1} free + 1 paid AI) ·
+          press / to search
         </span>
         <span className="ml-auto flex gap-1">
           <Button size="sm" variant="ghost" onClick={onExpandAll}>

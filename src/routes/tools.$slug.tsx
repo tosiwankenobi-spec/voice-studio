@@ -25,8 +25,9 @@ export const Route = createFileRoute("/tools/$slug")({
     const page = tool ? TOOL_PAGES[tool.id] : undefined;
     if (!tool || !page) {
       return publicSeoHead({
-        title: "Free audio tools — Vocalis by Verolane",
-        description: "Free browser-local audio tools from Vocalis by Verolane.",
+        title: "Audio tools — Vocalis by Verolane",
+        description:
+          "Audio tools from Vocalis by Verolane: 62 free browser-local tools plus paid AI voice isolation (20 credits/min).",
         path: "/tools",
       });
     }
@@ -55,7 +56,7 @@ function ToolPage() {
       <main className="mx-auto max-w-7xl px-4 pb-24 pt-6 sm:px-6 lg:pb-16">
         <nav aria-label="Breadcrumb" className="text-sm text-muted-foreground">
           <Link to="/tools" className="hover:text-foreground">
-            Free tools
+            Audio tools
           </Link>{" "}
           <span aria-hidden="true">/</span> <span>{tool.category}</span>{" "}
           <span aria-hidden="true">/</span>{" "}
@@ -66,13 +67,18 @@ function ToolPage() {
         <h1 className="mt-2 font-display text-3xl font-bold tracking-tight">{page.heading}</h1>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted-foreground">{page.intro}</p>
         <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm font-medium">
-          {["Free — no credits", "No sign-up to use or download", "Files stay on your device"].map(
-            (item) => (
-              <li key={item} className="flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4 text-primary" /> {item}
-              </li>
-            ),
-          )}
+          {(tool.paid
+            ? [
+                "Paid — 20 credits/min, exact cost first",
+                "Sign-in required to run",
+                "Audio sent to ElevenLabs for processing",
+              ]
+            : ["Free — no credits", "No sign-up to use or download", "Files stay on your device"]
+          ).map((item) => (
+            <li key={item} className="flex items-center gap-1.5">
+              <CheckCircle2 className="h-4 w-4 text-primary" /> {item}
+            </li>
+          ))}
         </ul>
 
         <div className="mt-6">
@@ -101,7 +107,7 @@ function ToolPage() {
         </section>
 
         <section className="mt-10">
-          <h2 className="font-display text-xl font-bold">Related free tools</h2>
+          <h2 className="font-display text-xl font-bold">Related tools</h2>
           <div className="mt-3 grid gap-3 sm:grid-cols-3">
             {related.map((rel) => (
               <Link
@@ -125,7 +131,7 @@ function ToolPage() {
             </Link>
             , sharing one recording — or browse the{" "}
             <Link to="/tools" className="font-medium text-foreground underline">
-              full free-tools index
+              full audio-tools index
             </Link>
             . Something broken on this page?{" "}
             <Link
