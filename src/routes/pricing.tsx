@@ -260,8 +260,10 @@ function PricingPage() {
                 <li key={price.label} className="flex justify-between gap-4">
                   <span>{price.label}</span>
                   <strong className="text-foreground">
-                    {price.credits} credit{price.credits === 1 ? "" : "s"} /{" "}
-                    {price.per.toLocaleString()} {price.unit}
+                    {price.credits} credit{price.credits === 1 ? "" : "s"}
+                    {price.per === 1
+                      ? ` / ${price.unit.replace(/s$/, "")}`
+                      : ` / ${price.per.toLocaleString()} ${price.unit}`}
                   </strong>
                 </li>
               ))}
