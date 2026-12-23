@@ -165,7 +165,7 @@ const STUDIOS: ReadonlyArray<{
     to: "/tools",
     title: "Free audio tools",
     description:
-      "41 free browser tools with their own pages — noise reduction, de-esser, ACX checker, loudness, vocal remover and more. No sign-up.",
+      "42 free browser tools with their own pages — noise reduction, de-esser, ACX checker, loudness, vocal remover and more. No sign-up.",
     icon: Wand2,
     art: "voice",
     eyebrow: "Free tools",

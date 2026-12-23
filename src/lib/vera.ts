@@ -1481,7 +1481,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "which tool",
     ],
     answer:
-      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits. Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 41 free tools (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more), each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
+      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits. Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 42 free tools (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more), each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
@@ -2271,6 +2271,23 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
+    id: "auto-eq-voice",
+    title: "Auto EQ for voice",
+    keywords: [
+      "auto eq",
+      "auto equalizer",
+      "voice eq",
+      "boomy voice",
+      "dull voice",
+      "muddy voice",
+      "harsh voice",
+      "balance my voice",
+    ],
+    answer:
+      "The Auto EQ for voice panel on the Studio Sound page (/enhance, under Plosive (p-pop) remover; also its own page at /tools/auto-eq-voice) measures your recording's long-term tone in the same five bands as the 5-band EQ and proposes a correction toward a balanced-voice target, free and entirely in your browser — nothing leaves your device until you tap Save, and the original is never overwritten. You get a plain-language diagnosis (boomy lows, muddy low-mids, harsh presence, dull top end) only where the measurement supports it, a response-curve graph, and sliders that start at the proposal — capped at ±6 dB per band so it can't go wild — and stay adjustable. A/B original vs corrected, save to My Library labelled 'Auto EQ · voice', download WAV/MP3, or send to Timeline; boosts land under a -1 dB ceiling. Honest limits: classic DSP, not AI — a long-term average tuned for speech, so on music the target is the wrong reference, and EQ only partly fixes a bad room or mic position; judge by ear. Near-silent or very short clips get an honest 'not enough signal' instead of a fake diagnosis. Manual shaping with presets is the 5-band EQ; bands that move only when a frequency gets loud are Dynamic EQ. Signed out you can render and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
     id: "room-tone-matcher",
     title: "Room tone matcher",
     keywords: [
@@ -2773,6 +2790,16 @@ export function instantAnswer(
     )
   ) {
     return topicInstant(topicById("support-contact"));
+  }
+  // Auto EQ cues: "auto eq", "my voice sounds boomy/dull/muddy" —
+  // before eq/dynamic-eq neighbours (manual bands stay 5-band EQ,
+  // loud-only harshness stays Dynamic EQ).
+  if (
+    /\b(auto[- ]?eq|auto equali[sz]er|fix my (voice )?(tone|eq)|balance my voice|(voice|recording|audio) sounds? (boomy|dull|muddy|harsh|thin|boxy)|boomy (voice|recording|lows)|dull (voice|recording|top end)|muddy (voice|recording))\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("auto-eq-voice"));
   }
   // Room tone cues: "room tone", "fill the silent gaps", "patch
   // my edits" — before silence-trim/noise neighbours (shortening

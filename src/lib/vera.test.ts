@@ -267,6 +267,11 @@ describe("Vera instant answers", () => {
     expect(
       instantAnswer("Fill the silent gaps in my podcast with room tone", "/")?.topicId,
     ).toBe("room-tone-matcher");
+    expect(instantAnswer("Is there an auto EQ for voice?", "/")?.topicId).toBe("auto-eq-voice");
+    expect(instantAnswer("My voice sounds boomy, how do I fix it?", "/")?.topicId).toBe(
+      "auto-eq-voice",
+    );
+    expect(instantAnswer("My recording sounds dull", "/")?.topicId).toBe("auto-eq-voice");
     expect(instantAnswer("How do I contact support?", "/")?.topicId).toBe("support-contact");
     expect(instantAnswer("I want to report a bug", "/")?.topicId).toBe("support-contact");
     expect(instantAnswer("Can I talk to a human?", "/")?.topicId).toBe("support-contact");

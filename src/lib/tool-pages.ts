@@ -948,6 +948,26 @@ export const TOOL_PAGES: Record<string, ToolPageContent> = {
       },
     ],
   },
+  "auto-eq-voice": {
+    title: "Auto EQ for Voice — Balanced Tone Correction Free | Vocalis",
+    description:
+      "Measure your recording's tone and get a proposed EQ correction toward a balanced voice — boomy, muddy, harsh or dull — free in your browser, sliders adjustable.",
+    heading: "Auto EQ for voice",
+    intro:
+      "Not sure which EQ sliders to move? This panel measures your recording's long-term tone in five bands, compares it with a balanced-voice target, and proposes a correction — with a plain-language diagnosis like boomy lows or a dull top end, only where the measurement supports it. The sliders start at the proposal and stay yours to adjust.",
+    action:
+      "Read the diagnosis, check the proposed curve, then A/B original against corrected before downloading. If the proposal overshoots your taste, pull the sliders back toward zero — half a correction often sounds more natural than all of it.",
+    faqs: [
+      {
+        q: "Auto EQ or the 5-band EQ?",
+        a: "Same five bands and the same rendering underneath. The 5-band EQ is fully manual with presets. Auto EQ measures your actual recording first and proposes where the sliders should go — a starting point, not a verdict. Many people run auto EQ, then fine-tune by ear.",
+      },
+      {
+        q: "Will it fix a bad room or a cheap microphone?",
+        a: "Partly. EQ can tame the boomy build-up a corner adds or lift a dull top end, but it cannot remove echo, noise, or distortion that is already recorded — dereverb and noise reduction handle those. It is also tuned for speech; on music the balanced-voice target is the wrong reference.",
+      },
+    ],
+  },
   "room-tone-matcher": {
     title: "Room Tone Matcher — Loopable Ambience Bed Free | Vocalis",
     description:
