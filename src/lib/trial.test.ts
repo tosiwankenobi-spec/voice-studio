@@ -4,7 +4,7 @@ import { TRIAL_CREDITS, trialBlock } from "./costs";
 describe("free trial", () => {
   it("allows spending within the trial allowance", () => {
     expect(trialBlock(0, "tts", 5000)).toBeNull();
-    expect(trialBlock(TRIAL_CREDITS - 4, "image", 1)).toBeNull();
+    expect(trialBlock(TRIAL_CREDITS - 20, "image", 1)).toBeNull();
   });
   it("blocks spending past the allowance", () => {
     expect(trialBlock(TRIAL_CREDITS - 3, "image", 1)).toMatch(/3 left of 150/);

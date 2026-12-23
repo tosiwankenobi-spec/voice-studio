@@ -404,7 +404,7 @@ export function VoiceChanger() {
                 <strong>
                   {credits} credit{credits === 1 ? "" : "s"}
                 </strong>{" "}
-                for {formatChangeDuration(source.seconds)} of audio (2 credits per minute, minimum
+                for {formatChangeDuration(source.seconds)} of audio (20 credits per minute, minimum
                 1).
               </p>
               {user && creditsLeft !== null && (
@@ -426,7 +426,7 @@ export function VoiceChanger() {
             </>
           ) : (
             <p className="text-muted-foreground">
-              Add a recording to see the exact estimate — 2 credits per minute, minimum 1, shown
+              Add a recording to see the exact estimate — 20 credits per minute, minimum 1, shown
               before anything spends.
             </p>
           )}

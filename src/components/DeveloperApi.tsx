@@ -97,7 +97,7 @@ export function DeveloperApi() {
         <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-500" aria-hidden />
         <p>
           <strong>An API key spends your credits — treat it like a password.</strong> Anyone holding
-          it can generate speech billed to your account (1 credit per 1,000 spoken characters). Keep
+          it can generate speech billed to your account (4 credits per 1,000 spoken characters). Keep
           it in server-side environment variables, never in browser code or public repos. If one
           leaks, revoke it here and it stops working instantly.
         </p>

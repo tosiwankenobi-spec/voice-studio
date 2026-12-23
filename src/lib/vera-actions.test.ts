@@ -28,8 +28,8 @@ describe("vera action plans", () => {
       "generate_speech",
       "setup_studio",
     ]);
-    // 1 credit writing + stock speech for ~450 chars = 1 credit.
-    expect(plan.estimateCredits).toBe(1 + creditsFor("tts", 450));
+    // 2 credits writing + stock speech for ~450 chars = 2 credits.
+    expect(plan.estimateCredits).toBe(2 + creditsFor("tts", 450));
   });
 
   it("dialogue template casts two voices and never generates in-panel", () => {
@@ -93,7 +93,7 @@ describe("requested duration", () => {
     const plan = planFromQuestion("make a 10 second podcast intro for Small Shop Stories")!;
     expect(plan.targetSeconds).toBe(10);
     expect(plan.targetChars).toBe(150);
-    expect(plan.estimateCredits).toBe(1 + creditsFor("tts", 150));
+    expect(plan.estimateCredits).toBe(2 + creditsFor("tts", 150));
     expect(plan.estimateNote).toContain("~10s (≤150 characters)");
     expect(planDurationLabel(plan)).toBe("target ~10s (≤25 words)");
     expect(planDurationLabel(planFromQuestion("make my podcast intro")!)).toBeNull();
@@ -157,7 +157,7 @@ describe("plan validation / injection", () => {
     const raw = base();
     raw.estimateCredits = 9999;
     const plan = validateVeraPlan(raw)!;
-    expect(plan.estimateCredits).toBe(2);
+    expect(plan.estimateCredits).toBe(4);
   });
 
   it("rejects unknown actions, routes, voices and clone steps", () => {

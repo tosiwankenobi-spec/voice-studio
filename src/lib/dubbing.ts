@@ -63,7 +63,7 @@ export function translateCredits(chars: number): number {
 
 export type DubVoiceKind = "stock" | "premium" | "copied";
 
-/** Revoice estimate: stock 1cr/1,000 spoken chars, premium/copied 3cr/1,000. Tags never count. */
+/** Revoice estimate: stock 4cr/1,000 spoken chars, premium/copied 12cr/1,000. Tags never count. */
 export function revoiceCredits(kind: DubVoiceKind, text: string): number {
   return creditsFor(kind === "stock" ? "tts" : "cloned_tts", spokenChars(text));
 }

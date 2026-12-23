@@ -82,17 +82,17 @@ describe("splitBatchText", () => {
 });
 
 describe("estimates", () => {
-  it("stock voice: 1 credit per 1,000 spoken chars, tags excluded", () => {
+  it("stock voice: 4 credits per 1,000 spoken chars, tags excluded", () => {
     const est = estimateItem(item({ text: `[whispers] ${"a".repeat(1500)} [pause]` }));
     expect(est.spokenChars).toBe(1500);
-    expect(est.credits).toBe(2);
+    expect(est.credits).toBe(6);
     expect(est.premiumChars).toBe(0);
     expect(est.problem).toBeNull();
   });
 
-  it("premium/cloned voice: 3 credits per 1,000 and premium chars counted", () => {
+  it("premium/cloned voice: 12 credits per 1,000 and premium chars counted", () => {
     const est = estimateItem(item({ text: "b".repeat(2000), voice: premium }));
-    expect(est.credits).toBe(6);
+    expect(est.credits).toBe(24);
     expect(est.premiumChars).toBe(2000);
   });
 
@@ -110,17 +110,17 @@ describe("estimates", () => {
     ];
     const est = estimateBatch(items);
     expect(est.items).toBe(1);
-    expect(est.credits).toBe(1);
+    expect(est.credits).toBe(4);
   });
 });
 
 describe("budget check + trim", () => {
-  const items = [1, 2, 3].map((n) => item({ id: String(n), text: "a".repeat(1000) })); // 1 credit each
+  const items = [1, 2, 3].map((n) => item({ id: String(n), text: "a".repeat(1000) })); // 4 credits each
 
   it("blocks when credits are short and reports the fitting prefix", () => {
-    const check = checkBudget(items, 2, null);
+    const check = checkBudget(items, 8, null);
     expect(check.fits).toBe(false);
-    expect(check.reason).toMatch(/needs 3 credits and you have 2 left/);
+    expect(check.reason).toMatch(/needs 12 credits and you have 8 left/);
     expect(check.fittingPrefix).toBe(2);
   });
 
@@ -134,7 +134,7 @@ describe("budget check + trim", () => {
   it("trim unchecks beyond the prefix without deleting", () => {
     const trimmed = trimToPrefix(items, 2);
     expect(trimmed.map((i) => i.included)).toEqual([true, true, false]);
-    expect(checkBudget(trimmed, 2, null).fits).toBe(true);
+    expect(checkBudget(trimmed, 8, null).fits).toBe(true);
   });
 });
 

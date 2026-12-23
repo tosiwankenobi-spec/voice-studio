@@ -31,18 +31,18 @@ describe("kind naming", () => {
 
 describe("byKind aggregation", () => {
   const rows = [
-    row("tts", 500, at(2026, 12, 21)), // 1 credit (min)
-    row("tts", 2500, at(2026, 12, 21)), // 3 credits
-    row("cloned_tts", 1000, at(2026, 12, 20)), // 3 credits
+    row("tts", 500, at(2026, 12, 21)), // 2 credits
+    row("tts", 2500, at(2026, 12, 21)), // 10 credits
+    row("cloned_tts", 1000, at(2026, 12, 20)), // 12 credits
     row("agent_help", 5, at(2026, 12, 21)), // free
     row("translation", 83, at(2026, 12, 21)), // 1 credit
   ];
   it("sums to the headline total with counts and percentages", () => {
     const kinds = byKind(rows);
-    expect(totalCredits(rows)).toBe(8);
-    expect(kinds.reduce((s, k) => s + k.credits, 0)).toBe(8);
+    expect(totalCredits(rows)).toBe(25);
+    expect(kinds.reduce((s, k) => s + k.credits, 0)).toBe(25);
     const tts = kinds.find((k) => k.kind === "tts")!;
-    expect(tts).toMatchObject({ count: 2, units: 3000, credits: 4, pct: 50 });
+    expect(tts).toMatchObject({ count: 2, units: 3000, credits: 12, pct: 48 });
     const help = kinds.find((k) => k.kind === "agent_help")!;
     expect(help.credits).toBe(0);
     expect(help.pct).toBe(0);
@@ -60,9 +60,9 @@ describe("dailySeries", () => {
     const rows = [row("tts", 2000, at(2026, 12, 1)), row("claude", 1, at(2026, 12, 21))];
     const days = dailySeries(rows, 2000, now);
     expect(days).toHaveLength(31);
-    expect(days[0]!).toMatchObject({ day: 1, credits: 2, cumulative: 2, future: false });
+    expect(days[0]!).toMatchObject({ day: 1, credits: 8, cumulative: 8, future: false });
     expect(days[1]!.credits).toBe(0);
-    expect(days[20]!).toMatchObject({ day: 21, credits: 1, cumulative: 3 });
+    expect(days[20]!).toMatchObject({ day: 21, credits: 2, cumulative: 10 });
     expect(days[30]!.future).toBe(true);
     expect(days[30]!.pace).toBe(2000);
     expect(days[20]!.pace).toBeCloseTo((2000 * 21) / 31);
@@ -119,7 +119,7 @@ describe("previewsToday + recentActivity", () => {
   it("recent is newest first, labelled, capped, content-free", () => {
     const recent = recentActivity(rows, 2);
     expect(recent).toHaveLength(2);
-    expect(recent[0]!).toMatchObject({ kind: "tts", label: "Stock voice speech", credits: 1 });
+    expect(recent[0]!).toMatchObject({ kind: "tts", label: "Stock voice speech", credits: 2 });
     expect(recent[1]!.kind).toBe("elevenlabs_preview");
     expect(Object.keys(recent[0]!)).not.toContain("text");
   });
@@ -134,9 +134,9 @@ describe("usageCsv", () => {
     ]);
     const lines = csv.trim().split("\n");
     expect(lines[0]!).toBe("date,kind,label,units,unit,credits,premium_chars");
-    expect(lines[1]!).toContain("tts,Stock voice speech,500,characters,1,0");
-    expect(lines[2]!).toContain("voice_changer,Voice changer,60,seconds,2,1000");
-    expect(lines[3]!).toContain("cloned_tts,Your-voice speech,1000,characters,3,1000");
+    expect(lines[1]!).toContain("tts,Stock voice speech,500,characters,2,0");
+    expect(lines[2]!).toContain("voice_changer,Voice changer,60,seconds,20,1000");
+    expect(lines[3]!).toContain("cloned_tts,Your-voice speech,1000,characters,12,1000");
   });
   it("empty export is just the header", () => {
     expect(usageCsv([])).toBe("date,kind,label,units,unit,credits,premium_chars\n");

@@ -543,7 +543,7 @@ export function thumbFontSize(text: string, format: ThumbFormat): number {
   return thumbLayout(text, format).size;
 }
 
-/** Instruction for the optional AI titles (askClaude, 1 credit). */
+/** Instruction for the optional AI titles (askClaude, 2 credits). */
 export function aiTitlesInstruction(topic: string, platform: PublishPlatform): string {
   return (
     `Write exactly 5 ${PLATFORM_RULES[platform].label} title options for a video about: ${cleanTopic(topic)}. ` +

@@ -13,8 +13,8 @@ export const FREE_PREVIEWS_PER_DAY = 30;
 type Price = { per: number; credits: number; unit: string; label: string };
 
 export const PRICES: Record<UsageKind, Price> = {
-  tts: { per: 1000, credits: 1, unit: "characters", label: "Stock voice speech" },
-  cloned_tts: { per: 1000, credits: 3, unit: "characters", label: "Your-voice speech" },
+  tts: { per: 1000, credits: 4, unit: "characters", label: "Stock voice speech" },
+  cloned_tts: { per: 1000, credits: 12, unit: "characters", label: "Your-voice speech" },
   tts_preview: { per: 1000, credits: 0, unit: "characters", label: "Free previews" },
   elevenlabs_preview: {
     per: 1000,
@@ -22,7 +22,7 @@ export const PRICES: Record<UsageKind, Price> = {
     unit: "characters",
     label: "Premium-voice previews",
   },
-  claude: { per: 1, credits: 1, unit: "requests", label: "Claude writing help" },
+  claude: { per: 1, credits: 2, unit: "requests", label: "Claude writing help" },
   scene_planning: { per: 1, credits: 2, unit: "requests", label: "Scene planning" },
   ad_planning: { per: 1, credits: 2, unit: "requests", label: "Ad scripts" },
   translation: { per: 2000, credits: 1, unit: "characters", label: "Translation" },
@@ -34,12 +34,13 @@ export const PRICES: Record<UsageKind, Price> = {
     label: "Word timing (ElevenLabs)",
   },
   word_timings_ai: { per: 60, credits: 1, unit: "seconds", label: "Word timing (AI)" },
-  voice_clone: { per: 1, credits: 10, unit: "voices", label: "Voice copies" },
+  voice_clone: { per: 1, credits: 50, unit: "voices", label: "Voice copies" },
   // Speech-to-speech: provider bills 1,000 ElevenLabs credits/min of input
-  // (US$0.12/min API); 2 Vocalis credits/min tracks that under premium TTS.
-  voice_changer: { per: 60, credits: 2, unit: "seconds", label: "Voice changer" },
-  video: { per: 1, credits: 5, unit: "seconds", label: "Animated video" },
-  image: { per: 1, credits: 4, unit: "images", label: "AI images" },
+  // (US$0.12/min API); 20 Vocalis credits/min (repriced 2026-12-23, see
+  // vocalis-paid-upgrades plan: burn rates track provider cost per credit).
+  voice_changer: { per: 60, credits: 20, unit: "seconds", label: "Voice changer" },
+  video: { per: 1, credits: 25, unit: "seconds", label: "Animated video" },
+  image: { per: 1, credits: 20, unit: "images", label: "AI images" },
   product_fetch: { per: 1, credits: 0, unit: "pages", label: "Product page reads" },
   // Vera help: recorded so the shared 60-calls/10-min limiter applies, but
   // help never charges credits (trial and monthly blocks skip 0-credit kinds).

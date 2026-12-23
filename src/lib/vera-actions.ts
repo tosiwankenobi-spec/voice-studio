@@ -242,7 +242,7 @@ export function planDurationLabel(plan: Pick<VeraPlan, "targetSeconds">): string
   return `target ~${secs}s (≤${maxWords} words)`;
 }
 
-/** Exact estimate from costs.ts: AI writing is 1 credit; stock speech is per character. */
+/** Exact estimate from costs.ts: AI writing is 2 credits; stock speech is per character. */
 export function estimatePlanCredits(
   plan: Pick<VeraPlan, "steps" | "scriptText" | "targetChars" | "targetSeconds">,
 ): {
@@ -253,7 +253,7 @@ export function estimatePlanCredits(
   const parts: string[] = [];
   if (plan.steps.some((s) => s.type === "write_script")) {
     credits += creditsFor("claude", 1);
-    parts.push("AI script writing 1 credit");
+    parts.push("AI script writing 2 credits");
   }
   if (plan.steps.some((s) => s.type === "generate_speech")) {
     const chars = plan.scriptText.trim()
@@ -300,7 +300,7 @@ export function estimateFromQuestion(question: string): { text: string } | null 
   const stock = creditsFor("tts", chars);
   const own = creditsFor("cloned_tts", chars);
   return {
-    text: `About ${chars.toLocaleString()} characters of speech: stock voice ${stock} credit${stock === 1 ? "" : "s"}, your copied/premium voice ${own} credits. AI script writing adds 1 credit. Nothing spent — this is just the maths. Want me to set it up? Tell me what to make.`,
+    text: `About ${chars.toLocaleString()} characters of speech: stock voice ${stock} credit${stock === 1 ? "" : "s"}, your copied/premium voice ${own} credits. AI script writing adds 2 credits. Nothing spent — this is just the maths. Want me to set it up? Tell me what to make.`,
   };
 }
 

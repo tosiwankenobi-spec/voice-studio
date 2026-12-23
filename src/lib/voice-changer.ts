@@ -8,7 +8,7 @@ import { creditsFor } from "./costs";
  * billed by input duration at 1,000 ElevenLabs credits per minute
  * (US$0.12/min via API), max 5 minutes and 50 MB per conversion, available
  * on every plan with API access. Vocalis prices it in costs.ts as
- * "voice_changer" (2 credits per minute, minimum 1) and counts it against
+ * "voice_changer" (20 credits per minute, minimum 1) and counts it against
  * the shared premium-voice cap at 1,000 character-equivalents per minute.
  */
 

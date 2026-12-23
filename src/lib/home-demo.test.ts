@@ -27,10 +27,10 @@ describe("costDemo", () => {
     const text = `[calm] ${"a".repeat(1500)}`;
     const stock = costDemo(text, "stock");
     expect(stock.spokenChars).toBe(1500);
-    expect(stock.credits).toBe(2);
+    expect(stock.credits).toBe(6);
     expect(stock.premiumChars).toBe(0);
     const premium = costDemo(text, "premium");
-    expect(premium.credits).toBe(5);
+    expect(premium.credits).toBe(18);
     expect(premium.premiumChars).toBe(1500);
     expect(stock.estSeconds).toBe(100);
   });

@@ -14,7 +14,7 @@ import {
   createStripeCheckout,
 } from "@/lib/payments.functions";
 import { formatPlanPrice, PLAN_CATALOG } from "@/lib/plans";
-import { ELEVENLABS_MONTHLY_CHAR_CAPS, TRIAL_CREDITS } from "@/lib/costs";
+import { ELEVENLABS_MONTHLY_CHAR_CAPS, PRICES, TRIAL_CREDITS } from "@/lib/costs";
 import { publicSeoHead } from "@/lib/seo";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 
@@ -244,6 +244,29 @@ function PricingPage() {
             </p>
           </section>
         </div>
+
+        <section className="mx-auto mt-10 max-w-3xl rounded-2xl border bg-card p-6 text-sm leading-6 text-muted-foreground">
+          <h2 className="font-display text-xl font-semibold text-foreground">
+            What credits cost
+          </h2>
+          <p className="mt-2">
+            Exact cost is shown before you generate. Every paid use costs at least 1 credit;
+            previews, cleanup, editing and exports are free.
+          </p>
+          <ul className="mt-4 grid gap-x-8 gap-y-2 sm:grid-cols-2">
+            {Object.values(PRICES)
+              .filter((price) => price.credits > 0)
+              .map((price) => (
+                <li key={price.label} className="flex justify-between gap-4">
+                  <span>{price.label}</span>
+                  <strong className="text-foreground">
+                    {price.credits} credit{price.credits === 1 ? "" : "s"} /{" "}
+                    {price.per.toLocaleString()} {price.unit}
+                  </strong>
+                </li>
+              ))}
+          </ul>
+        </section>
 
         <section className="mx-auto mt-10 max-w-3xl rounded-2xl border bg-card p-6 text-sm leading-6 text-muted-foreground">
           <h2 className="font-display text-xl font-semibold text-foreground">

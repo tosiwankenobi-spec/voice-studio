@@ -17,8 +17,8 @@ describe("one-click video production", () => {
     expect(estimateProduction(script, [], false)).toEqual({
       scenes: 2,
       maxScenes: 2,
-      credits: 12,
-      maxCredits: 12,
+      credits: 44,
+      maxCredits: 44,
       exact: false,
     });
   });
@@ -29,11 +29,11 @@ describe("one-click video production", () => {
     expect(estimate).toEqual({
       scenes: 1,
       maxScenes: 3,
-      credits: 7,
-      maxCredits: 17,
+      credits: 23,
+      maxCredits: 65,
       exact: false,
     });
-    expect(productionCostLabel(estimate)).toBe("≈ 7–17 credits");
+    expect(productionCostLabel(estimate)).toBe("≈ 23–65 credits");
   });
 
   it("uses cloned-voice pricing for a new production", () => {
@@ -41,8 +41,8 @@ describe("one-click video production", () => {
     expect(estimateProduction(script, [], true)).toEqual({
       scenes: 2,
       maxScenes: 2,
-      credits: 14,
-      maxCredits: 14,
+      credits: 52,
+      maxCredits: 52,
       exact: false,
     });
   });
@@ -56,8 +56,8 @@ describe("one-click video production", () => {
     expect(estimateProduction("ignored", scenes, false)).toEqual({
       scenes: 3,
       maxScenes: 3,
-      credits: 5,
-      maxCredits: 5,
+      credits: 24,
+      maxCredits: 24,
       exact: true,
     });
   });

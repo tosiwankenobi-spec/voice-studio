@@ -247,7 +247,7 @@ export function BatchStudio() {
 
   const voiceOptions = (
     <>
-      <optgroup label="Stock voices — 1 credit / 1,000 chars">
+      <optgroup label="Stock voices — 4 credits / 1,000 chars">
         {STOCK_VOICE_PROFILES.map((p) => (
           <option key={p.name} value={`stock:${p.name}`}>
             {p.name} — {p.blurb}
@@ -255,7 +255,7 @@ export function BatchStudio() {
         ))}
       </optgroup>
       {premiumVoices.length > 0 && (
-        <optgroup label="Premium voices — 3 credits / 1,000 chars">
+        <optgroup label="Premium voices — 12 credits / 1,000 chars">
           {premiumVoices.map((v) => (
             <option key={v.id} value={`premium:${v.id}`}>
               {v.name}
@@ -264,7 +264,7 @@ export function BatchStudio() {
         </optgroup>
       )}
       {clonedVoices.length > 0 && (
-        <optgroup label="Your copied voices — 3 credits / 1,000 chars">
+        <optgroup label="Your copied voices — 12 credits / 1,000 chars">
           {clonedVoices.map((v) => (
             <option key={v.id} value={`cloned:${v.id}`}>
               {v.name}

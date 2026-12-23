@@ -102,9 +102,9 @@ describe("estimateCompare", () => {
     const text = "a".repeat(1500);
     const est = estimateCompare(text, kore, premium);
     expect(est.spokenChars).toBe(1500);
-    expect(est.aCredits).toBe(2); // ceil(1500/1000)
-    expect(est.bCredits).toBe(5); // ceil(1500/1000*3)
-    expect(est.totalCredits).toBe(7);
+    expect(est.aCredits).toBe(6); // ceil(1500/1000*4)
+    expect(est.bCredits).toBe(18); // ceil(1500/1000*12)
+    expect(est.totalCredits).toBe(24);
     expect(est.premiumChars).toBe(1500);
   });
   it("emotion tags are never charged", () => {
@@ -115,8 +115,8 @@ describe("estimateCompare", () => {
   });
   it("copied voice prices as premium; style counts for stock only", () => {
     const est = estimateCompare("a".repeat(900), kore, copied, "Say warmly");
-    expect(est.aCredits).toBe(1); // 900 + style prefix still ≤1000… prefix is 12 chars
-    expect(est.bCredits).toBe(3);
+    expect(est.aCredits).toBe(4); // 900 + style prefix still ≤1000 chars, at 4cr/1,000
+    expect(est.bCredits).toBe(11);
     expect(est.premiumChars).toBe(900);
   });
   it("empty text costs nothing", () => {

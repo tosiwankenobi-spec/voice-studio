@@ -22,7 +22,7 @@ function DeveloperPage() {
         </h1>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
           Generate Vocalis speech from your own app or script. Same voices, same exact credit
-          pricing as the studios — 1 credit per 1,000 spoken characters, shown in the response
+          pricing as the studios — 4 credits per 1,000 spoken characters, shown in the response
           header of every call.
         </p>
         <div className="mt-6">

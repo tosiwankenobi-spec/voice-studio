@@ -529,7 +529,7 @@ export const VERA_NUDGES: Record<VeraRoute, string> = {
   "/voices": "Tip: copying your voice needs the spoken consent sentence and the Creator plan.",
   "/pronunciation": "Tip: teach a name once here and every studio says it right after that.",
   "/publish":
-    "Tip: the free title templates cost nothing — AI titles are 1 credit with the estimate on the button.",
+    "Tip: the free title templates cost nothing — AI titles are 2 credits with the estimate on the button.",
   "/brand": "Tip: brand colours/logo you set here flow into video and ad exports.",
   "/developer":
     "Tip: a key is shown once and spends your credits — store it in server environment variables, never browser code.",
@@ -610,7 +610,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "read my script",
     ],
     answer:
-      'In Voice: 1) Write or paste your script in the Script editor (or use AI script tools). 2) Choose a voice — stock voices, premium library voices, or your own saved voice. 3) Set the delivery style (tone, pace and direction). 4) Use "Preview first line" — it\'s free — to check the sound. 5) Generate the full take; it appears under Generated takes where you can play, download or delete it. Sign in so your scripts and clips save to My Library. Stock speech costs 1 credit per 1,000 characters; your-voice (cloned) speech costs 3 credits per 1,000 characters.',
+      'In Voice: 1) Write or paste your script in the Script editor (or use AI script tools). 2) Choose a voice — stock voices, premium library voices, or your own saved voice. 3) Set the delivery style (tone, pace and direction). 4) Use "Preview first line" — it\'s free — to check the sound. 5) Generate the full take; it appears under Generated takes where you can play, download or delete it. Sign in so your scripts and clips save to My Library. Stock speech costs 4 credits per 1,000 characters; your-voice (cloned) speech costs 12 credits per 1,000 characters.',
     actions: ["/voice", "/voices"],
   },
   {
@@ -628,7 +628,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "help me write",
     ],
     answer:
-      'I can write it for you right here: say "write a script about…" or "make my podcast intro" and I\'ll show a plan card with the exact credit estimate — nothing spends until you approve. The Voice studio also has AI script tools: "Write a script for me" takes a topic/idea, a length and a tone and drafts it into the editor, and "Ask Claude" refines any part of a script you\'ve written. Claude writing help costs 1 credit per request and needs you signed in. Tip: write for the ear — short sentences, spell out numbers, and about 15 characters of script is roughly one second of speech, so ~900 characters is about a minute.',
+      'I can write it for you right here: say "write a script about…" or "make my podcast intro" and I\'ll show a plan card with the exact credit estimate — nothing spends until you approve. The Voice studio also has AI script tools: "Write a script for me" takes a topic/idea, a length and a tone and drafts it into the editor, and "Ask Claude" refines any part of a script you\'ve written. Claude writing help costs 2 credits per request and needs you signed in. Tip: write for the ear — short sentences, spell out numbers, and about 15 characters of script is roughly one second of speech, so ~900 characters is about a minute.',
     actions: ["/voice"],
   },
   {
@@ -796,7 +796,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "youtube video",
     ],
     answer:
-      "In Video Studio: 1) Paste or write your script and describe the visual style (e.g. watercolor, anime, 1970s film). 2) Pick a voice and let scene planning split the script into scenes with picture descriptions — you can edit any scene's narration or picture, or remove scenes. 3) Make the scenes (images + narration), preview, then choose export format, captions, brand and AI label. 4) Export video — it downloads and saves to My Library; export and library saving are free. Scene planning costs 2 credits per request, images 4 credits each, narration at the speech rate.",
+      "In Video Studio: 1) Paste or write your script and describe the visual style (e.g. watercolor, anime, 1970s film). 2) Pick a voice and let scene planning split the script into scenes with picture descriptions — you can edit any scene's narration or picture, or remove scenes. 3) Make the scenes (images + narration), preview, then choose export format, captions, brand and AI label. 4) Export video — it downloads and saves to My Library; export and library saving are free. Scene planning costs 2 credits per request, images 20 credits each, narration at the speech rate.",
     actions: ["/video"],
   },
   {
@@ -847,7 +847,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "image to video",
     ],
     answer:
-      'In Image Studio: describe the image (subject, light, style — e.g. "a cozy bakery at sunrise, warm light, film photo") and generate; each image costs 4 credits. Download the PNG or save it to My Library. "Bring it to life" animates a still into a motion clip at 5 credits per second (an 8-second clip is 40 credits) — motion clips are a paid-plan feature, not part of the free trial.',
+      'In Image Studio: describe the image (subject, light, style — e.g. "a cozy bakery at sunrise, warm light, film photo") and generate; each image costs 20 credits. Download the PNG or save it to My Library. "Bring it to life" animates a still into a motion clip at 25 credits per second (an 8-second clip is 200 credits) — motion clips are a paid-plan feature, not part of the free trial.',
     actions: ["/images", "/library"],
   },
   {
@@ -928,7 +928,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "record my voice",
     ],
     answer:
-      'In My Voices, "Add a voice": name it, record or upload a clear sample of the voice, and record the spoken consent sentence — the person whose voice it is must read it aloud, and the server checks it before copying. Copying costs 10 credits per voice and is a paid-plan feature (not in the free trial). Once saved, your voice can narrate in Voice, Multi-voice, Editor patches, Video, Avatar and dubs at the your-voice rate of 3 credits per 1,000 characters, counting toward the premium-voice cap.',
+      'In My Voices, "Add a voice": name it, record or upload a clear sample of the voice, and record the spoken consent sentence — the person whose voice it is must read it aloud, and the server checks it before copying. Copying costs 50 credits per voice and is a paid-plan feature (not in the free trial). Once saved, your voice can narrate in Voice, Multi-voice, Editor patches, Video, Avatar and dubs at the your-voice rate of 12 credits per 1,000 characters, counting toward the premium-voice cap.',
     actions: ["/voices", "/pricing"],
   },
   {
@@ -1077,7 +1077,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "roll over",
       "usage",
     ],
-    answer: `Every tool shows its cost before you generate, and Usage insights (/usage) breaks down your month by tool and day, with a burn-rate forecast, cumulative-vs-pace chart, recent activity and a CSV export of your own records. Rates: stock speech 1 credit/1,000 characters, your-voice speech 3/1,000, Claude writing 1/request, scene planning 2, ad scripts 2, translation 1/2,000 characters, transcription 1/60 seconds, word timing 1–2/60 seconds, voice copy 10, animated video 5/second, images 4 each. Previews, product-page reads, cleanup, export and library saving are free. Creator includes ${creatorCredits} credits a month; allowances reset on the 1st and don't roll over. Asking me (Vera) never costs credits.`,
+    answer: `Every tool shows its cost before you generate, and Usage insights (/usage) breaks down your month by tool and day, with a burn-rate forecast, cumulative-vs-pace chart, recent activity and a CSV export of your own records. Rates: stock speech 4 credits/1,000 characters, your-voice speech 12/1,000, Claude writing 2/request, scene planning 2, ad scripts 2, translation 1/2,000 characters, transcription 1/60 seconds, word timing 1–2/60 seconds, voice copy 50, voice changer 20/minute, animated video 25/second, images 20 each. Previews, product-page reads, cleanup, export and library saving are free. Creator includes ${creatorCredits} credits a month; allowances reset on the 1st and don't roll over. Asking me (Vera) never costs credits.`,
     actions: ["/usage", "/pricing"],
   },
   {
@@ -1188,7 +1188,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "can't generate",
       "cant generate",
     ],
-    answer: `Generation stops at your limit and tells you why: trial credits used up (${TRIAL_CREDITS} one-time), monthly Creator credits used up (${creatorCredits}, resets on the 1st), the premium-voice character cap, or today's ${FREE_PREVIEWS_PER_DAY} free previews. Usage & credits shows which one and what's left. Free things keep working: previews (within the daily count), cleanup, editing, export and your library. Stock voices are the cheapest speech at 1 credit per 1,000 characters.`,
+    answer: `Generation stops at your limit and tells you why: trial credits used up (${TRIAL_CREDITS} one-time), monthly Creator credits used up (${creatorCredits}, resets on the 1st), the premium-voice character cap, or today's ${FREE_PREVIEWS_PER_DAY} free previews. Usage & credits shows which one and what's left. Free things keep working: previews (within the daily count), cleanup, editing, export and your library. Stock voices are the cheapest speech at 4 credits per 1,000 characters.`,
     actions: ["/usage", "/pricing"],
   },
   {
@@ -1367,7 +1367,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "zip chapters",
     ],
     answer:
-      "Batch Studio (/batch) turns a whole book or a stack of scripts into audio. Paste the text or import .txt/.md files: 'Chapter 1:' / '# Title' headings split into chapters automatically (or split by blank-line sections or --- separators), then rename, reorder, uncheck, or give each chapter its own stock, premium or copied voice — emotion tags work per chapter and are never spoken or charged. Before anything runs you see the exact estimate per chapter and in total (stock 1 credit per 1,000 spoken characters, premium/copied 3, plus premium-character usage and rough duration); if it doesn't fit your remaining credits or premium cap, the run is blocked and you can trim to the chapters that fit — it never silently partial-spends. Approve & generate runs the queue one chapter at a time in this tab (keep it open — there's no background server queue; leaving stops it, finished chapters are already in My Library and never re-charged), with pause, cancel (completed chapters aren't refunded) and retry for a failed chapter only. Each finished chapter saves to My Library under its title and plays inline; download them individually, all at once as a numbered zip (01-title.mp3…) with chapters.txt, or as one combined MP3 plus chapters.txt start times, or send the finished batch to Timeline Studio's Voice track in order.",
+      "Batch Studio (/batch) turns a whole book or a stack of scripts into audio. Paste the text or import .txt/.md files: 'Chapter 1:' / '# Title' headings split into chapters automatically (or split by blank-line sections or --- separators), then rename, reorder, uncheck, or give each chapter its own stock, premium or copied voice — emotion tags work per chapter and are never spoken or charged. Before anything runs you see the exact estimate per chapter and in total (stock 4 credits per 1,000 spoken characters, premium/copied 12, plus premium-character usage and rough duration); if it doesn't fit your remaining credits or premium cap, the run is blocked and you can trim to the chapters that fit — it never silently partial-spends. Approve & generate runs the queue one chapter at a time in this tab (keep it open — there's no background server queue; leaving stops it, finished chapters are already in My Library and never re-charged), with pause, cancel (completed chapters aren't refunded) and retry for a failed chapter only. Each finished chapter saves to My Library under its title and plays inline; download them individually, all at once as a numbered zip (01-title.mp3…) with chapters.txt, or as one combined MP3 plus chapters.txt start times, or send the finished batch to Timeline Studio's Voice track in order.",
     actions: ["/batch", "/library", "/timeline"],
   },
   {
@@ -1385,7 +1385,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "different voice",
     ],
     answer:
-      "The Voice changer (/voice-changer) re-voices a performance you already gave: record with the mic (recording runs up to 30 minutes), upload audio, or pick a clip from My Library — each conversion is capped at 5 minutes and 25 MB by the voice provider, so trim longer takes, choose a premium library voice or one of your own copied voices as the target, and the conversion keeps your timing, emotion and delivery — only the voice changes. Stock voices are text-to-speech only, so they can't be targets. Cost is exact before you approve: 2 credits per minute of audio, minimum 1, and it also counts toward your monthly premium-voice allowance (about 1,000 characters per minute). Optional background-noise removal is included. Afterwards A/B the original against the conversion, save it to My Library, download the MP3, or send it to Timeline Studio's Voice track. Converted audio is AI-generated and labelled that way in My Library — only convert voices you have the right to use.",
+      "The Voice changer (/voice-changer) re-voices a performance you already gave: record with the mic (recording runs up to 30 minutes), upload audio, or pick a clip from My Library — each conversion is capped at 5 minutes and 25 MB by the voice provider, so trim longer takes, choose a premium library voice or one of your own copied voices as the target, and the conversion keeps your timing, emotion and delivery — only the voice changes. Stock voices are text-to-speech only, so they can't be targets. Cost is exact before you approve: 20 credits per minute of audio, minimum 1, and it also counts toward your monthly premium-voice allowance (about 1,000 characters per minute). Optional background-noise removal is included. Afterwards A/B the original against the conversion, save it to My Library, download the MP3, or send it to Timeline Studio's Voice track. Converted audio is AI-generated and labelled that way in My Library — only convert voices you have the right to use.",
     actions: ["/voice-changer", "/library", "/timeline"],
   },
   {
@@ -1439,7 +1439,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "ai disclosure",
     ],
     answer:
-      "The Publish Kit (/publish) gets everything ready to post — it does not post for you, because Vocalis doesn't connect to your YouTube, TikTok or Instagram accounts. Pick a timeline project, script or clip (or paste a topic and script), choose the platform tab, and you get five free template title options (optional AI titles for 1 credit, estimate on the button), a description/caption with chapters when you add timed lines, hashtags, a pinned-comment draft, and — when the voice is AI-generated — the honest disclosure line plus the platform's own AI-label step on the checklist (YouTube “Altered content”, TikTok AI-generated label, Instagram AI label). The thumbnail maker renders 1280×720 or 1080×1920 covers with big text, your Brand Kit colours/logo, an optional background image, and a safe-zone guide; download the PNG, the whole package as .txt/.md, and an SRT from timed lines. Copy buttons on every field, then paste into the platform yourself. Free except optional AI titles.",
+      "The Publish Kit (/publish) gets everything ready to post — it does not post for you, because Vocalis doesn't connect to your YouTube, TikTok or Instagram accounts. Pick a timeline project, script or clip (or paste a topic and script), choose the platform tab, and you get five free template title options (optional AI titles for 2 credits, estimate on the button), a description/caption with chapters when you add timed lines, hashtags, a pinned-comment draft, and — when the voice is AI-generated — the honest disclosure line plus the platform's own AI-label step on the checklist (YouTube “Altered content”, TikTok AI-generated label, Instagram AI label). The thumbnail maker renders 1280×720 or 1080×1920 covers with big text, your Brand Kit colours/logo, an optional background image, and a safe-zone guide; download the PNG, the whole package as .txt/.md, and an SRT from timed lines. Copy buttons on every field, then paste into the platform yourself. Free except optional AI titles.",
     actions: ["/publish", "/timeline", "/projects"],
   },
   {
@@ -1460,7 +1460,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "programmatic",
     ],
     answer:
-      "The Developer API lets your own app or script generate Vocalis speech. Create a named key on the Developer page (/developer) — it's shown once (only a hash is stored), up to 5 active keys, and revoking stops it instantly. Treat it like a password: anyone holding it spends your credits, so keep it in server-side environment variables, never browser code. Send it as Authorization: Bearer vocalis_sk_… to POST /api/v1/tts with JSON {text, voice} (stock voices kore, puck, charon, fenrir, aoede, leda, orus, zephyr; up to 5,000 characters; emotion tags and your pronunciation dictionary apply and tags are never charged). It returns WAV audio with an X-Vocalis-Credits-Charged header — pricing is the studio price, 1 credit per 1,000 spoken characters, minimum 1, from the same credit balance. GET /api/v1/voices and GET /api/v1/usage are free. Errors are JSON with a code: 400 validation (nothing charged), 401 invalid key (same answer for missing, wrong or revoked), 402 not enough credits, 429 rate limited (60 requests/minute per key). Full examples in curl, JavaScript and Python are at /api-docs.",
+      "The Developer API lets your own app or script generate Vocalis speech. Create a named key on the Developer page (/developer) — it's shown once (only a hash is stored), up to 5 active keys, and revoking stops it instantly. Treat it like a password: anyone holding it spends your credits, so keep it in server-side environment variables, never browser code. Send it as Authorization: Bearer vocalis_sk_… to POST /api/v1/tts with JSON {text, voice} (stock voices kore, puck, charon, fenrir, aoede, leda, orus, zephyr; up to 5,000 characters; emotion tags and your pronunciation dictionary apply and tags are never charged). It returns WAV audio with an X-Vocalis-Credits-Charged header — pricing is the studio price, 4 credits per 1,000 spoken characters, minimum 1, from the same credit balance. GET /api/v1/voices and GET /api/v1/usage are free. Errors are JSON with a code: 400 validation (nothing charged), 401 invalid key (same answer for missing, wrong or revoked), 402 not enough credits, 429 rate limited (60 requests/minute per key). Full examples in curl, JavaScript and Python are at /api-docs.",
     actions: ["/developer", "/api-docs", "/usage"],
   },
   {
@@ -1500,7 +1500,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "one click setup",
     ],
     answer:
-      "Project Templates (/templates) build a real studio setup in one click — setup is free, nothing spends. Podcast episode, Product ad (9:16), Narrated Short (karaoke captions) and Multicam tutorial open Timeline with tracks arranged, caption style and aspect set, a built-in music bed placed where it fits, and placeholder captions clearly marked [Replace]; Audiobook chapter opens Batch Studio pre-split into sample chapters; Dialogue scene opens Multi-voice with Host and Guest pre-cast and emotion-tagged sample lines. Each card shows exactly what it creates and the sample's credit cost from the real price list (stock voice 1 credit per 1,000 spoken characters, rounded per chapter/line); your own script is estimated exactly in the studio before you approve anything. You can also save your own: in Timeline choose 'Save as template' — it keeps structure only (tracks, caption look, aspect, multicam cuts, built-in sound choices), never your private media or words unless you explicitly include text. Your templates live in the gallery to start or delete. Starting a template needs sign-in; browsing is free.",
+      "Project Templates (/templates) build a real studio setup in one click — setup is free, nothing spends. Podcast episode, Product ad (9:16), Narrated Short (karaoke captions) and Multicam tutorial open Timeline with tracks arranged, caption style and aspect set, a built-in music bed placed where it fits, and placeholder captions clearly marked [Replace]; Audiobook chapter opens Batch Studio pre-split into sample chapters; Dialogue scene opens Multi-voice with Host and Guest pre-cast and emotion-tagged sample lines. Each card shows exactly what it creates and the sample's credit cost from the real price list (stock voice 4 credits per 1,000 spoken characters, rounded per chapter/line); your own script is estimated exactly in the studio before you approve anything. You can also save your own: in Timeline choose 'Save as template' — it keeps structure only (tracks, caption look, aspect, multicam cuts, built-in sound choices), never your private media or words unless you explicitly include text. Your templates live in the gallery to start or delete. Starting a template needs sign-in; browsing is free.",
     actions: ["/templates", "/timeline", "/batch"],
   },
   {
@@ -1521,7 +1521,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "two voices same script",
     ],
     answer:
-      "Star any voice to favourite it — stock voices in the Voice studio grid, premium library voices in the library list (with a Favourites filter), and any cast voice in Multi-voice, including your copied voices. Favourites and your recently used voices (recorded after a successful generation, never a preview) sit at the top of the Voice picker and the Multi-voice cast list. Signed in they save to your account; signed out they stay on this device. To compare, open the A/B compare panel in the Voice studio: voice A is your current pick, choose voice B (favourites and recents are listed first), and you see the exact combined estimate before spending — stock 1 credit per 1,000 spoken characters, premium/copied 3, emotion tags never charged, dictionary applied. Tap Approve & generate both and both takes play side by side; save either or both to My Library, star the winner, or send the winner straight to Timeline. If one side fails, Vocalis says so plainly with the credits charged and never retries silently.",
+      "Star any voice to favourite it — stock voices in the Voice studio grid, premium library voices in the library list (with a Favourites filter), and any cast voice in Multi-voice, including your copied voices. Favourites and your recently used voices (recorded after a successful generation, never a preview) sit at the top of the Voice picker and the Multi-voice cast list. Signed in they save to your account; signed out they stay on this device. To compare, open the A/B compare panel in the Voice studio: voice A is your current pick, choose voice B (favourites and recents are listed first), and you see the exact combined estimate before spending — stock 4 credits per 1,000 spoken characters, premium/copied 12, emotion tags never charged, dictionary applied. Tap Approve & generate both and both takes play side by side; save either or both to My Library, star the winner, or send the winner straight to Timeline. If one side fails, Vocalis says so plainly with the credits charged and never retries silently.",
     actions: ["/voice", "/dialogue"],
   },
   {
@@ -2640,7 +2640,7 @@ export const VERA_PLANS: VeraPlan[] = [
     keywords: ["audiobook", "long narration", "book narration", "long script", "chapter"],
     steps: [
       "Batch Studio: paste the whole book or import .txt/.md — 'Chapter 1:' headings split into chapters automatically.",
-      "Pick one voice for the batch or per chapter: stock (1 credit/1,000 chars), premium or your copied voice (3/1,000); emotion tags direct delivery free.",
+      "Pick one voice for the batch or per chapter: stock (4 credits/1,000 chars), premium or your copied voice (12/1,000); emotion tags direct delivery free.",
       "Check the exact estimate (credits, premium characters, duration) — over-budget batches are blocked with a trim option, never partial-spent.",
       "Add names/places to Pronunciations once so every chapter says them right, then Approve & generate; keep the tab open while the queue runs.",
       "Download the numbered zip, one combined MP3 + chapters.txt, or send the chapters to Timeline; every chapter also lands in My Library.",
@@ -2666,7 +2666,7 @@ export const VERA_PLANS: VeraPlan[] = [
     steps: [
       "Video Studio: paste the script, describe the visual style, pick a voice.",
       "Scene planning (2 credits) splits it into scenes; edit narration/picture per scene.",
-      "Make all scenes (images 4 credits each + narration at speech rate); draft autosaves as you go.",
+      "Make all scenes (images 20 credits each + narration at speech rate); draft autosaves as you go.",
       "Choose format (16:9 YouTube, 9:16 Shorts/Reels, 1:1 square), captions, brand, AI label.",
       "Export video — free — it downloads and saves to My Library; send a client review link if needed.",
       "Optional: finish in Timeline Studio — add B-roll, music ducked under narration, and caption clips on tracks, then export.",
@@ -2737,9 +2737,9 @@ export const VERA_PLANS: VeraPlan[] = [
       "copy my voice first",
     ],
     steps: [
-      "My Voices: Add a voice — name it, record/upload a clear sample, record the spoken consent sentence (Creator plan; 10 credits).",
+      "My Voices: Add a voice — name it, record/upload a clear sample, record the spoken consent sentence (Creator plan; 50 credits).",
       "Pronunciations: teach names/brand words once; they apply to your cloned speech too.",
-      "Voice/Video/Avatar/Dialogue/Editor: choose your saved voice wherever a voice picker appears (3 credits/1,000 chars, premium cap applies).",
+      "Voice/Video/Avatar/Dialogue/Editor: choose your saved voice wherever a voice picker appears (12 credits/1,000 chars, premium cap applies).",
       "Save favourite delivery settings as a voice preset for repeatable results.",
     ],
     actions: ["/voices", "/pronunciation", "/voice"],
@@ -2957,7 +2957,7 @@ function clarifyInstant(text: string, chips: string[]): VeraInstant {
   return { text, actions: [], topicId: null, planId: null, confident: true, chips };
 }
 
-const COST_SAVING_TEXT = `Cheapest way to work in Vocalis:\n1. Stock voices cost 1 credit per 1,000 characters; your copied voice and premium voices cost more (your-voice speech 3/1,000) and count toward the premium cap.\n2. Preview the first line free (up to ${FREE_PREVIEW_CHARS} characters, ${FREE_PREVIEWS_PER_DAY} a day) before generating anything full-length.\n3. Fix one line at a time with line takes / re-voicing a single dialogue line — you only pay for that line.\n4. Cleanup, export, saving to My Library and asking me are free.\nUsage & credits shows exactly where credits went.`;
+const COST_SAVING_TEXT = `Cheapest way to work in Vocalis:\n1. Stock voices cost 4 credits per 1,000 characters; your copied voice and premium voices cost more (your-voice speech 12/1,000) and count toward the premium cap.\n2. Preview the first line free (up to ${FREE_PREVIEW_CHARS} characters, ${FREE_PREVIEWS_PER_DAY} a day) before generating anything full-length.\n3. Fix one line at a time with line takes / re-voicing a single dialogue line — you only pay for that line.\n4. Cleanup, export, saving to My Library and asking me are free.\nUsage & credits shows exactly where credits went.`;
 
 const TROUBLE_CHIPS = [
   "Generation failed — what do I do?",

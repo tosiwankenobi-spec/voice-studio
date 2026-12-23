@@ -99,7 +99,7 @@ export function TemplatesGallery() {
                     {est.credits} credit{est.credits === 1 ? "" : "s"}
                   </strong>{" "}
                   to finish the sample ({def.estimateNote}, {est.chars} spoken characters). Your own
-                  script: 1 credit per 1,000 stock-voice characters, exact estimate before anything
+                  script: 4 credits per 1,000 stock-voice characters, exact estimate before anything
                   spends.
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">

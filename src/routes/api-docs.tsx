@@ -8,7 +8,7 @@ export const Route = createFileRoute("/api-docs")({
     publicSeoHead({
       title: "Developer API docs — Vocalis by Verolane",
       description:
-        "Vocalis text-to-speech API: Bearer key auth, stock voices, exact credit pricing (1 credit per 1,000 spoken characters), curl/JavaScript/Python examples.",
+        "Vocalis text-to-speech API: Bearer key auth, stock voices, exact credit pricing (4 credits per 1,000 spoken characters), curl/JavaScript/Python examples.",
       path: "/api-docs",
     }),
   component: ApiDocsPage,
@@ -76,7 +76,7 @@ function ApiDocsPage() {
               Success is <code className="font-mono">200</code> with WAV audio in the body and{" "}
               <code className="font-mono">X-Vocalis-Credits-Charged</code> /{" "}
               <code className="font-mono">X-Vocalis-Voice</code> headers. Pricing is the studio
-              price: <strong>1 credit per 1,000 spoken characters, minimum 1 credit</strong> per
+              price: <strong>4 credits per 1,000 spoken characters, minimum 1 credit</strong> per
               request. Credits come out of the same balance as the studios — check it any time with
               the usage endpoint.
             </p>

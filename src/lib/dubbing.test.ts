@@ -32,10 +32,10 @@ describe("dubbing estimates (costs.ts ledger)", () => {
 
   it("prices revoice by voice kind and never counts emotion tags", () => {
     expect(revoiceCredits("stock", "x".repeat(100))).toBe(1);
-    expect(revoiceCredits("stock", "x".repeat(1500))).toBe(2);
-    expect(revoiceCredits("premium", "x".repeat(100))).toBe(1);
-    expect(revoiceCredits("copied", "x".repeat(1000))).toBe(3);
-    expect(revoiceCredits("stock", `[whispers] ${"x".repeat(990)}`)).toBe(1);
+    expect(revoiceCredits("stock", "x".repeat(1500))).toBe(6);
+    expect(revoiceCredits("premium", "x".repeat(100))).toBe(2);
+    expect(revoiceCredits("copied", "x".repeat(1000))).toBe(12);
+    expect(revoiceCredits("stock", `[whispers] ${"x".repeat(990)}`)).toBe(4);
   });
 
   it("verification path stays within 3 credits: paste ~100 chars → French → stock", () => {

@@ -4,7 +4,7 @@ import { apiErrorBody, validateApiTtsBody } from "@/lib/api-keys";
 /**
  * POST /api/v1/tts — stock-voice speech for developers.
  * Bearer API key auth; spends the key owner's credits through the same
- * ledger as the studios (1 credit per 1,000 spoken characters, min 1).
+ * ledger as the studios (4 credits per 1,000 spoken characters, min 1).
  * Returns WAV audio; X-Vocalis-Credits-Charged carries the exact charge.
  */
 export const Route = createFileRoute("/api/v1/tts")({

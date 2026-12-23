@@ -252,7 +252,7 @@ export function PublishKit() {
       if (!titles.length) toast.error("No titles came back — the free options still work.");
       else {
         setAiTitles(titles);
-        toast.success("AI titles ready (1 credit).");
+        toast.success("AI titles ready (2 credits).");
       }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "AI titles failed.");
@@ -532,7 +532,7 @@ export function PublishKit() {
                 ) : (
                   <Sparkles className="mr-1 h-3.5 w-3.5" />
                 )}
-                AI titles — approve &amp; generate · 1 credit
+                AI titles — approve &amp; generate · 2 credits
               </Button>
             </div>
             {allTitles.length === 0 ? (
@@ -559,7 +559,7 @@ export function PublishKit() {
             )}
             {!user && (
               <p className="mt-2 text-xs text-muted-foreground">
-                AI titles need sign-in (1 credit, exact estimate on the button). Everything else
+                AI titles need sign-in (2 credits, exact estimate on the button). Everything else
                 here is free signed out.{" "}
                 <Link to="/auth" className="font-semibold text-primary">
                   Sign in

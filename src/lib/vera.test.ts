@@ -116,7 +116,7 @@ describe("Vera instant answers", () => {
   it("answers common questions confidently with action buttons", () => {
     const credits = instantAnswer("How do credits work?", "/");
     expect(credits?.confident).toBe(true);
-    expect(credits?.text).toContain("stock speech 1 credit/1,000 characters");
+    expect(credits?.text).toContain("stock speech 4 credits/1,000 characters");
     expect(credits?.actions.map((a) => a.route)).toContain("/usage");
 
     const clone = instantAnswer("How do I copy my own voice?", "/voices");
@@ -763,7 +763,7 @@ describe("Vera help usage kind", () => {
       { kind: "agent_help", units: 1, created_at: "2026-12-21T13:00:00" },
       { kind: "tts", units: 500, created_at: "2026-12-21T13:00:00" },
     ]);
-    expect(s.total).toBe(1);
+    expect(s.total).toBe(2);
     expect(s.byKind.get("agent_help")).toEqual({ units: 2, credits: 0, count: 2 });
   });
 });
@@ -771,7 +771,7 @@ describe("Vera help usage kind", () => {
 describe("Vera intuitive intent understanding", () => {
   it("maps vague cues to the right help, using the current page", () => {
     expect(instantAnswer("too expensive", "/voice")?.topicId).toBe("credits");
-    expect(instantAnswer("too expensive", "/voice")?.text).toContain("Stock voices cost 1 credit");
+    expect(instantAnswer("too expensive", "/voice")?.text).toContain("Stock voices cost 4 credits");
     expect(instantAnswer("how do i start", "/")?.topicId).toBe("first-project");
     expect(instantAnswer("make it sound better", "/editor")?.topicId).toBe("cleanup");
     expect(instantAnswer("make it sound better", "/voice")?.topicId).toBe("creative-direction");

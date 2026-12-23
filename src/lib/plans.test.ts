@@ -80,7 +80,7 @@ describe("subscription access", () => {
 
 describe("paid credit limits", () => {
   it("allows a Creator request within 2,000 credits", () => {
-    expect(monthlyCreditBlock("creator", 1996, "image", 1)).toBeNull();
+    expect(monthlyCreditBlock("creator", 1980, "image", 1)).toBeNull();
   });
   it("stops a Creator request above 2,000 credits without spending", () => {
     expect(monthlyCreditBlock("creator", 1997, "image", 1)).toMatch(/3 left of 2,000/);

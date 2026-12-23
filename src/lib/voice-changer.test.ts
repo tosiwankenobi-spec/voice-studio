@@ -12,13 +12,13 @@ import {
 } from "./voice-changer";
 
 describe("voice changer estimate", () => {
-  it("prices 2 credits per minute, minimum 1", () => {
+  it("prices 20 credits per minute, minimum 1", () => {
     expect(changeCredits(0)).toBe(0);
-    expect(changeCredits(5)).toBe(1); // verification-size clip
-    expect(changeCredits(30)).toBe(1);
-    expect(changeCredits(31)).toBe(2);
-    expect(changeCredits(60)).toBe(2);
-    expect(changeCredits(300)).toBe(10);
+    expect(changeCredits(5)).toBe(2); // verification-size clip
+    expect(changeCredits(30)).toBe(10);
+    expect(changeCredits(31)).toBe(11);
+    expect(changeCredits(60)).toBe(20);
+    expect(changeCredits(300)).toBe(100);
   });
 
   it("counts 1,000 premium character-equivalents per minute", () => {

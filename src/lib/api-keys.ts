@@ -190,7 +190,7 @@ export function validateApiTtsBody(
 
 /**
  * Credits an API TTS request will charge, priced exactly like the Voice
- * studio: stock speech is 1 credit per 1,000 spoken characters (emotion
+ * studio: stock speech is 4 credits per 1,000 spoken characters (emotion
  * tags excluded, minimum 1). `spoken` is the text after pronunciation
  * substitution, so the charged amount matches the estimate rule.
  */

@@ -142,15 +142,15 @@ describe("api tts validation", () => {
 });
 
 describe("api tts pricing (same ledger rules as the studios)", () => {
-  it("1 credit per 1,000 spoken chars, minimum 1", () => {
+  it("4 credits per 1,000 spoken chars, minimum 1", () => {
     expect(apiTtsCredits("Hello.")).toBe(1);
-    expect(apiTtsCredits("x".repeat(1000))).toBe(1);
-    expect(apiTtsCredits("x".repeat(1001))).toBe(2);
-    expect(apiTtsCredits("x".repeat(5000))).toBe(5);
+    expect(apiTtsCredits("x".repeat(1000))).toBe(4);
+    expect(apiTtsCredits("x".repeat(1001))).toBe(5);
+    expect(apiTtsCredits("x".repeat(5000))).toBe(20);
   });
 
   it("style direction counts toward units like the Voice studio", () => {
-    expect(apiTtsCredits("x".repeat(990), "warm and slow")).toBe(2);
+    expect(apiTtsCredits("x".repeat(990), "warm and slow")).toBe(5);
   });
 });
 
