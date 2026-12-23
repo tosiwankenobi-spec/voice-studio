@@ -948,4 +948,24 @@ export const TOOL_PAGES: Record<string, ToolPageContent> = {
       },
     ],
   },
+  "room-tone-matcher": {
+    title: "Room Tone Matcher — Loopable Ambience Bed Free | Vocalis",
+    description:
+      "Build a seamless loopable room-tone bed from your recording's quietest section free in your browser, patch edits without dead silence, and fill silent gaps at matched level.",
+    heading: "Room tone matcher",
+    intro:
+      "For podcast and video editors: when you cut a sentence out, the hole drops to dead digital silence and the ear hears it instantly. This panel finds the quietest clean stretch of your recording and tiles that actual room sound into a seamless, loopable bed at the same level, so patches sound like the room between sentences. It can also fill near-silent gaps in the clip itself.",
+    action:
+      "Check the auto-found quiet section (pick your own start/end if it caught a cough), choose a bed length, render and listen to the looping preview — no click at the join, and it should match the room between sentences. Use the level trim only if the bed sits too loud or quiet under your edit.",
+    faqs: [
+      {
+        q: "What if my recording has no quiet section?",
+        a: "The panel uses the quietest stretch it can find and warns you if even that is loud — the bed may then carry faint speech or noise. The reliable fix is recording 5–10 seconds of plain room tone, nobody talking, at the start of every session; run that recording through this panel instead.",
+      },
+      {
+        q: "Room tone matcher or silence trimmer?",
+        a: "Different jobs. The silence trimmer shortens long pauses. The room tone matcher creates matching ambience to patch holes where audio was cut out, and fills gaps that dropped to dead silence. Editors often use both: trim the pause, then patch with tone so the join is inaudible.",
+      },
+    ],
+  },
 };

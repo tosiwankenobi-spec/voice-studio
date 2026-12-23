@@ -261,6 +261,12 @@ describe("Vera instant answers", () => {
       "plosive-remover",
     );
     expect(instantAnswer("My mic pops on every p sound", "/")?.topicId).toBe("plosive-remover");
+    expect(instantAnswer("How do I make room tone for my edits?", "/")?.topicId).toBe(
+      "room-tone-matcher",
+    );
+    expect(
+      instantAnswer("Fill the silent gaps in my podcast with room tone", "/")?.topicId,
+    ).toBe("room-tone-matcher");
     expect(instantAnswer("How do I remove wind noise from my recording?", "/")?.topicId).toBe(
       "wind-remover",
     );

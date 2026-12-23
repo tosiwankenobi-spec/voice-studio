@@ -1467,7 +1467,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "which tool",
     ],
     answer:
-      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits. Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 40 free tools (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more), each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
+      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits. Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 41 free tools (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more), each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
@@ -2257,6 +2257,22 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
+    id: "room-tone-matcher",
+    title: "Room tone matcher",
+    keywords: [
+      "room tone",
+      "room tone matcher",
+      "ambience bed",
+      "fill silence",
+      "patch edits",
+      "dead silence",
+      "background tone",
+    ],
+    answer:
+      "The Room tone matcher panel on the Studio Sound page (/enhance, under Plosive (p-pop) remover; also its own page at /tools/room-tone-matcher) builds matching room tone for patching edits, free and entirely in your browser — nothing leaves your device until you tap Save, and the original is never overwritten. When you cut audio out, the hole drops to dead digital silence and the ear hears it; this panel finds the quietest clean stretch of your recording (or a start/end you pick) and tiles that actual room sound — alternating forward and reversed passes with crossfaded joins — into a seamless loopable bed of 5–120 seconds at the same level, with a level trim if it sits too loud or quiet. It also fills near-silent gaps in the clip itself with that tone, leaving everything else untouched. Save the bed to My Library labelled like 'Room tone · 30s', download WAV/MP3, or send it to the Timeline. Honest limits: generated from your recording's quiet section, not AI — if there's no clean quiet stretch the bed carries whatever was in it (the panel warns you), and recording 5–10 seconds of plain room tone each session beats any repair; matching is approximate, judge by ear. Shortening long pauses is the Silence trimmer instead; removing steady noise is Noise reduction. Signed out you can render and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
     id: "vera-help",
     title: "About Vera",
     keywords: ["vera", "who are you", "help agent", "assistant", "chatbot", "ask vera"],
@@ -2713,6 +2729,17 @@ export function instantAnswer(
     /\b(make|add|put|use|tag|last line|first line|ending|beginning)\b/.test(norm)
   ) {
     return topicInstant(topicById("emotion-tags"));
+  }
+  // Room tone cues: "room tone", "fill the silent gaps", "patch
+  // my edits" — before silence-trim/noise neighbours (shortening
+  // pauses stays silence-trim; removing noise stays noise
+  // reduction).
+  if (
+    /\b(room tone( matcher| bed)?|ambience bed|fill (the )?(silent gaps?|silence|gaps? with (room )?tone)|patch (my |the )?edits?|dead silence|background tone|loop(able)? (room )?tone|silence (holes?|gaps?) in my (edit|podcast|recording))\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("room-tone-matcher"));
   }
   // Plosive cues: "p pops", "remove the pops from my p sounds" —
   // before wind/transient neighbours (softening attacks generally

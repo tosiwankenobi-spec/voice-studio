@@ -518,6 +518,23 @@ export const STUDIO_TOOLS: StudioTool[] = [
       "thump remover",
     ],
   },
+  {
+    id: "room-tone-matcher",
+    slug: "room-tone-matcher",
+    name: "Room tone matcher",
+    category: "Edit",
+    blurb: "Loopable room-tone bed from your quietest section, plus gap fill",
+    keywords: [
+      "room tone",
+      "room tone matcher",
+      "ambience bed",
+      "fill silence",
+      "patch edits",
+      "dead silence",
+      "background tone",
+      "loop room tone",
+    ],
+  },
 ];
 
 export const toolById = (id: string): StudioTool | undefined =>

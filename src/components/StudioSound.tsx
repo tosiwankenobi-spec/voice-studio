@@ -58,6 +58,7 @@ import { TransientShaper } from "@/components/TransientShaper";
 import { Dereverb } from "@/components/Dereverb";
 import { SpectralRepair } from "@/components/SpectralRepair";
 import { PlosiveRemover } from "@/components/PlosiveRemover";
+import { RoomToneMatcher } from "@/components/RoomToneMatcher";
 import { WindRemover } from "@/components/WindRemover";
 import { ToolFinder } from "@/components/ToolFinder";
 import { STUDIO_TOOLS, toolById } from "@/lib/tool-finder";
@@ -881,6 +882,7 @@ export function StudioSound({ onlyTool }: { onlyTool?: string } = {}) {
       {panel("spectral-repair", "Spectral repair", <SpectralRepair source={source} />)}
       {panel("wind-remover", "Wind & rumble remover", <WindRemover source={source} />)}
       {panel("plosive-remover", "Plosive (p-pop) remover", <PlosiveRemover source={source} />)}
+      {panel("room-tone-matcher", "Room tone matcher", <RoomToneMatcher source={source} />)}
     </div>
   );
 }
