@@ -67,6 +67,7 @@ import { LoudnessMatch } from "@/components/LoudnessMatch";
 import { EqMatch } from "@/components/EqMatch";
 import { VocalDoubler } from "@/components/VocalDoubler";
 import { HarmonyMaker } from "@/components/HarmonyMaker";
+import { ReverseSwell } from "@/components/ReverseSwell";
 import { MidSideEq } from "@/components/MidSideEq";
 import { WindRemover } from "@/components/WindRemover";
 import { ToolFinder } from "@/components/ToolFinder";
@@ -901,6 +902,7 @@ export function StudioSound({ onlyTool }: { onlyTool?: string } = {}) {
       {panel("eq-match", "EQ match", <EqMatch source={source} />)}
       {panel("vocal-doubler", "Vocal doubler (ADT)", <VocalDoubler source={source} />)}
       {panel("harmony-maker", "Harmony maker", <HarmonyMaker source={source} />)}
+      {panel("reverse-swell", "Reverse swell maker", <ReverseSwell source={source} />)}
     </div>
   );
 }

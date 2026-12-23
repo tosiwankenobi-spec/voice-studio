@@ -1148,4 +1148,24 @@ export const TOOL_PAGES: Record<string, ToolPageContent> = {
       },
     ],
   },
+  "reverse-swell": {
+    title: "Reverse Swell Maker — Reverse Reverb Free | Vocalis",
+    description:
+      "Classic reverse reverb free in your browser: the tail swells into each sound instead of trailing it, with presets from subtle glue to a six-second cinematic rise.",
+    heading: "Reverse swell maker",
+    intro:
+      "That ghostly rise before a vocal lands — the sound arriving before it exists — is reverse reverb, and it is simpler than it sounds: reverse the recording, soak it in reverb, reverse it back. The tail that would have trailed each phrase now swells up into it. This panel does exactly that with a generated stereo impulse, mixes the swell under your dry take, and extends the output by the swell length so the first rise has room. Mono recordings come out stereo; stereo keeps its image.",
+    action:
+      "Add your recording above, pick a preset — Vocal swell, Ghost intro, Cinematic rise or Subtle glue — then tune swell length and mix. A/B against the original, then download or save. Sparse phrases with gaps swell best.",
+    faqs: [
+      {
+        q: "Why does my whole clip sound like wash?",
+        a: "Density. Every sound gets its own swell rising into it, so continuous audio — a full mix, non-stop speech, a busy beat — stacks swell on swell until nothing is distinct. The effect was made for sparse material: a single line with silence around it, an intro hit, a reveal. Shorten the swell, drop the mix, or feed it just the phrase you want haunted instead of the whole take.",
+      },
+      {
+        q: "Is this a real room's reverb?",
+        a: "No — the impulse is generated decaying noise, darkened so it reads as a smooth wash rather than hiss. It is not a recording of a hall or studio, and nobody would mistake the swell for a recognisable space. That hardly matters here: reversed, what you hear is the shape of the rise, not the room. For ordinary trailing reverb, the Effects rack is the tool.",
+      },
+    ],
+  },
 };

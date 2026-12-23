@@ -304,6 +304,13 @@ describe("Vera instant answers", () => {
     expect(instantAnswer("Add harmony vocals to my recording", "/")?.topicId).toBe("harmony-maker");
     expect(instantAnswer("I want a third above my vocal", "/")?.topicId).toBe("harmony-maker");
     expect(instantAnswer("Is there a harmonizer?", "/")?.topicId).toBe("harmony-maker");
+    expect(instantAnswer("How do I make a reverse reverb swell?", "/")?.topicId).toBe(
+      "reverse-swell",
+    );
+    expect(instantAnswer("I want the reverb to swell into the vocal", "/")?.topicId).toBe(
+      "reverse-swell",
+    );
+    expect(instantAnswer("Make a ghost intro for my song", "/")?.topicId).toBe("reverse-swell");
     // Neighbours stay put: slapback/reverb are effects rack, stereo
     // width shaping is the stereo imager.
     expect(instantAnswer("Add a slapback echo", "/")?.topicId).toBe("effects-rack");

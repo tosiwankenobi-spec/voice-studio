@@ -1481,7 +1481,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "which tool",
     ],
     answer:
-      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits. Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 50 free tools (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more), each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
+      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits. Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 51 free tools (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more), each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
@@ -2432,6 +2432,22 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
+    id: "reverse-swell",
+    title: "Reverse swell maker",
+    keywords: [
+      "reverse swell",
+      "reverse reverb",
+      "swell into",
+      "ghost intro",
+      "cinematic rise",
+      "pre reverb",
+      "whoosh into",
+    ],
+    answer:
+      "The Reverse swell maker panel on the Studio Sound page (/enhance, under Harmony maker; also its own page at /tools/reverse-swell) makes the classic reverse-reverb swell, free and entirely in your browser — nothing leaves your device until you tap Save. Your recording is reversed, convolved with a generated stereo impulse, and reversed back, so the reverb tail rises INTO each sound instead of trailing it; the dry take stays on top and the output runs longer by the swell length (0.5–6 seconds) so the first rise has room. Mono renders stereo out, stereo keeps its image. Presets: Vocal swell, Ghost intro, Cinematic rise, and Subtle glue, plus a trim for clips whose first phrase starts late. A/B original vs swell, download WAV/MP3, save labelled like 'Reverse swell · Ghost intro', or send to Timeline. Honest limits: the impulse is generated noise, not a real room, and it works best on sparse phrases — dense, continuous audio turns to wash. Plain backwards playback and loops are Reverse & loop; ordinary trailing reverb is the Effects rack. Signed out you can render and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
     id: "support-contact",
     title: "Contact support",
     keywords: [
@@ -3216,6 +3232,16 @@ export function instantAnswer(
     )
   ) {
     return topicInstant(topicById("stereo-tools"));
+  }
+  // Reverse swell cues: "reverse reverb", "swell into the vocal",
+  // "ghost intro" — before reverse-loop/effects-rack neighbours
+  // (plain reverse stays reverse/loop, trailing reverb stays rack).
+  if (
+    /\b(reverse swell|reverse reverb|swell (into|before)|ghost intro|cinematic rise|pre[- ]reverb|reverb (that )?swells?|whoosh into (the|my) (vocal|voice|line))\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("reverse-swell"));
   }
   // Reverse/loop cues: "reverse my clip", "seamless loop",
   // "ping-pong" — recording context required so music-bed loop

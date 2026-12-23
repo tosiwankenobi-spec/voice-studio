@@ -698,6 +698,23 @@ export const STUDIO_TOOLS: StudioTool[] = [
       "choir effect",
     ],
   },
+  {
+    id: "reverse-swell",
+    slug: "reverse-swell",
+    name: "Reverse swell maker",
+    category: "Effects",
+    blurb: "Reverse reverb that swells into each sound",
+    keywords: [
+      "reverse swell",
+      "reverse reverb",
+      "swell into",
+      "ghost intro",
+      "cinematic rise",
+      "pre reverb",
+      "reverse echo swell",
+      "whoosh into vocal",
+    ],
+  },
 ];
 
 export const toolById = (id: string): StudioTool | undefined =>
