@@ -1485,7 +1485,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "which tool",
     ],
     answer:
-      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits (the one paid exception is AI voice isolation, below). Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 61 tools — 60 free (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more) plus paid AI voice isolation (20 credits/min, audio sent to ElevenLabs) — each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
+      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits (the one paid exception is AI voice isolation, below). Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 62 tools — 61 free (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more) plus paid AI voice isolation (20 credits/min, audio sent to ElevenLabs) — each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
@@ -2428,7 +2428,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "wide vocal",
     ],
     answer:
-      "The Vocal doubler (ADT) panel on the Studio Sound page (/enhance, under EQ match; also its own page at /tools/vocal-doubler) does classic artificial double-tracking, free and entirely in your browser — nothing leaves your device until you tap Save. A copy of your voice is delayed 8–40 ms (18 ms default), slowly wobbled so it never sits still, mixed under the dry take, and offset left against right for stereo spread; mono recordings render stereo out with the dry voice centre, stereo keeps its dry image. Presets: Subtle thicken, Classic ADT, Wide chorus-voice, and Slapback-ish — honestly a longer single delay with no repeats, not a true slapback echo (that's the Effects rack echo). A/B original vs doubled, download WAV/MP3, save labelled like 'Doubled · Classic ADT', or send to Timeline. Honest limits: it's a fake double, not a second take — a real double-track still beats it — and short delays comb-filter, sounding hollow or phasey summed to mono, so check phone-speaker playback. Widening an already-stereo mix is the Stereo imager; reverb and echo spaces are the Effects rack. Signed out you can render and download; saving needs sign-in.",
+      "The Vocal doubler (ADT) panel on the Studio Sound page (/enhance, under EQ match; also its own page at /tools/vocal-doubler) does classic artificial double-tracking, free and entirely in your browser — nothing leaves your device until you tap Save. A copy of your voice is delayed 8–40 ms (18 ms default), slowly wobbled so it never sits still, mixed under the dry take, and offset left against right for stereo spread; mono recordings render stereo out with the dry voice centre, stereo keeps its dry image. Presets: Subtle thicken, Classic ADT, Wide chorus-voice, and Slapback-ish — honestly a longer single delay with no repeats, not a true slapback echo (that's the Echo & delay maker). A/B original vs doubled, download WAV/MP3, save labelled like 'Doubled · Classic ADT', or send to Timeline. Honest limits: it's a fake double, not a second take — a real double-track still beats it — and short delays comb-filter, sounding hollow or phasey summed to mono, so check phone-speaker playback. Widening an already-stereo mix is the Stereo imager; reverb and echo spaces are the Effects rack. Signed out you can render and download; saving needs sign-in.",
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
@@ -2613,6 +2613,22 @@ export const VERA_TOPICS: VeraTopic[] = [
     ],
     answer:
       "The Chipmunk voice maker panel on the Studio Sound page (/enhance, under Deep voice maker; also its own page at /tools/chipmunk-voice) makes the classic squeaky chipmunk voice, free and entirely in your browser — nothing leaves your device until you tap Save. Pitch up to 12 semitones with a brightness shelf, or flip on speed-up varispeed so pitch and tempo rise together and the clip gets shorter. Presets: Chipmunk, Cartoon, Fairy, and Nightcore-ish (an approximation of the genre edit). A/B original vs render, download WAV/MP3, save labelled like 'Chipmunk · Cartoon', or send to Timeline. Honest limits: formants shift up with pitch (no true formant preservation), so extreme settings squeak and can turn unintelligible. For a plain pitch shift without the character, that is the Pitch shifter; the deep counterpart is the Deep voice maker. Signed out you can render and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
+    id: "echo-delay",
+    title: "Echo & delay maker",
+    keywords: [
+      "echo effect",
+      "delay effect",
+      "ping pong delay",
+      "dub echo",
+      "dotted eighth delay",
+      "bpm delay",
+      "echo maker",
+    ],
+    answer:
+      "The Echo & delay maker panel on the Studio Sound page (/enhance, under Chipmunk voice maker; also its own page at /tools/echo-delay) is the dedicated feedback delay, free and entirely in your browser — nothing leaves your device until you tap Save. Time in milliseconds or synced to BPM (quarter, dotted eighth, eighth, sixteenth), feedback for how many repeats, mix, darkening so each repeat loses top end, and ping-pong so echoes bounce left-right-left (mono renders stereo out, dry centre). Presets: Slapback, Dotted eighth, Dub echo, and Canyon. The render extends past the clip end for the tail, capped at 10 seconds. A/B original vs render, download WAV/MP3, save labelled like 'Echo · Dub echo', or send to Timeline. Honest limits: classic feedback delay, not a modelled tape machine or a real space, and high feedback on dense audio turns to wash. Quick preset echoes and reverb spaces also live in the Effects rack; a single thickening bounce with no repeats is the Vocal doubler. Signed out you can render and download; saving needs sign-in.",
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
@@ -3520,7 +3536,7 @@ export function instantAnswer(
   // "ping-pong" — recording context required so music-bed loop
   // wording stays with sounds.
   if (
-    /\b(reverse (my|the|this|a) (clip|recording|audio|voice)|play (it|my clip|the clip) backwards|backwards (audio|voice|clip)|loop (my|the|this|a) (clip|recording|audio)|seamless loop|ping[- ]pong( loop)?|repeat (my|the|this) (clip|recording|audio)|loop maker)\b/.test(
+    /\b(reverse (my|the|this|a) (clip|recording|audio|voice)|play (it|my clip|the clip) backwards|backwards (audio|voice|clip)|loop (my|the|this|a) (clip|recording|audio)|seamless loop|ping[- ]pong loop|repeat (my|the|this) (clip|recording|audio)|loop maker)\b/.test(
       norm,
     )
   ) {
@@ -3549,7 +3565,7 @@ export function instantAnswer(
   }
   // Vocal doubler cues: "double-track my vocal", "thicken my
   // voice", "ADT" — before effects-rack/stereo-imager neighbours
-  // (reverb/echo/slapback stay effects rack, widening a stereo mix
+  // (reverb stays effects rack, echo/slapback go to echo-delay, widening a stereo mix
   // stays stereo imager).
   if (
     /\b(vocal doubler|double[- ]?track(ing|ed)?|artificial double|\badt\b|thicken (my|the|this) (voice|vocal|vocals|recording)|make (my|the) (voice|vocal) (thicker|bigger|wider)|chorus[- ]voice|fake double|double (my|the) (voice|vocal|vocals))\b/.test(
@@ -3558,10 +3574,21 @@ export function instantAnswer(
   ) {
     return topicInstant(topicById("vocal-doubler"));
   }
+  // Echo/delay cues: "add echo", "ping pong delay", "dub echo",
+  // "dotted eighth" — before effects-rack neighbours (reverb
+  // spaces stay rack, single thickening bounce stays doubler,
+  // ping-pong loop stays reverse/loop below via "loop" wording).
+  if (
+    /\b(echo (effect|maker|delay)|delay (effect|maker|pedal)|add (some |an )?echo|ping[- ]pong (delay|echo)|dub echo|dotted eighth( delay| echo)?|bpm (sync )?(delay|echo)|slapback( echo| delay)?|cave echo|echo (on|for) (my|the) (voice|vocal|recording|clip|guitar))\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("echo-delay"));
+  }
   // Effects-rack cues: "add reverb", "cave echo", "sound like a
   // cathedral" — before pitch/speed so space words land here.
   if (
-    /\b(effects rack|add (some )?reverb|reverb (effect|on)|echo effect|cave echo|slapback|stadium (pa|sound|echo)|old radio( voice| sound)?|sound like (a |an )?(cathedral|hall|cave|stadium|radio)|make (it|my voice|the recording) sound like (a |an )?(cathedral|hall|cave|stadium))\b/.test(
+    /\b(effects rack|add (some )?reverb|reverb (effect|on)|stadium (pa|sound|echo)|old radio( voice| sound)?|sound like (a |an )?(cathedral|hall|cave|stadium|radio)|make (it|my voice|the recording) sound like (a |an )?(cathedral|hall|cave|stadium))\b/.test(
       norm,
     )
   ) {

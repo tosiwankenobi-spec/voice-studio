@@ -892,6 +892,23 @@ export const STUDIO_TOOLS: StudioTool[] = [
       "helium voice",
     ],
   },
+  {
+    id: "echo-delay",
+    slug: "echo-delay",
+    name: "Echo & delay maker",
+    category: "Effects",
+    blurb: "Feedback echo: BPM sync, ping-pong bounce, dub and canyon presets",
+    keywords: [
+      "echo effect",
+      "delay effect",
+      "ping pong delay",
+      "dub echo",
+      "dotted eighth delay",
+      "bpm delay",
+      "slapback echo",
+      "echo maker",
+    ],
+  },
 ];
 
 export const toolById = (id: string): StudioTool | undefined =>

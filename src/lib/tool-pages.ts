@@ -1370,6 +1370,26 @@ export const TOOL_PAGES: Record<string, ToolPageContent> = {
       },
     ],
   },
+  "echo-delay": {
+    title: "Echo & Delay Maker — Free Ping-Pong Delay Effect | Vocalis",
+    description:
+      "Add echo free in your browser: feedback delay with BPM sync, dotted-eighth and ping-pong bounce, dub and canyon presets, WAV/MP3 download, no sign-up.",
+    heading: "Echo & delay maker",
+    intro:
+      "The dedicated echo panel: a feedback delay where repeats darken as they bounce, with time in milliseconds or synced to your tempo (quarter, dotted eighth, eighth, sixteenth), feedback for how many repeats, and ping-pong so echoes bounce left-right-left. Presets run from a quick Slapback to Dub echo and a wide Canyon, and the render extends past the clip end so the tail rings out instead of cutting off. Everything runs in your browser; signed out you can render and download WAV or MP3.",
+    action:
+      "Add your recording above, pick a preset or sync the delay to your BPM, A/B, then download or save.",
+    faqs: [
+      {
+        q: "What delay time should I use?",
+        a: "For rhythm, sync it: dotted eighth at your track tempo is the classic bouncing echo that fills gaps without stepping on the next beat. For voice thickening, slapback around 110 ms with low feedback. For spacious repeats, 400 ms and up with feedback past 50%. The panel shows the exact milliseconds either way, and the tail length it adds.",
+      },
+      {
+        q: "Why do the repeats get darker and quieter?",
+        a: "That is the feedback loop doing what real echoes do: each repeat feeds back through a low-pass filter, so it loses top end and level every bounce, which keeps echoes behind the dry sound instead of competing with it. Turn Darkening down for brighter, more digital repeats, or up for dub-style melt. It is a classic feedback delay, not a modelled tape machine or a real canyon.",
+      },
+    ],
+  },
   "voice-isolation": {
     title: "AI Voice Isolation — 20 Credits/Min | Vocalis",
     description:

@@ -372,9 +372,11 @@ describe("Vera instant answers", () => {
     expect(instantAnswer("Widen the stereo image", "/")?.topicId).toBe("stereo-tools");
     // Neighbour stays put: constant speed is the speed changer.
     expect(instantAnswer("Speed up my recording", "/")?.topicId).toBe("speed-change");
-    // Neighbours stay put: slapback/reverb are effects rack, stereo
-    // width shaping is the stereo imager.
-    expect(instantAnswer("Add a slapback echo", "/")?.topicId).toBe("effects-rack");
+    // Echo/delay cues land on the dedicated maker; reverb stays rack.
+    expect(instantAnswer("Add a slapback echo", "/")?.topicId).toBe("echo-delay");
+    expect(instantAnswer("I want a ping pong delay", "/")?.topicId).toBe("echo-delay");
+    expect(instantAnswer("Dotted eighth delay at 120 bpm", "/")?.topicId).toBe("echo-delay");
+    expect(instantAnswer("Dub echo please", "/")?.topicId).toBe("echo-delay");
     expect(instantAnswer("Add some reverb", "/")?.topicId).toBe("effects-rack");
     // Neighbours stay put: one clip's tone is auto EQ (asserted
     // above), levels are loudness match (asserted above).
@@ -556,14 +558,14 @@ describe("Vera instant answers", () => {
     );
   });
 
-  it("routes reverb/echo questions to the effects rack, neighbours unchanged", () => {
+  it("routes reverb to the effects rack and echo to the delay maker, neighbours unchanged", () => {
     expect(instantAnswer("How do I add reverb to my recording?", "/")?.topicId).toBe(
       "effects-rack",
     );
     expect(instantAnswer("Make it sound like a cathedral", "/enhance")?.topicId).toBe(
       "effects-rack",
     );
-    expect(instantAnswer("Can I get a cave echo on this clip?", "/")?.topicId).toBe("effects-rack");
+    expect(instantAnswer("Can I get a cave echo on this clip?", "/")?.topicId).toBe("echo-delay");
     // Pitch, speed and identity questions still go to their own tools.
     expect(instantAnswer("How do I shift the pitch of my recording?", "/")?.topicId).toBe(
       "pitch-shift",

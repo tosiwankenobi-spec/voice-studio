@@ -282,6 +282,61 @@ function renderReverbChannel(
   return wet;
 }
 
+/**
+ * Feedback delay wet signal — the shared echo DSP. The effects
+ * rack echo and the dedicated Echo & delay maker both render
+ * through here so there is one delay line implementation, not
+ * two. One-pole lowpass in the loop (damping) darkens repeats.
+ * Ping-pong (stereo only): the mono sum feeds the left delay,
+ * each side's output feeds the other side's delay, so repeats
+ * bounce left-right-left; dry stereo is untouched by this wet
+ * path. Non-ping-pong channels are independent, exactly the
+ * original rack behaviour.
+ */
+export function renderFeedbackDelay(
+  channels: Float32Array[],
+  outLength: number,
+  sampleRate: number,
+  delayMs: number,
+  feedback: number,
+  damping: number,
+  pingPong = false,
+): Float32Array[] {
+  const delaySamples = Math.max(1, Math.round((delayMs / 1000) * sampleRate));
+  const damp = clamp(damping, 0, 0.95);
+  const bufs = channels.map(() => new Float32Array(delaySamples));
+  const stores = channels.map(() => 0);
+  const wet = channels.map(() => new Float32Array(outLength));
+  const bounce = pingPong && channels.length >= 2;
+  let idx = 0;
+  for (let i = 0; i < outLength; i++) {
+    const delayed = bufs.map((buf) => buf[idx]!);
+    for (let c = 0; c < channels.length; c++) {
+      stores[c] = delayed[c]! * (1 - damp) + stores[c]! * damp;
+    }
+    if (bounce) {
+      const mono =
+        ((i < channels[0]!.length ? channels[0]![i]! : 0) +
+          (i < channels[1]!.length ? channels[1]![i]! : 0)) /
+        2;
+      bufs[0]![idx] = mono + stores[1]! * feedback;
+      bufs[1]![idx] = stores[0]! * feedback;
+      for (let c = 2; c < channels.length; c++) {
+        const x = i < channels[c]!.length ? channels[c]![i]! : 0;
+        bufs[c]![idx] = x + stores[c]! * feedback;
+      }
+    } else {
+      for (let c = 0; c < channels.length; c++) {
+        const x = i < channels[c]!.length ? channels[c]![i]! : 0;
+        bufs[c]![idx] = x + stores[c]! * feedback;
+      }
+    }
+    for (let c = 0; c < channels.length; c++) wet[c]![i] = delayed[c]!;
+    idx = idx + 1 === delaySamples ? 0 : idx + 1;
+  }
+  return wet;
+}
+
 function renderEchoChannel(
   input: Float32Array,
   outLength: number,
@@ -290,21 +345,7 @@ function renderEchoChannel(
   feedback: number,
   damping: number,
 ): Float32Array {
-  const delaySamples = Math.max(1, Math.round((delayMs / 1000) * sampleRate));
-  const buf = new Float32Array(delaySamples);
-  const damp = clamp(damping, 0, 0.95);
-  let idx = 0;
-  let store = 0;
-  const wet = new Float32Array(outLength);
-  for (let i = 0; i < outLength; i++) {
-    const x = i < input.length ? input[i]! : 0;
-    const delayed = buf[idx]!;
-    store = delayed * (1 - damp) + store * damp;
-    buf[idx] = x + store * feedback;
-    idx = idx + 1 === delaySamples ? 0 : idx + 1;
-    wet[i] = delayed;
-  }
-  return wet;
+  return renderFeedbackDelay([input], outLength, sampleRate, delayMs, feedback, damping)[0]!;
 }
 
 /** RBJ biquad coefficients (normalized), Q = 1/sqrt(2) Butterworth. */

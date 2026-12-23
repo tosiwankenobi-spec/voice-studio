@@ -77,5 +77,6 @@
   <url><loc>https://vocalis.verolane.ca/tools/robot-voice</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://vocalis.verolane.ca/tools/deep-voice</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://vocalis.verolane.ca/tools/chipmunk-voice</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://vocalis.verolane.ca/tools/echo-delay</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://vocalis.verolane.ca/tools/voice-isolation</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
 </urlset>
