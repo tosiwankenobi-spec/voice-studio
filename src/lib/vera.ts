@@ -1481,7 +1481,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "which tool",
     ],
     answer:
-      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits. Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 55 free tools (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more), each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
+      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits. Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 56 free tools (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more), each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
@@ -2517,6 +2517,22 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
+    id: "8d-audio",
+    title: "8D audio maker",
+    keywords: [
+      "8d audio",
+      "8d effect",
+      "rotating stereo",
+      "audio orbit",
+      "circling sound",
+      "auto pan",
+      "spinning audio",
+    ],
+    answer:
+      "The 8D audio maker panel on the Studio Sound page (/enhance, under Vinyl & lo-fi maker; also its own page at /tools/8d-audio) makes a recording circle the listener, free and entirely in your browser — nothing leaves your device until you tap Save. Equal-power auto-pan swings the sound left and right while the far side is delayed a fraction of a millisecond and darkened like a head shadow. Controls: orbit speed (shown as seconds per orbit), depth (0% is the original), starting side, and presets Slow orbit, Classic 8D, Fast spin and Gentle sway. Mono in becomes a moving stereo image; stereo keeps its content. A/B original vs render, download WAV/MP3, save labelled like '8D audio · Classic 8D', or send to Timeline. Honest limits: it is a stereo rotation trick, not true binaural/HRTF — no front/back or height cues — and it needs headphones; on speakers it reads as slow panning. Static width shaping is the Stereo tools; a fixed pan is also Stereo tools. Signed out you can render and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
     id: "support-contact",
     title: "Contact support",
     keywords: [
@@ -3292,6 +3308,16 @@ export function instantAnswer(
     )
   ) {
     return topicInstant(topicById("vocal-remover"));
+  }
+  // 8D cues: "8d audio", "rotating stereo", "sound circling
+  // my head" — before stereo-imager/effects neighbours (static
+  // width/fixed pan stays stereo tools, echo stays effects).
+  if (
+    /\b(8d (audio|effect|sound|maker)|rotating stereo|audio orbit|orbiting (sound|audio)|circling (sound|audio|my head)|sound (circling|orbiting|spinning around)|spin(s|ning)? around (my head|the listener)|auto[- ]?pan(ning)? effect)\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("8d-audio"));
   }
   // Stereo cues: "widen the stereo", "swap the channels",
   // "mono compatibility" — before reverse-loop/EQ neighbours.

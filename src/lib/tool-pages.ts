@@ -1248,5 +1248,25 @@ export const TOOL_PAGES: Record<string, ToolPageContent> = {
       },
     ],
   },
+  "8d-audio": {
+    title: "8D Audio Maker — Rotating Stereo Effect Free | Vocalis",
+    description:
+      "Make any clip circle the listener with the 8D rotating stereo effect, free in your browser: orbit speed, depth and direction, best on headphones.",
+    heading: "8D audio maker",
+    intro:
+      "8D audio is the headphone effect where the sound seems to orbit your head. This tool builds it honestly: an equal-power auto-pan swings the clip left and right while the far side is delayed a fraction of a millisecond and darkened, the way your head shadows sound from the other side. Choose an orbit speed from a slow drift to a fast spin, set how far it swings, and pick which side it starts on. Mono clips become a moving stereo image; stereo clips keep their content and gain the movement. It is a stereo rotation trick, not true binaural rendering — there are no front/back or height cues — so wear headphones, because on speakers it mostly reads as slow panning.",
+    action:
+      "Add your recording above, pick a preset or set speed and depth, A/B on headphones, then download or save.",
+    faqs: [
+      {
+        q: "Is this real binaural audio?",
+        a: "No — and the panel says so. True binaural rendering uses a measured head model (HRTF) to place sounds in front, behind and above you. This tool fakes the circling part with equal-power panning plus far-side delay and low-pass shading. On headphones the rotation reads clearly; what you do not get is front/back or height placement. Anyone promising those from a stereo pan knob is overselling.",
+      },
+      {
+        q: "Why does it sound weak on my speakers?",
+        a: "Because the effect lives in the difference between your two ears. Speakers mix both channels in the room, so the orbit collapses into gentle left-right panning. Headphones keep the channels separate, which is what the delay and shading cues need. If the clip will mostly be heard on speakers or a phone, keep depth moderate so it still sounds intentional there.",
+      },
+    ],
+  },
 };
 

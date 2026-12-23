@@ -333,6 +333,11 @@ describe("Vera instant answers", () => {
     expect(instantAnswer("Add vinyl crackle to my track", "/")?.topicId).toBe("vinyl-lofi");
     expect(instantAnswer("Make it sound like an old radio", "/")?.topicId).toBe("vinyl-lofi");
     expect(instantAnswer("I want a lo-fi effect", "/")?.topicId).toBe("vinyl-lofi");
+    expect(instantAnswer("Make an 8D audio version of my song", "/")?.topicId).toBe("8d-audio");
+    expect(instantAnswer("I want rotating stereo movement", "/")?.topicId).toBe("8d-audio");
+    expect(instantAnswer("Make the sound circling my head", "/")?.topicId).toBe("8d-audio");
+    // Neighbour stays put: static width is the stereo tools.
+    expect(instantAnswer("Widen the stereo image", "/")?.topicId).toBe("stereo-tools");
     // Neighbour stays put: constant speed is the speed changer.
     expect(instantAnswer("Speed up my recording", "/")?.topicId).toBe("speed-change");
     // Neighbours stay put: slapback/reverb are effects rack, stereo

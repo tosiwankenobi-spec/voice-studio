@@ -784,6 +784,24 @@ export const STUDIO_TOOLS: StudioTool[] = [
       "dusty vinyl",
     ],
   },
+  {
+    id: "8d-audio",
+    slug: "8d-audio",
+    name: "8D audio maker",
+    category: "Effects",
+    blurb: "Rotating stereo movement that circles the listener",
+    keywords: [
+      "8d audio",
+      "8d effect",
+      "rotating stereo",
+      "audio orbit",
+      "circling sound",
+      "auto pan",
+      "binaural effect",
+      "headphones effect",
+      "spinning audio",
+    ],
+  },
 ];
 
 export const toolById = (id: string): StudioTool | undefined =>
