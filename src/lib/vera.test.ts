@@ -272,6 +272,13 @@ describe("Vera instant answers", () => {
       "auto-eq-voice",
     );
     expect(instantAnswer("My recording sounds dull", "/")?.topicId).toBe("auto-eq-voice");
+    expect(instantAnswer("How do I remove DC offset from my recording?", "/")?.topicId).toBe(
+      "dc-offset-fixer",
+    );
+    expect(instantAnswer("One side of my stereo recording is louder", "/")?.topicId).toBe(
+      "dc-offset-fixer",
+    );
+    expect(instantAnswer("My waveform is off centre", "/")?.topicId).toBe("dc-offset-fixer");
     expect(instantAnswer("How do I contact support?", "/")?.topicId).toBe("support-contact");
     expect(instantAnswer("I want to report a bug", "/")?.topicId).toBe("support-contact");
     expect(instantAnswer("Can I talk to a human?", "/")?.topicId).toBe("support-contact");

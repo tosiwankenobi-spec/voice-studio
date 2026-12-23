@@ -1481,7 +1481,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "which tool",
     ],
     answer:
-      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits. Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 42 free tools (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more), each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
+      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits. Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 43 free tools (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more), each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
@@ -2304,6 +2304,21 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
+    id: "dc-offset-fixer",
+    title: "DC offset & balance fixer",
+    keywords: [
+      "dc offset",
+      "remove dc offset",
+      "channel balance",
+      "one side louder",
+      "polarity inverted",
+      "waveform off centre",
+    ],
+    answer:
+      "The DC offset & balance fixer panel on the Studio Sound page (/enhance, under Room tone matcher; also its own page at /tools/dc-offset-fixer) measures whether your waveform sits centred on zero, whether left and right match in level, and whether one channel is polarity-inverted — free and entirely in your browser, nothing leaves your device until you tap Save, and the original is never overwritten. DC offset (a constant shift from cheap interfaces or faulty transfers) wastes headroom and makes edits click; removing it subtracts the measured offset exactly. Balance correction turns the louder channel down to match, never boosting into clipping, and renders land under a -1 dB ceiling. A strongly negative L/R correlation suggests an inverted channel, but flipping polarity is opt-in only because it can be intentional in music. A healthy recording honestly says so and rendering changes nothing; mono gets DC only, balance doesn't apply. Save to My Library labelled like 'DC fixed · balanced', download WAV/MP3, or send to Timeline. Honest limits: classic measurement, not AI — balance correction can't fix mic placement, so judge by ear. Width and mono-compatibility shaping is the Stereo imager; just picturing the spectrum is the Spectrogram panel. Signed out you can render and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
     id: "support-contact",
     title: "Contact support",
     keywords: [
@@ -2790,6 +2805,16 @@ export function instantAnswer(
     )
   ) {
     return topicInstant(topicById("support-contact"));
+  }
+  // DC offset cues: "dc offset", "one side is louder", "polarity
+  // inverted" — before stereo/spectrogram neighbours (width stays
+  // stereo imager, spectrum pictures stay spectrogram).
+  if (
+    /\b(dc offset|remove (the )?dc|waveform (is )?off[- ](centre|center)|off[- ](centre|center) waveform|channel balance|left (and|\/)? ?right balance|one (side|channel|ear)\b[^.?!]{0,40}\b(louder|quieter)|balance (the |my )?(channels|left and right|stereo)|polarity (inverted|flip|reversed)|inverted (channel|polarity)|phase inverted|mono (cancellation|cancels|sounds hollow))\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("dc-offset-fixer"));
   }
   // Auto EQ cues: "auto eq", "my voice sounds boomy/dull/muddy" —
   // before eq/dynamic-eq neighbours (manual bands stay 5-band EQ,

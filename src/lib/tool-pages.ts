@@ -988,4 +988,24 @@ export const TOOL_PAGES: Record<string, ToolPageContent> = {
       },
     ],
   },
+  "dc-offset-fixer": {
+    title: "DC Offset Remover & Balance Fixer Free | Vocalis",
+    description:
+      "Remove DC offset, even out left/right channel balance and check stereo polarity free in your browser, with before/after measurements and A/B preview.",
+    heading: "DC offset & balance fixer",
+    intro:
+      "Some recordings sit off-centre: the whole waveform is shifted away from zero by a constant DC offset, usually from a cheap interface or a faulty transfer. It wastes headroom, makes edits click, and skews loudness meters. This panel measures each channel's offset, peak and RMS, the left/right balance in dB, and the stereo polarity correlation — then subtracts the offset exactly and turns the louder channel down to match.",
+    action:
+      "Read the diagnosis first — a healthy recording honestly says so and rendering changes nothing. If DC or imbalance is found, leave the fixes ticked, A/B original against corrected, and only tick the polarity flip if the correlation is strongly negative and mono playback sounds hollow.",
+    faqs: [
+      {
+        q: "What causes DC offset, and does removing it change the sound?",
+        a: "Usually the recording hardware: a cheap interface, a faulty preamp, or an old transfer can shift the waveform off zero. Removing it subtracts that constant shift, which is inaudible by itself — what you gain is headroom, click-free edits, and honest meters. If you hear a difference, it was probably the balance correction.",
+      },
+      {
+        q: "Should I flip the polarity if the correlation is negative?",
+        a: "Only if mono playback sounds thin or hollow, which is the classic symptom of one inverted channel cancelling the other. Some music uses inverted polarity deliberately for width, so the flip is never automatic — it happens only when you tick it, and the A/B lets you judge by ear.",
+      },
+    ],
+  },
 };

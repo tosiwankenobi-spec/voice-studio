@@ -553,6 +553,25 @@ export const STUDIO_TOOLS: StudioTool[] = [
       "loop room tone",
     ],
   },
+  {
+    id: "dc-offset-fixer",
+    slug: "dc-offset-fixer",
+    name: "DC offset & balance fixer",
+    category: "Clean up",
+    blurb: "Centre the waveform, even out left/right, check polarity",
+    keywords: [
+      "dc offset",
+      "remove dc offset",
+      "waveform off centre",
+      "waveform off center",
+      "channel balance",
+      "left right balance",
+      "one side louder",
+      "polarity inverted",
+      "phase inverted",
+      "mono cancellation",
+    ],
+  },
 ];
 
 export const toolById = (id: string): StudioTool | undefined =>
