@@ -928,4 +928,24 @@ export const TOOL_PAGES: Record<string, ToolPageContent> = {
       },
     ],
   },
+  "plosive-remover": {
+    title: "Plosive Remover — Fix P-Pop Mic Thumps Free | Vocalis",
+    description:
+      "Remove p-pop and b-pop mic thumps free in your browser: the low band is attenuated only during detected plosive bursts, with pop timestamps and residual preview.",
+    heading: "Plosive (p-pop) remover",
+    intro:
+      "For speech recorded close to the mic: a plosive pop is a short burst of low-frequency energy when a p or b puff hits the microphone. The panel watches the lows against the voice band and attenuates the low band only during those brief bursts, so the rest of the recording keeps its warmth instead of being thinned by a fixed high-pass.",
+    action:
+      "Try Standard first (Strong pops for hard thumps), check the detected-pop list against what you hear, and listen to the residual — mostly low thumps is right, clear voice means the settings are too hot.",
+    faqs: [
+      {
+        q: "Can it fix a pop that clipped the microphone?",
+        a: "It removes the low-frequency thump, which is most of the damage. A pop severe enough to clip leaves distortion up in the voice band that no low cut can undo — try a second pass, or paint the worst moment out with Spectral repair. A pop filter or angling the mic prevents it next time.",
+      },
+      {
+        q: "Plosive remover or wind remover?",
+        a: "Plosive pops are short bursts under about a third of a second. Wind is sustained low rumble over seconds, and this panel deliberately ignores sustained lows — use the Wind & rumble remover for outdoor buffeting.",
+      },
+    ],
+  },
 };

@@ -1467,7 +1467,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "which tool",
     ],
     answer:
-      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits. Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 39 free tools (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more), each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
+      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits. Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 40 free tools (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more), each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
@@ -2241,6 +2241,22 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
+    id: "plosive-remover",
+    title: "Plosive (p-pop) remover",
+    keywords: [
+      "plosive remover",
+      "p pop",
+      "mic pops",
+      "remove pops",
+      "plosive pops",
+      "popping p",
+      "pop filter",
+    ],
+    answer:
+      "The Plosive (p-pop) remover panel on the Studio Sound page (/enhance, under Wind & rumble remover; also its own page at /tools/plosive-remover) removes the low thump when a p or b puff hits the microphone, free and entirely in your browser — nothing leaves your device until you tap Save, and the original is never overwritten. A pop is a short burst of low-frequency energy, so the panel compares the lows against the voice band and attenuates the low band only during those brief bursts; sustained low energy (wind, a deep voice) is deliberately ignored, and the rest of the recording is untouched. Controls: Strength, Sensitivity and the Low band cutoff (deep voices stay lower). Presets: Gentle, Standard and Strong pops. It lists detected pops with timestamps, shows low-frequency energy before and after, and the residual preview plays what was removed: mostly low thumps is right, clear voice there means the settings are too hot. Save to My Library labelled like 'Pops removed · Standard', download WAV/MP3, or send to Timeline; renders land under a -1 dB ceiling. Honest limits: classic DSP, not AI, and detection is threshold-based — soft pops can be missed, a pop that clipped the mic may need a second pass, and a pop filter or angling the mic beats any repair. Sustained wind rumble is the Wind & rumble remover instead. Signed out you can render and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
     id: "vera-help",
     title: "About Vera",
     keywords: ["vera", "who are you", "help agent", "assistant", "chatbot", "ask vera"],
@@ -2697,6 +2713,16 @@ export function instantAnswer(
     /\b(make|add|put|use|tag|last line|first line|ending|beginning)\b/.test(norm)
   ) {
     return topicInstant(topicById("emotion-tags"));
+  }
+  // Plosive cues: "p pops", "remove the pops from my p sounds" —
+  // before wind/transient neighbours (softening attacks generally
+  // stays the transient shaper).
+  if (
+    /\b(plosive (remover|removal|pops?)|p[- ]?pops?|b[- ]?pops?|mic pops?|remove (the )?pops|popping (p|b) sounds?|pop filter (fix|failed|didn)|thumps? on (my )?(p|b))\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("plosive-remover"));
   }
   // Wind cues: "wind noise", "remove the wind", "rumble" — before
   // spectral/dereverb/noise neighbours (steady fan/hiss stays noise

@@ -257,6 +257,10 @@ describe("Vera instant answers", () => {
       "spectral-repair",
     );
     expect(instantAnswer("How does spectral repair work?", "/")?.topicId).toBe("spectral-repair");
+    expect(instantAnswer("How do I remove p pops from my recording?", "/")?.topicId).toBe(
+      "plosive-remover",
+    );
+    expect(instantAnswer("My mic pops on every p sound", "/")?.topicId).toBe("plosive-remover");
     expect(instantAnswer("How do I remove wind noise from my recording?", "/")?.topicId).toBe(
       "wind-remover",
     );

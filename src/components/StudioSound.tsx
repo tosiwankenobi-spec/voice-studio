@@ -57,6 +57,7 @@ import { StereoImager } from "@/components/StereoImager";
 import { TransientShaper } from "@/components/TransientShaper";
 import { Dereverb } from "@/components/Dereverb";
 import { SpectralRepair } from "@/components/SpectralRepair";
+import { PlosiveRemover } from "@/components/PlosiveRemover";
 import { WindRemover } from "@/components/WindRemover";
 import { ToolFinder } from "@/components/ToolFinder";
 import { STUDIO_TOOLS, toolById } from "@/lib/tool-finder";
@@ -879,6 +880,7 @@ export function StudioSound({ onlyTool }: { onlyTool?: string } = {}) {
       {panel("dereverb", "Dereverb", <Dereverb source={source} />)}
       {panel("spectral-repair", "Spectral repair", <SpectralRepair source={source} />)}
       {panel("wind-remover", "Wind & rumble remover", <WindRemover source={source} />)}
+      {panel("plosive-remover", "Plosive (p-pop) remover", <PlosiveRemover source={source} />)}
     </div>
   );
 }

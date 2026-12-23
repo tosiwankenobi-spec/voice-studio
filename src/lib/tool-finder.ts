@@ -500,6 +500,24 @@ export const STUDIO_TOOLS: StudioTool[] = [
       "low rumble",
     ],
   },
+  {
+    id: "plosive-remover",
+    slug: "plosive-remover",
+    name: "Plosive (p-pop) remover",
+    category: "Clean up",
+    blurb: "Attenuates the low thump only during p/b mic pops",
+    keywords: [
+      "plosive remover",
+      "p pop",
+      "pop filter fix",
+      "remove pops",
+      "mic pops",
+      "plosive pops",
+      "popping p sounds",
+      "b pops",
+      "thump remover",
+    ],
+  },
 ];
 
 export const toolById = (id: string): StudioTool | undefined =>
