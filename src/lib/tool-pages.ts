@@ -1268,5 +1268,24 @@ export const TOOL_PAGES: Record<string, ToolPageContent> = {
       },
     ],
   },
+  "slowed-reverb": {
+    title: "Slowed + Reverb Maker — Slow Down Songs Free | Vocalis",
+    description:
+      "Make slowed + reverb or sped up + reverb versions free in your browser: varispeed slowdown, long generated reverb, bass boost, WAV/MP3 download.",
+    heading: "Slowed + reverb maker",
+    intro:
+      "Slowed + reverb is the viral edit where a song is slowed down until the pitch deepens and everything swims in a long reverb tail. This tool does it as honest varispeed: the speed slider (0.6x to 1.4x) moves pitch with tempo exactly like slowing a record, because that deep, woozy pitch is the sound — there is no pitch correction hiding underneath. Add generated-impulse convolution reverb with amount and decay controls, plus a bass shelf for low-end weight. Presets cover the classic Slowed + reverb, its brighter Sped up + reverb twin, a floating Dreamy wash, and a drowned Underwater setting. Output length changes with speed and extends by the reverb tail, shown before you render. Only transform audio you have the rights to.",
+    action:
+      "Add your recording above, pick a preset or set speed and reverb, A/B, then download or save.",
+    faqs: [
+      {
+        q: "Why does the pitch drop when I slow it down?",
+        a: "Because this is varispeed, like slowing vinyl: tempo and pitch move together, and that deepened pitch is exactly what defines the slowed + reverb sound. If you want a slower clip at the original pitch instead, use the Speed changer in keep-pitch mode — it time-stretches without the pitch drop, at the cost of some stretching artefacts.",
+      },
+      {
+        q: "Is the reverb a real hall?",
+        a: "No — it is convolution with a generated impulse: darkened, exponentially decaying noise made in your browser, the same machinery as the Reverse swell maker. It gives a smooth, long wash that suits this genre, but it is not a recording of a real space. Keep decay moderate on busy material or the tail turns to soup.",
+      },
+    ],
+  },
 };
-

@@ -264,9 +264,9 @@ describe("Vera instant answers", () => {
     expect(instantAnswer("How do I make room tone for my edits?", "/")?.topicId).toBe(
       "room-tone-matcher",
     );
-    expect(
-      instantAnswer("Fill the silent gaps in my podcast with room tone", "/")?.topicId,
-    ).toBe("room-tone-matcher");
+    expect(instantAnswer("Fill the silent gaps in my podcast with room tone", "/")?.topicId).toBe(
+      "room-tone-matcher",
+    );
     expect(instantAnswer("Is there an auto EQ for voice?", "/")?.topicId).toBe("auto-eq-voice");
     expect(instantAnswer("My voice sounds boomy, how do I fix it?", "/")?.topicId).toBe(
       "auto-eq-voice",
@@ -315,9 +315,7 @@ describe("Vera instant answers", () => {
       "freeze-drone",
     );
     expect(instantAnswer("How does spectral freeze work?", "/")?.topicId).toBe("freeze-drone");
-    expect(instantAnswer("Make an ambient drone from my clip", "/")?.topicId).toBe(
-      "freeze-drone",
-    );
+    expect(instantAnswer("Make an ambient drone from my clip", "/")?.topicId).toBe("freeze-drone");
     expect(instantAnswer("Make a vocal chop from my recording", "/")?.topicId).toBe(
       "stutter-glitch",
     );
@@ -336,6 +334,12 @@ describe("Vera instant answers", () => {
     expect(instantAnswer("Make an 8D audio version of my song", "/")?.topicId).toBe("8d-audio");
     expect(instantAnswer("I want rotating stereo movement", "/")?.topicId).toBe("8d-audio");
     expect(instantAnswer("Make the sound circling my head", "/")?.topicId).toBe("8d-audio");
+    expect(instantAnswer("Make a slowed + reverb version of my song", "/")?.topicId).toBe(
+      "slowed-reverb",
+    );
+    expect(instantAnswer("I want sped up reverb nightcore style", "/")?.topicId).toBe(
+      "slowed-reverb",
+    );
     // Neighbour stays put: static width is the stereo tools.
     expect(instantAnswer("Widen the stereo image", "/")?.topicId).toBe("stereo-tools");
     // Neighbour stays put: constant speed is the speed changer.

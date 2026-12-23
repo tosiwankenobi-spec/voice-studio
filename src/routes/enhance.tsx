@@ -23,7 +23,7 @@ function EnhancePage() {
           Studio <span className="text-primary">Sound</span>
         </h1>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-          56 free audio tools sharing one recording — repair, cleanup, editing, effects, analysis
+          57 free audio tools sharing one recording — repair, cleanup, editing, effects, analysis
           and export, all on this device with no credits. Find one with the tool index below, or
           open any tool on its own shareable page from the{" "}
           <Link to="/tools" className="font-medium text-foreground underline">

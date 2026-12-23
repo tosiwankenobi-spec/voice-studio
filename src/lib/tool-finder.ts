@@ -802,6 +802,23 @@ export const STUDIO_TOOLS: StudioTool[] = [
       "spinning audio",
     ],
   },
+  {
+    id: "slowed-reverb",
+    slug: "slowed-reverb",
+    name: "Slowed + reverb maker",
+    category: "Effects",
+    blurb: "Slowed-down, pitch-deepened wash — or sped up + reverb",
+    keywords: [
+      "slowed reverb",
+      "slowed + reverb",
+      "slowed down reverb",
+      "sped up reverb",
+      "nightcore reverb",
+      "dreamy reverb",
+      "underwater effect",
+      "slow down song reverb",
+    ],
+  },
 ];
 
 export const toolById = (id: string): StudioTool | undefined =>
