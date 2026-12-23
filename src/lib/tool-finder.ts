@@ -286,6 +286,23 @@ export const STUDIO_TOOLS: StudioTool[] = [
       "drive",
     ],
   },
+  {
+    id: "multiband",
+    name: "Multiband compressor",
+    category: "Effects",
+    blurb: "Compress lows, mids and highs separately",
+    keywords: [
+      "multiband",
+      "multiband compressor",
+      "multi band compression",
+      "band compression",
+      "tame the bass",
+      "boomy lows",
+      "harsh highs",
+      "broadcast compression",
+      "crossover",
+    ],
+  },
 ];
 
 export const toolById = (id: string): StudioTool | undefined =>

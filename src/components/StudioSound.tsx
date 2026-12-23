@@ -47,6 +47,7 @@ import { RepairChain } from "@/components/RepairChain";
 import { AcxCheck } from "@/components/AcxCheck";
 import { BatchNormalize } from "@/components/BatchNormalize";
 import { Saturation } from "@/components/Saturation";
+import { Multiband } from "@/components/Multiband";
 import { ToolFinder } from "@/components/ToolFinder";
 import { STUDIO_TOOLS } from "@/lib/tool-finder";
 import { useAuth } from "@/hooks/useAuth";
@@ -801,6 +802,7 @@ export function StudioSound() {
       {panel("acx-check", "ACX / Audible audiobook checker", <AcxCheck source={source} />)}
       {panel("batch-normalize", "Batch loudness normalizer", <BatchNormalize source={source} />)}
       {panel("saturation", "Saturation & warmth", <Saturation source={source} />)}
+      {panel("multiband", "Multiband compressor", <Multiband source={source} />)}
     </div>
   );
 }

@@ -2066,6 +2066,21 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
+    id: "multiband",
+    title: "Multiband compressor",
+    keywords: [
+      "multiband",
+      "multiband compressor",
+      "compress the bass",
+      "boomy lows",
+      "harsh highs",
+      "broadcast compression",
+    ],
+    answer:
+      "The Multiband compressor panel on the Studio Sound page (/enhance, under Saturation & warmth) compresses lows, mids and highs separately, free and entirely in your browser — nothing leaves your device until you tap Save, and the original is never overwritten. The recording is split at 250 Hz and 4 kHz (low below 250 Hz, mid 250 Hz to 4 kHz, high above 4 kHz), and each band gets its own threshold, ratio and band gain, plus Solo (hear only that band) and Bypass (band passes uncompressed) buttons. Presets: Podcast voice, Broadcast, Gentle glue and Bass control. Per-band gain-reduction meters show max and average reduction and how much of the clip is reducing, so you can see which band is working. Overall makeup gain plus auto level-match (on by default) gains the render back to your recording's integrated LUFS so the A/B compares balance, not loudness — with it off, the panel warns when B is more than 1 LU louder than A, and everything lands under a -1 dB ceiling. Save to My Library labelled like 'Multiband · Podcast voice', download WAV/MP3, or send to Timeline. Honest limits: multiband compression is easy to overdo (pumping lows, hollowed mids), the crossover bands are phase-shifted against each other so heavy band gains can colour the joins at 250 Hz and 4 kHz, and attack/release are fixed per band — for one full-range envelope with full control, use the Compressor panel instead. Signed out you can render and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
     id: "vera-help",
     title: "About Vera",
     keywords: ["vera", "who are you", "help agent", "assistant", "chatbot", "ask vera"],
@@ -2522,6 +2537,15 @@ export function instantAnswer(
     /\b(make|add|put|use|tag|last line|first line|ending|beginning)\b/.test(norm)
   ) {
     return topicInstant(topicById("emotion-tags"));
+  }
+  // Multiband cues: "multiband compressor", "compress just the
+  // bass" — before saturation/compressor neighbours.
+  if (
+    /\b(multiband|multi[- ]band (compressor|compression)|compress (just |only )?(the )?(bass|lows|highs|low end|high end)|boomy (lows|bass)|broadcast compression)\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("multiband"));
   }
   // Saturation cues: "add tape warmth", "exciter for my vocal" —
   // before voice-design so "warm" recording colour isn't casting.
