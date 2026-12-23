@@ -219,6 +219,13 @@ describe("Vera instant answers", () => {
     expect(
       instantAnswer("One voice is much quieter than the other in my interview", "/")?.topicId,
     ).toBe("voice-leveller");
+    expect(instantAnswer("How do I embed chapters in my MP3?", "/")?.topicId).toBe("mp3-chapters");
+    expect(instantAnswer("Add podcast chapter markers to this episode", "/")?.topicId).toBe(
+      "mp3-chapters",
+    );
+    expect(instantAnswer("How do I split my recording into chapters?", "/")?.topicId).toBe(
+      "chapter-splitter",
+    );
     expect(instantAnswer("I need a level rider for my podcast", "/")?.topicId).toBe(
       "voice-leveller",
     );

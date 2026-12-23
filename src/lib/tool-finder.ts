@@ -321,6 +321,22 @@ export const STUDIO_TOOLS: StudioTool[] = [
       "level riding",
     ],
   },
+  {
+    id: "mp3-chapters",
+    name: "MP3 chapter markers",
+    category: "Export",
+    blurb: "Embed ID3 chapters inside one MP3",
+    keywords: [
+      "mp3 chapters",
+      "embedded chapters",
+      "chapter markers",
+      "id3 chapters",
+      "chap",
+      "ctoc",
+      "podcast chapters",
+      "audiobook chapters in one file",
+    ],
+  },
 ];
 
 export const toolById = (id: string): StudioTool | undefined =>

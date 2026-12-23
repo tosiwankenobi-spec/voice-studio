@@ -1587,7 +1587,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "chapter markers",
     ],
     answer:
-      "The Chapter splitter on the Studio Sound page (/enhance) finds chapter breaks at a long recording's long pauses, free and entirely in your browser — nothing leaves your device until you tap Save, and the original is never overwritten. Load the recording the same way as Studio Sound (upload, record, or My Library clip), tune the minimum pause (default 2 seconds), silence threshold and minimum chapter length (default 20 seconds — shorter segments merge into a neighbour), then check the chapter list: start time, duration, the pause that created each break, editable titles, and Play to hear each chapter start. Download a zip of numbered MP3/WAV chapter files plus chapters.txt, copy the YouTube-format chapter lines (00:00 first) for your description, send them straight to the Publish Kit, or save every chapter to My Library under its title (you confirm first, cap 50). Signed out you can split and download; saving needs sign-in. Honest limits: detection is pause-based, not speech-aware — a long thoughtful pause looks like a chapter break and a break with music under it won't be found — and no embedded chapter markers are written; chapters.txt is the portable version YouTube reads (it needs at least 3 chapters, each 10 seconds or more, and Vocalis warns when yours don't qualify).",
+      "The Chapter splitter on the Studio Sound page (/enhance) finds chapter breaks at a long recording's long pauses, free and entirely in your browser — nothing leaves your device until you tap Save, and the original is never overwritten. Load the recording the same way as Studio Sound (upload, record, or My Library clip), tune the minimum pause (default 2 seconds), silence threshold and minimum chapter length (default 20 seconds — shorter segments merge into a neighbour), then check the chapter list: start time, duration, the pause that created each break, editable titles, and Play to hear each chapter start. Download a zip of numbered MP3/WAV chapter files plus chapters.txt, copy the YouTube-format chapter lines (00:00 first) for your description, send them straight to the Publish Kit, or save every chapter to My Library under its title (you confirm first, cap 50). Signed out you can split and download; saving needs sign-in. Honest limits: detection is pause-based, not speech-aware — a long thoughtful pause looks like a chapter break and a break with music under it won't be found — The splitter itself writes no embedded markers — chapters.txt is the portable version YouTube reads (it needs at least 3 chapters, each 10 seconds or more, and Vocalis warns when yours don't qualify) — but the MP3 chapter markers panel further down the same page embeds those chapters inside one MP3 for podcast and audiobook players.",
     actions: ["/enhance", "/publish", "/library"],
   },
   {
@@ -2096,6 +2096,22 @@ export const VERA_TOPICS: VeraTopic[] = [
     answer:
       "The Voice leveller panel on the Studio Sound page (/enhance, under the Multiband compressor) is a slow automatic fader for speech, free and entirely in your browser — nothing leaves your device until you tap Save, and the original is never overwritten. It measures short-term loudness and rides the gain toward your target (Podcast preset -16 LUFS), up to the gain range you allow (plus/minus 12 dB max), with lookahead smoothing so the fader starts moving before a quiet or loud passage arrives. Pauses and room tone are frozen: the gain holds through gaps instead of swelling the noise floor. Presets: Podcast, Interview (two voices at different levels, wider range and brisker fader), Gentle and Strong, plus target, range and fader-speed sliders. The gain-curve graph shows exactly what the fader will do before you render, and after rendering you get integrated loudness and loudness range before and after — a smaller range means steadier speech. Save to My Library labelled like 'Levelled · Podcast', download WAV/MP3, or send to Timeline. Honest limits: this rides overall level over seconds, it is not compression — peaks and within-word dynamics are untouched, so use the Compressor panel for punch — and background noise in quiet passages rises with the voice, so a noisy room wants noise reduction first or a gentler range. Signed out you can render and download; saving needs sign-in.",
     actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
+    id: "mp3-chapters",
+    title: "MP3 chapter markers (embedded chapters)",
+    keywords: [
+      "mp3 chapters",
+      "embedded chapters",
+      "chapter markers",
+      "id3 chapters",
+      "podcast chapters",
+      "chapters in one file",
+      "chap ctoc",
+    ],
+    answer:
+      "The MP3 chapter markers panel on the Studio Sound page (/enhance, under the Voice leveller) embeds chapters inside one MP3 file — ID3 CHAP frames with a CTOC table of contents — free and entirely in your browser, nothing uploaded, works signed out. Upload your own MP3 (existing embedded chapters and tags are read and shown) or render the recording above to MP3 first. Build the list by hand with start times and titles, paste YouTube-format timestamp lines (00:00 Intro), import a chapters.txt, or auto-detect breaks at long pauses. The list is validated before anything writes: first chapter at 00:00, starts strictly increasing and inside the file. Embed, and the panel re-reads the finished file and lists the chapters it finds there as proof, with a player, before you download the chaptered MP3. Existing title/artist/cover tags are preserved and the audio itself is byte-exact — only the tag changes. Apple Podcasts, Overcast, Pocket Casts and most audiobook players show the chapters; honest limit: some players ignore embedded chapters entirely, and YouTube still wants the timestamp lines in your description (the Chapter splitter on the same page makes those).",
+    actions: ["/enhance", "/library"],
   },
   {
     id: "vera-help",
@@ -2743,6 +2759,15 @@ export function instantAnswer(
     )
   ) {
     return topicInstant(topicById("speed-change"));
+  }
+  // MP3-chapters cues: "embed chapters in my mp3", "podcast
+  // chapter markers" — before chapter-splitter/tag-editor neighbours.
+  if (
+    /\b(mp3 chapters?|embedded chapters?|embed (the )?chapters|id3 chapters?|chapter markers? (in|inside|for)|podcast chapters?|chapters? inside (one|a|the|my) (mp3|file)|chap\/?ctoc)\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("mp3-chapters"));
   }
   // Chapter-splitter cues: "split my recording into chapters",
   // "YouTube chapters" — before clip/silence/batch chapter wording.
