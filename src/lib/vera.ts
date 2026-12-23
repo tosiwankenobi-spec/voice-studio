@@ -1481,7 +1481,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "which tool",
     ],
     answer:
-      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits. Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 49 free tools (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more), each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
+      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits. Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 50 free tools (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more), each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
@@ -2413,6 +2413,25 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
+    id: "harmony-maker",
+    title: "Harmony maker",
+    keywords: [
+      "harmony maker",
+      "add harmony",
+      "harmony vocals",
+      "vocal harmony",
+      "third above",
+      "fifth above",
+      "octave harmony",
+      "harmonizer",
+      "backing vocals",
+      "choir effect",
+    ],
+    answer:
+      "The Harmony maker panel on the Studio Sound page (/enhance, under Vocal doubler; also its own page at /tools/harmony-maker) adds harmony voices to a vocal, free and entirely in your browser — nothing leaves your device until you tap Save. Pick up to three fixed intervals (octave down, fifth below, third below, third above, fifth above, octave up); each is a pitch-shifted copy of the voice mixed under the dry take at your level and spread across the stereo field — mono recordings render stereo out with the dry voice centre, stereo keeps its dry image. Presets: Octave double, Third above, Fifth stack, and Choir-ish (honestly an approximation, not real voices). A/B original vs harmonies, download WAV/MP3, save labelled like 'Harmony · +3rd + +5th', or send to Timeline. Honest limits: the interval is fixed, so the harmony follows the melody and lands on wrong notes where it moves against the key — not a key-aware harmonizer, not autotune — and formants shift with pitch, so octaves sound smaller or bigger, not like another singer; a clean single vocal works best. Shifting the whole voice instead of adding harmonies is the Pitch shifter; thickening without new notes is the Vocal doubler. Signed out you can render and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
     id: "support-contact",
     title: "Contact support",
     keywords: [
@@ -3217,6 +3236,17 @@ export function instantAnswer(
     )
   ) {
     return topicInstant(topicById("eq"));
+  }
+  // Harmony maker cues: "add harmony vocals", "third above my
+  // vocal", "harmonizer" — before vocal-doubler/pitch-shift
+  // neighbours (double-tracking stays doubler, shifting the whole
+  // voice stays pitch shifter).
+  if (
+    /\b(harmony maker|add (a |some )?harmon(y|ies)|harmon(y|ies) (vocals?|voices?|for|on)|vocal harmon(y|ies)|harmoni[sz]er|third above|fifth above|octave harmony|backing vocals?|choir (effect|vocals?|voices?)|sing (a )?harmony)\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("harmony-maker"));
   }
   // Vocal doubler cues: "double-track my vocal", "thicken my
   // voice", "ADT" — before effects-rack/stereo-imager neighbours

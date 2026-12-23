@@ -66,6 +66,7 @@ import { ClipSyncFinder } from "@/components/ClipSyncFinder";
 import { LoudnessMatch } from "@/components/LoudnessMatch";
 import { EqMatch } from "@/components/EqMatch";
 import { VocalDoubler } from "@/components/VocalDoubler";
+import { HarmonyMaker } from "@/components/HarmonyMaker";
 import { MidSideEq } from "@/components/MidSideEq";
 import { WindRemover } from "@/components/WindRemover";
 import { ToolFinder } from "@/components/ToolFinder";
@@ -899,6 +900,7 @@ export function StudioSound({ onlyTool }: { onlyTool?: string } = {}) {
       {panel("loudness-match", "Loudness match", <LoudnessMatch source={source} />)}
       {panel("eq-match", "EQ match", <EqMatch source={source} />)}
       {panel("vocal-doubler", "Vocal doubler (ADT)", <VocalDoubler source={source} />)}
+      {panel("harmony-maker", "Harmony maker", <HarmonyMaker source={source} />)}
     </div>
   );
 }

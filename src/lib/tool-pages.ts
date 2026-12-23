@@ -1128,4 +1128,24 @@ export const TOOL_PAGES: Record<string, ToolPageContent> = {
       },
     ],
   },
+  "harmony-maker": {
+    title: "Harmony Maker — Add Harmony Vocals Free | Vocalis",
+    description:
+      "Add third, fifth and octave harmony voices to a vocal free in your browser: up to three pitch-shifted harmonies spread across stereo, presets from octave double to choir-ish.",
+    heading: "Harmony maker",
+    intro:
+      "A lead vocal that wants company — a chorus that should lift, a line that begs for a third above. This panel pitch-shifts copies of your voice to fixed musical intervals (octave down, fifth and third below, third and fifth above, octave up — up to three at once), mixes them under the dry take and spreads them across the stereo field. Mono recordings come out stereo; stereo keeps its image. Presets run from a quiet octave double to a wide choir-ish stack.",
+    action:
+      "Add your recording above, pick a preset or toggle up to three intervals yourself, then set harmony level and stereo spread. A/B against the original, listen for wrong notes where the melody moves against the key, then download or save.",
+    faqs: [
+      {
+        q: "Will the harmonies always fit my song's key?",
+        a: "No — honestly, they can't. The interval is fixed, so the harmony follows your melody note-for-note: a third above is always a major third, even where the song wants a minor one, and lines that move against the key produce wrong harmony notes. This is not a key-aware harmonizer and not autotune. It works best on simple, diatonic lines; check each phrase by ear and drop the level where it clashes.",
+      },
+      {
+        q: "Why does the octave harmony sound like a different-sized singer?",
+        a: "Formants shift with the pitch. The shifter moves the whole voice up or down, resonances included, so an octave up sounds smaller and brighter (chipmunk-leaning) and an octave down bigger and darker. At low levels under the dry voice it reads as thickness; soloed, nobody would mistake it for a second singer. Thirds and fifths shift formants less and usually sit more naturally.",
+      },
+    ],
+  },
 };

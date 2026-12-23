@@ -679,6 +679,25 @@ export const STUDIO_TOOLS: StudioTool[] = [
       "fake double",
     ],
   },
+  {
+    id: "harmony-maker",
+    slug: "harmony-maker",
+    name: "Harmony maker",
+    category: "Effects",
+    blurb: "Add third, fifth and octave harmony voices to a vocal",
+    keywords: [
+      "harmony maker",
+      "add harmony",
+      "harmony vocals",
+      "vocal harmony",
+      "third above",
+      "fifth above",
+      "octave harmony",
+      "harmonizer",
+      "backing vocals",
+      "choir effect",
+    ],
+  },
 ];
 
 export const toolById = (id: string): StudioTool | undefined =>

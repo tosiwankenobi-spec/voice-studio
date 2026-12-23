@@ -301,6 +301,9 @@ describe("Vera instant answers", () => {
     expect(instantAnswer("How do I double-track my vocal?", "/")?.topicId).toBe("vocal-doubler");
     expect(instantAnswer("Thicken my voice with ADT", "/")?.topicId).toBe("vocal-doubler");
     expect(instantAnswer("Make my vocal wider", "/")?.topicId).toBe("vocal-doubler");
+    expect(instantAnswer("Add harmony vocals to my recording", "/")?.topicId).toBe("harmony-maker");
+    expect(instantAnswer("I want a third above my vocal", "/")?.topicId).toBe("harmony-maker");
+    expect(instantAnswer("Is there a harmonizer?", "/")?.topicId).toBe("harmony-maker");
     // Neighbours stay put: slapback/reverb are effects rack, stereo
     // width shaping is the stereo imager.
     expect(instantAnswer("Add a slapback echo", "/")?.topicId).toBe("effects-rack");
