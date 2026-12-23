@@ -303,6 +303,24 @@ export const STUDIO_TOOLS: StudioTool[] = [
       "crossover",
     ],
   },
+  {
+    id: "voice-leveller",
+    name: "Voice leveller",
+    category: "Clean up",
+    blurb: "Ride speech levels to a loudness target",
+    keywords: [
+      "voice leveller",
+      "voice leveler",
+      "level rider",
+      "gain riding",
+      "quiet guest",
+      "one voice quieter",
+      "interview levels",
+      "even out voices",
+      "speech levels",
+      "level riding",
+    ],
+  },
 ];
 
 export const toolById = (id: string): StudioTool | undefined =>

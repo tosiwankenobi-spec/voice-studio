@@ -34,8 +34,9 @@ function EnhancePage() {
           timeline with true-peak meter, a de-clipper for clipped peaks, a click & pop remover and
           an ACX / Audible audiobook compliance checker and a batch loudness normalizer for bringing
           many files to one target a saturation & warmth exciter for tape/tube harmonic colour and a
-          multiband compressor for per-band dynamics — find any of them with the sticky tool index
-          at the top. All on this device, free, no credits.
+          multiband compressor for per-band dynamics and a voice leveller that rides speech levels
+          to a loudness target — find any of them with the sticky tool index at the top. All on this
+          device, free, no credits.
         </p>
         <div className="mt-5">
           <StudioSound />

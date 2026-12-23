@@ -2081,6 +2081,23 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
+    id: "voice-leveller",
+    title: "Voice leveller",
+    keywords: [
+      "voice leveller",
+      "voice leveler",
+      "level rider",
+      "gain riding",
+      "quiet guest",
+      "one voice quieter",
+      "interview levels",
+      "even out voices",
+    ],
+    answer:
+      "The Voice leveller panel on the Studio Sound page (/enhance, under the Multiband compressor) is a slow automatic fader for speech, free and entirely in your browser — nothing leaves your device until you tap Save, and the original is never overwritten. It measures short-term loudness and rides the gain toward your target (Podcast preset -16 LUFS), up to the gain range you allow (plus/minus 12 dB max), with lookahead smoothing so the fader starts moving before a quiet or loud passage arrives. Pauses and room tone are frozen: the gain holds through gaps instead of swelling the noise floor. Presets: Podcast, Interview (two voices at different levels, wider range and brisker fader), Gentle and Strong, plus target, range and fader-speed sliders. The gain-curve graph shows exactly what the fader will do before you render, and after rendering you get integrated loudness and loudness range before and after — a smaller range means steadier speech. Save to My Library labelled like 'Levelled · Podcast', download WAV/MP3, or send to Timeline. Honest limits: this rides overall level over seconds, it is not compression — peaks and within-word dynamics are untouched, so use the Compressor panel for punch — and background noise in quiet passages rises with the voice, so a noisy room wants noise reduction first or a gentler range. Signed out you can render and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
     id: "vera-help",
     title: "About Vera",
     keywords: ["vera", "who are you", "help agent", "assistant", "chatbot", "ask vera"],
@@ -2537,6 +2554,15 @@ export function instantAnswer(
     /\b(make|add|put|use|tag|last line|first line|ending|beginning)\b/.test(norm)
   ) {
     return topicInstant(topicById("emotion-tags"));
+  }
+  // Voice leveller cues: "one voice is quieter than the other",
+  // "level rider for my interview" — before multiband/compressor.
+  if (
+    /\b(voice levell?er|level rider|gain riding|ride (the )?levels|one (voice|speaker|host|guest) (is )?(much )?(quieter|louder)|quiet(er)? (guest|host|speaker|voice)|interview levels|even out (the )?(voices|speakers|interview))\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("voice-leveller"));
   }
   // Multiband cues: "multiband compressor", "compress just the
   // bass" — before saturation/compressor neighbours.
