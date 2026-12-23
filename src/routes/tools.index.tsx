@@ -6,7 +6,7 @@ import { publicSeoHead, vocalisCanonical } from "@/lib/seo";
 import { STUDIO_TOOLS, TOOL_CATEGORIES, searchTools, type ToolCategory } from "@/lib/tool-finder";
 import { EXTRA_FREE_TOOLS } from "@/lib/tool-pages";
 
-const TITLE = "Free Audio Tools — 47 Browser Tools, No Sign-Up | Vocalis";
+const TITLE = "Free Audio Tools — 48 Browser Tools, No Sign-Up | Vocalis";
 const DESCRIPTION =
   "Free audio tools that run in your browser: noise reduction, de-esser, ACX checker, loudness normalizer, vocal remover, audio converter and more. No sign-up, files stay on your device.";
 

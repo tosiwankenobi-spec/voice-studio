@@ -172,7 +172,8 @@ export function bandCoefficients(band: EqBand, gainDb: number, sampleRate: numbe
   };
 }
 
-function applyBiquad(channels: Float32Array[], f: Biquad): Float32Array[] {
+/** Apply one biquad to every channel (shared with mid/side EQ). */
+export function applyBiquad(channels: Float32Array[], f: Biquad): Float32Array[] {
   return channels.map((ch) => {
     const out = new Float32Array(ch.length);
     let x1 = 0,

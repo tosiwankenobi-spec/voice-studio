@@ -590,6 +590,24 @@ export const STUDIO_TOOLS: StudioTool[] = [
       "pitch graph",
     ],
   },
+  {
+    id: "mid-side-eq",
+    slug: "mid-side-eq",
+    name: "Mid/side EQ",
+    category: "Effects",
+    blurb: "EQ the centre vocal and the stereo width separately",
+    keywords: [
+      "mid side eq",
+      "mid/side",
+      "m/s eq",
+      "centre vocal eq",
+      "center vocal eq",
+      "stereo width eq",
+      "mono safe bass",
+      "side lows",
+      "widen chorus",
+    ],
+  },
 ];
 
 export const toolById = (id: string): StudioTool | undefined =>

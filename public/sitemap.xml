@@ -61,4 +61,5 @@
   <url><loc>https://vocalis.verolane.ca/tools/auto-eq-voice</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://vocalis.verolane.ca/tools/dc-offset-fixer</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://vocalis.verolane.ca/tools/vocal-pitch-tracker</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://vocalis.verolane.ca/tools/mid-side-eq</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
 </urlset>

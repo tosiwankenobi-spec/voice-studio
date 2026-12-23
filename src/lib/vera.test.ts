@@ -279,6 +279,13 @@ describe("Vera instant answers", () => {
       "dc-offset-fixer",
     );
     expect(instantAnswer("My waveform is off centre", "/")?.topicId).toBe("dc-offset-fixer");
+    expect(instantAnswer("How do I use mid/side EQ?", "/")?.topicId).toBe("mid-side-eq");
+    expect(instantAnswer("Make my bass mono-safe", "/")?.topicId).toBe("mid-side-eq");
+    expect(instantAnswer("EQ the centre vocal without touching the reverb", "/")?.topicId).toBe(
+      "mid-side-eq",
+    );
+    // Neighbours stay put: overall tone and width-only are other tools.
+    expect(instantAnswer("How does the stereo imager work?", "/")?.topicId).toBe("stereo-imager");
     expect(instantAnswer("What note am I singing?", "/")?.topicId).toBe("vocal-pitch-tracker");
     expect(instantAnswer("Show me the pitch contour of my voice", "/")?.topicId).toBe(
       "vocal-pitch-tracker",

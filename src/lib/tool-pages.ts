@@ -1028,4 +1028,24 @@ export const TOOL_PAGES: Record<string, ToolPageContent> = {
       },
     ],
   },
+  "mid-side-eq": {
+    title: "Mid/Side EQ — Centre & Width Tone Shaping Free | Vocalis",
+    description:
+      "EQ the centre vocal and the stereo width separately, free in your browser: mid/side 3-band EQ with mono-safe bass and centre clarity presets, solo checks, WAV/MP3 export.",
+    heading: "Mid/side EQ",
+    intro:
+      "A normal EQ treats the whole stereo mix as one sound. Mid/side EQ splits it first: the mid signal is what left and right share — usually the lead vocal and the bass — and the side signal is what differs, the reverb, chorus and wide backing parts. Each gets its own low, mid and high band, so you can lift centre presence without brightening the reverb, or cut wide lows so the bass survives a phone speaker.",
+    action:
+      "Start from a preset — Centre vocal clarity, Wider chorus or Mono-safe bass — then use the Mid only and Side only diagnostic solos to hear what each half contains before you commit. A/B against the original, check big side boosts in mono, then download or save.",
+    faqs: [
+      {
+        q: "Is this separating the vocal from the music?",
+        a: "No — it is tone shaping, not stem separation. Centre content is not perfectly isolated: anything panned partway leaks into both mid and side, so boosting mid presence also lifts whatever else sits near the centre. What it does well is broad balance moves — clearer centre, wider edges, mono-safe lows — without touching the parts you leave flat.",
+      },
+      {
+        q: "Why does the side-only solo sound hollow and phasey?",
+        a: "Because the side signal is the difference between left and right, played back anti-phase. On its own it always sounds strange; it is a diagnostic for hearing what lives in the width — reverb tails, backing vocals, stereo effects — not a mix anyone should listen to. Saving and downloading always render the full mix, never the solo.",
+      },
+    ],
+  },
 };

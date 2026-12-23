@@ -1481,7 +1481,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "which tool",
     ],
     answer:
-      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits. Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 44 free tools (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more), each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
+      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits. Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 45 free tools (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more), each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
@@ -2334,6 +2334,21 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance"],
   },
   {
+    id: "mid-side-eq",
+    title: "Mid/side EQ",
+    keywords: [
+      "mid side eq",
+      "mid/side",
+      "centre vocal",
+      "center vocal",
+      "mono safe bass",
+      "stereo width eq",
+    ],
+    answer:
+      "The Mid/side EQ panel on the Studio Sound page (/enhance, under Vocal pitch tracker; also its own page at /tools/mid-side-eq) EQs the centre and the stereo edges separately, free and entirely in your browser — nothing leaves your device until you tap Save, and the original is never overwritten. Stereo is split into mid (what left and right share — usually the vocal and bass) and side (what differs — reverb, chorus, wide backing), each with low shelf 150 Hz, mid 1 kHz and high shelf 8 kHz bands at ±12 dB. Presets: Centre vocal clarity, Wider chorus, Mono-safe bass (cuts side lows so bass survives mono playback), Flat is an exact copy. Mid-only and side-only diagnostic solos let you hear each half; saving and downloading always render the full mix. Save to My Library labelled like 'Mid/side EQ · Mono-safe bass', download WAV/MP3, or send to Timeline. Honest limits: centre content is not perfectly isolated — panned elements leak into both halves — so this is tone shaping, not stem separation, and big side boosts deserve a mono check on a phone speaker. Mono recordings have no side signal and honestly say so. Overall tone is the 5-band EQ; width and mono-compatibility shaping without EQ is the Stereo imager. Signed out you can render and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
     id: "support-contact",
     title: "Contact support",
     keywords: [
@@ -2820,6 +2835,16 @@ export function instantAnswer(
     )
   ) {
     return topicInstant(topicById("support-contact"));
+  }
+  // Mid/side EQ cues: "mid/side eq", "mono-safe bass", "eq the
+  // centre vocal" — before eq/stereo-imager neighbours (overall
+  // tone stays 5-band EQ, width-only stays stereo imager).
+  if (
+    /\b(mid[-\/ ]?side( eq)?|m\/s eq|(mono[- ]safe( bass)?|bass mono[- ]safe)|side (lows|bass|channel) (cut|eq)|eq (the )?(centre|center) (vocal|voice)|centre (vocal|voice) (clarity|eq)|center (vocal|voice) (clarity|eq)|widen (the )?(chorus|backing|reverb)|stereo width eq)\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("mid-side-eq"));
   }
   // Vocal pitch tracker cues: "what note am I singing", "pitch
   // contour" — before bpm-key/pitch-shift neighbours (song key
