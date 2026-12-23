@@ -372,12 +372,13 @@ describe("Vera instant answers", () => {
     expect(instantAnswer("Widen the stereo image", "/")?.topicId).toBe("stereo-tools");
     // Neighbour stays put: constant speed is the speed changer.
     expect(instantAnswer("Speed up my recording", "/")?.topicId).toBe("speed-change");
-    // Echo/delay cues land on the dedicated maker; reverb stays rack.
+    // Echo/delay cues land on the dedicated maker; reverb lands
+    // on the reverb maker.
     expect(instantAnswer("Add a slapback echo", "/")?.topicId).toBe("echo-delay");
     expect(instantAnswer("I want a ping pong delay", "/")?.topicId).toBe("echo-delay");
     expect(instantAnswer("Dotted eighth delay at 120 bpm", "/")?.topicId).toBe("echo-delay");
     expect(instantAnswer("Dub echo please", "/")?.topicId).toBe("echo-delay");
-    expect(instantAnswer("Add some reverb", "/")?.topicId).toBe("effects-rack");
+    expect(instantAnswer("Add some reverb", "/")?.topicId).toBe("reverb-maker");
     // Neighbours stay put: one clip's tone is auto EQ (asserted
     // above), levels are loudness match (asserted above).
     // Neighbours stay put: many files to one target is batch,
@@ -558,12 +559,20 @@ describe("Vera instant answers", () => {
     );
   });
 
-  it("routes reverb to the effects rack and echo to the delay maker, neighbours unchanged", () => {
+  it("routes reverb to the reverb maker and echo to the delay maker, neighbours unchanged", () => {
     expect(instantAnswer("How do I add reverb to my recording?", "/")?.topicId).toBe(
-      "effects-rack",
+      "reverb-maker",
     );
     expect(instantAnswer("Make it sound like a cathedral", "/enhance")?.topicId).toBe(
-      "effects-rack",
+      "reverb-maker",
+    );
+    expect(instantAnswer("I want a plate reverb", "/")?.topicId).toBe("reverb-maker");
+    // Neighbours stay put: reverse swell and slowed genre reverb.
+    expect(instantAnswer("I want reverse reverb swell into the vocal", "/")?.topicId).toBe(
+      "reverse-swell",
+    );
+    expect(instantAnswer("Make a slowed + reverb version of my song", "/")?.topicId).toBe(
+      "slowed-reverb",
     );
     expect(instantAnswer("Can I get a cave echo on this clip?", "/")?.topicId).toBe("echo-delay");
     // Pitch, speed and identity questions still go to their own tools.
@@ -617,7 +626,7 @@ describe("Vera instant answers", () => {
     );
     // Reverb, pitch and identity questions still go to their own tools.
     expect(instantAnswer("How do I add reverb to my recording?", "/")?.topicId).toBe(
-      "effects-rack",
+      "reverb-maker",
     );
     // Old-radio aging is the Vinyl & lo-fi maker now.
     expect(instantAnswer("Make it sound like an old radio", "/")?.topicId).toBe("vinyl-lofi");

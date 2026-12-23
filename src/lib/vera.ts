@@ -233,7 +233,7 @@ export const VERA_PAGES: Record<VeraRoute, VeraPage> = {
     route: "/enhance",
     label: "Studio Sound",
     greeting:
-      "You're in Studio Sound. 59 tools run free on your device, plus paid AI voice isolation (20 credits/min) — ask me about presets, loudness targets, or what the measurements mean.",
+      "You're in Studio Sound. 65 tools run free on your device, plus paid AI voice isolation (20 credits/min) — ask me about presets, loudness targets, or what the measurements mean.",
     suggestions: [
       "How does Studio Sound enhance my recording?",
       "What loudness should a podcast be?",
@@ -1485,7 +1485,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "which tool",
     ],
     answer:
-      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits (the one paid exception is AI voice isolation, below). Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 62 tools — 61 free (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more) plus paid AI voice isolation (20 credits/min, audio sent to ElevenLabs) — each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
+      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits (the one paid exception is AI voice isolation, below). Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 63 tools — 62 free (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more) plus paid AI voice isolation (20 credits/min, audio sent to ElevenLabs) — each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
@@ -2463,7 +2463,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "whoosh into",
     ],
     answer:
-      "The Reverse swell maker panel on the Studio Sound page (/enhance, under Harmony maker; also its own page at /tools/reverse-swell) makes the classic reverse-reverb swell, free and entirely in your browser — nothing leaves your device until you tap Save. Your recording is reversed, convolved with a generated stereo impulse, and reversed back, so the reverb tail rises INTO each sound instead of trailing it; the dry take stays on top and the output runs longer by the swell length (0.5–6 seconds) so the first rise has room. Mono renders stereo out, stereo keeps its image. Presets: Vocal swell, Ghost intro, Cinematic rise, and Subtle glue, plus a trim for clips whose first phrase starts late. A/B original vs swell, download WAV/MP3, save labelled like 'Reverse swell · Ghost intro', or send to Timeline. Honest limits: the impulse is generated noise, not a real room, and it works best on sparse phrases — dense, continuous audio turns to wash. Plain backwards playback and loops are Reverse & loop; ordinary trailing reverb is the Effects rack. Signed out you can render and download; saving needs sign-in.",
+      "The Reverse swell maker panel on the Studio Sound page (/enhance, under Harmony maker; also its own page at /tools/reverse-swell) makes the classic reverse-reverb swell, free and entirely in your browser — nothing leaves your device until you tap Save. Your recording is reversed, convolved with a generated stereo impulse, and reversed back, so the reverb tail rises INTO each sound instead of trailing it; the dry take stays on top and the output runs longer by the swell length (0.5–6 seconds) so the first rise has room. Mono renders stereo out, stereo keeps its image. Presets: Vocal swell, Ghost intro, Cinematic rise, and Subtle glue, plus a trim for clips whose first phrase starts late. A/B original vs swell, download WAV/MP3, save labelled like 'Reverse swell · Ghost intro', or send to Timeline. Honest limits: the impulse is generated noise, not a real room, and it works best on sparse phrases — dense, continuous audio turns to wash. Plain backwards playback and loops are Reverse & loop; ordinary trailing reverb is the Reverb maker. Signed out you can render and download; saving needs sign-in.",
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
@@ -2564,7 +2564,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "underwater effect",
     ],
     answer:
-      "The Slowed + reverb maker panel on the Studio Sound page (/enhance, under 8D audio maker; also its own page at /tools/slowed-reverb) makes the viral slowed-down edit, free and entirely in your browser — nothing leaves your device until you tap Save. It is honest varispeed: the speed slider (0.6x–1.4x) moves pitch with tempo like slowing a record, because that deepened pitch is the sound. Add generated-impulse convolution reverb (amount and decay sliders) and a bass shelf. Presets: Slowed + reverb, Sped up + reverb, Dreamy, and Underwater. Output length changes with speed and extends by the reverb tail, shown before rendering. A/B, download WAV/MP3, save labelled like 'Slowed + reverb · 0.85x', or send to Timeline. Honest limits: the reverb is a generated impulse, not a real hall, and pitch follows speed — for slower at the original pitch use the Speed changer keep-pitch mode; plain reverb without the slowdown is the Effects rack. Only transform audio you have the rights to. Signed out you can render and download; saving needs sign-in.",
+      "The Slowed + reverb maker panel on the Studio Sound page (/enhance, under 8D audio maker; also its own page at /tools/slowed-reverb) makes the viral slowed-down edit, free and entirely in your browser — nothing leaves your device until you tap Save. It is honest varispeed: the speed slider (0.6x–1.4x) moves pitch with tempo like slowing a record, because that deepened pitch is the sound. Add generated-impulse convolution reverb (amount and decay sliders) and a bass shelf. Presets: Slowed + reverb, Sped up + reverb, Dreamy, and Underwater. Output length changes with speed and extends by the reverb tail, shown before rendering. A/B, download WAV/MP3, save labelled like 'Slowed + reverb · 0.85x', or send to Timeline. Honest limits: the reverb is a generated impulse, not a real hall, and pitch follows speed — for slower at the original pitch use the Speed changer keep-pitch mode; plain reverb without the slowdown is the Reverb maker. Only transform audio you have the rights to. Signed out you can render and download; saving needs sign-in.",
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
@@ -2628,7 +2628,25 @@ export const VERA_TOPICS: VeraTopic[] = [
       "echo maker",
     ],
     answer:
-      "The Echo & delay maker panel on the Studio Sound page (/enhance, under Chipmunk voice maker; also its own page at /tools/echo-delay) is the dedicated feedback delay, free and entirely in your browser — nothing leaves your device until you tap Save. Time in milliseconds or synced to BPM (quarter, dotted eighth, eighth, sixteenth), feedback for how many repeats, mix, darkening so each repeat loses top end, and ping-pong so echoes bounce left-right-left (mono renders stereo out, dry centre). Presets: Slapback, Dotted eighth, Dub echo, and Canyon. The render extends past the clip end for the tail, capped at 10 seconds. A/B original vs render, download WAV/MP3, save labelled like 'Echo · Dub echo', or send to Timeline. Honest limits: classic feedback delay, not a modelled tape machine or a real space, and high feedback on dense audio turns to wash. Quick preset echoes and reverb spaces also live in the Effects rack; a single thickening bounce with no repeats is the Vocal doubler. Signed out you can render and download; saving needs sign-in.",
+      "The Echo & delay maker panel on the Studio Sound page (/enhance, under Chipmunk voice maker; also its own page at /tools/echo-delay) is the dedicated feedback delay, free and entirely in your browser — nothing leaves your device until you tap Save. Time in milliseconds or synced to BPM (quarter, dotted eighth, eighth, sixteenth), feedback for how many repeats, mix, darkening so each repeat loses top end, and ping-pong so echoes bounce left-right-left (mono renders stereo out, dry centre). Presets: Slapback, Dotted eighth, Dub echo, and Canyon. The render extends past the clip end for the tail, capped at 10 seconds. A/B original vs render, download WAV/MP3, save labelled like 'Echo · Dub echo', or send to Timeline. Honest limits: classic feedback delay, not a modelled tape machine or a real space, and high feedback on dense audio turns to wash. Quick preset echoes also live in the Effects rack, and ordinary reverb is the Reverb maker; a single thickening bounce with no repeats is the Vocal doubler. Signed out you can render and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
+    id: "reverb-maker",
+    title: "Reverb maker",
+    keywords: [
+      "add reverb",
+      "reverb effect",
+      "reverb maker",
+      "cathedral reverb",
+      "hall reverb",
+      "room reverb",
+      "plate reverb",
+      "spring reverb",
+      "convolution reverb",
+    ],
+    answer:
+      "The Reverb maker panel on the Studio Sound page (/enhance, under Echo & delay maker; also its own page at /tools/reverb-maker) is the dedicated convolution reverb, free and entirely in your browser — nothing leaves your device until you tap Save. Space presets: Small room, Hall, Cathedral, Plate-ish and Spring-ish (approximations, labelled as such), with decay, pre-delay so words stay clear of the wash, damping for a darker tail, mix and stereo width (mono renders stereo out, dry centre). The render extends past the clip end for the tail. A/B original vs render, download WAV/MP3, save labelled like 'Reverb · Hall', or send to Timeline. Honest limits: the impulses are generated, not recordings of real spaces, so it is a smooth wash rather than a recognisable room. Reverb that swells INTO each sound is the Reverse swell maker; slowed-down genre reverb is Slowed + reverb; quick preset spaces also live in the Effects rack. Signed out you can render and download; saving needs sign-in.",
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
@@ -3565,7 +3583,7 @@ export function instantAnswer(
   }
   // Vocal doubler cues: "double-track my vocal", "thicken my
   // voice", "ADT" — before effects-rack/stereo-imager neighbours
-  // (reverb stays effects rack, echo/slapback go to echo-delay, widening a stereo mix
+  // (reverb goes to reverb-maker, echo/slapback go to echo-delay, widening a stereo mix
   // stays stereo imager).
   if (
     /\b(vocal doubler|double[- ]?track(ing|ed)?|artificial double|\badt\b|thicken (my|the|this) (voice|vocal|vocals|recording)|make (my|the) (voice|vocal) (thicker|bigger|wider)|chorus[- ]voice|fake double|double (my|the) (voice|vocal|vocals))\b/.test(
@@ -3576,7 +3594,7 @@ export function instantAnswer(
   }
   // Echo/delay cues: "add echo", "ping pong delay", "dub echo",
   // "dotted eighth" — before effects-rack neighbours (reverb
-  // spaces stay rack, single thickening bounce stays doubler,
+  // goes to reverb-maker below, single bounce stays doubler,
   // ping-pong loop stays reverse/loop below via "loop" wording).
   if (
     /\b(echo (effect|maker|delay)|delay (effect|maker|pedal)|add (some |an )?echo|ping[- ]pong (delay|echo)|dub echo|dotted eighth( delay| echo)?|bpm (sync )?(delay|echo)|slapback( echo| delay)?|cave echo|echo (on|for) (my|the) (voice|vocal|recording|clip|guitar))\b/.test(
@@ -3585,10 +3603,21 @@ export function instantAnswer(
   ) {
     return topicInstant(topicById("echo-delay"));
   }
-  // Effects-rack cues: "add reverb", "cave echo", "sound like a
-  // cathedral" — before pitch/speed so space words land here.
+  // Reverb-maker cues: "add reverb", "cathedral reverb", "sound
+  // like a hall" — normal trailing reverb lands here, before the
+  // effects-rack neighbours (reverse swell and slowed + reverb
+  // matched earlier above; stadium/radio stay rack).
   if (
-    /\b(effects rack|add (some )?reverb|reverb (effect|on)|stadium (pa|sound|echo)|old radio( voice| sound)?|sound like (a |an )?(cathedral|hall|cave|stadium|radio)|make (it|my voice|the recording) sound like (a |an )?(cathedral|hall|cave|stadium))\b/.test(
+    /\b(reverb maker|add (some |a )?reverb|reverb (effect|on|for)|convolution reverb|(cathedral|hall|room|plate|spring) reverb|sound like (a |an )?(cathedral|hall|cave)|make (it|my voice|the recording) sound like (a |an )?(cathedral|hall|cave))\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("reverb-maker"));
+  }
+  // Effects-rack cues: "effects rack", "stadium sound", "old
+  // radio" — before pitch/speed so space words land here.
+  if (
+    /\b(effects rack|stadium (pa|sound|echo)|old radio( voice| sound)?|sound like (a |an )?(stadium|radio)|make (it|my voice|the recording) sound like (a |an )?stadium)\b/.test(
       norm,
     )
   ) {

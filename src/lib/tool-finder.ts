@@ -909,6 +909,24 @@ export const STUDIO_TOOLS: StudioTool[] = [
       "echo maker",
     ],
   },
+  {
+    id: "reverb-maker",
+    slug: "reverb-maker",
+    name: "Reverb maker",
+    category: "Effects",
+    blurb: "Convolution reverb: room, hall, cathedral, plate and spring spaces",
+    keywords: [
+      "add reverb",
+      "reverb effect",
+      "reverb maker",
+      "cathedral reverb",
+      "hall reverb",
+      "room reverb",
+      "plate reverb",
+      "spring reverb",
+      "convolution reverb",
+    ],
+  },
 ];
 
 export const toolById = (id: string): StudioTool | undefined =>

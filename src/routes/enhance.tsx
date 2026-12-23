@@ -8,7 +8,7 @@ export const Route = createFileRoute("/enhance")({
     publicSeoHead({
       title: "Studio Sound — Vocalis by Verolane",
       description:
-        "62 Studio Sound tools sharing one recording: 61 free in your browser plus paid AI voice isolation (20 credits/min). Noise gate, presence EQ, de-ess, compression and loudness normalize with measured before/after stats.",
+        "63 Studio Sound tools sharing one recording: 62 free in your browser plus paid AI voice isolation (20 credits/min). Noise gate, presence EQ, de-ess, compression and loudness normalize with measured before/after stats.",
       path: "/enhance",
     }),
   component: EnhancePage,
@@ -23,7 +23,7 @@ function EnhancePage() {
           Studio <span className="text-primary">Sound</span>
         </h1>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-          62 audio tools sharing one recording — 61 free on this device with no credits, plus paid
+          63 audio tools sharing one recording — 62 free on this device with no credits, plus paid
           AI voice isolation (20 credits/min, sent to ElevenLabs). Repair, cleanup, editing,
           effects, analysis and export. Find one with the tool index below, or open any tool on its
           own shareable page from the{" "}

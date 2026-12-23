@@ -79,6 +79,7 @@ import { RobotVoice } from "@/components/RobotVoice";
 import { DeepVoice } from "@/components/DeepVoice";
 import { ChipmunkVoice } from "@/components/ChipmunkVoice";
 import { EchoDelay } from "@/components/EchoDelay";
+import { ReverbMaker } from "@/components/ReverbMaker";
 import { MidSideEq } from "@/components/MidSideEq";
 import { WindRemover } from "@/components/WindRemover";
 import { ToolFinder } from "@/components/ToolFinder";
@@ -943,6 +944,7 @@ export function StudioSound({ onlyTool }: { onlyTool?: string } = {}) {
       {panel("deep-voice", "Deep voice maker", <DeepVoice source={source} />)}
       {panel("chipmunk-voice", "Chipmunk voice maker", <ChipmunkVoice source={source} />)}
       {panel("echo-delay", "Echo & delay maker", <EchoDelay source={source} />)}
+      {panel("reverb-maker", "Reverb maker", <ReverbMaker source={source} />)}
     </div>
   );
 }

@@ -1390,6 +1390,26 @@ export const TOOL_PAGES: Record<string, ToolPageContent> = {
       },
     ],
   },
+  "reverb-maker": {
+    title: "Reverb Maker — Free Room, Hall & Cathedral Reverb | Vocalis",
+    description:
+      "Add reverb free in your browser: convolution room, hall, cathedral, plate-ish and spring-ish spaces with decay, pre-delay and width, WAV/MP3 download.",
+    heading: "Reverb maker",
+    intro:
+      "The dedicated reverb panel: generated-impulse convolution spaces from a close small room through hall and cathedral to plate-ish and spring-ish approximations, with decay, pre-delay so words stay clear of the wash, damping for a darker tail, mix and stereo width. The render extends past the clip end so the tail rings out instead of cutting off. Honest limits: the impulses are generated, not recordings of real spaces. Everything runs in your browser; signed out you can render and download WAV or MP3.",
+    action:
+      "Add your recording above, pick a space or tune decay and mix, A/B, then download or save.",
+    faqs: [
+      {
+        q: "How much reverb should I use?",
+        a: "For voice, start with Small room or Hall at 25–35% mix and a pre-delay around 30 ms so consonants stay clear of the wash. Singing and guitar can take more; cathedral decay past four seconds is an effect, not a polish — phrases bloom into each other. A/B against the original and back off until you miss it when it is gone rather than hear it when it is there.",
+      },
+      {
+        q: "Is this a real cathedral, plate or spring?",
+        a: "No — the impulses are generated noise shaped per space (early reflections, decay curve, damping), not recordings of real architecture or hardware. Plate-ish and Spring-ish are labelled approximations of that character. What you get is a smooth, controllable wash that runs free in your browser; what you do not get is a recognisable famous room.",
+      },
+    ],
+  },
   "voice-isolation": {
     title: "AI Voice Isolation — 20 Credits/Min | Vocalis",
     description:
