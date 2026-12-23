@@ -127,6 +127,14 @@ function ToolPage() {
             <Link to="/tools" className="font-medium text-foreground underline">
               full free-tools index
             </Link>
+            . Something broken on this page?{" "}
+            <Link
+              to="/support"
+              search={{ from: tool.slug }}
+              className="font-medium text-foreground underline"
+            >
+              Contact support
+            </Link>
             .
           </p>
         </section>

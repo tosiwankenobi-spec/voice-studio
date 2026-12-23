@@ -11,6 +11,9 @@ export function SiteFooter() {
         <Link to="/responsible-use" className="hover:text-foreground">
           Responsible use
         </Link>
+        <Link to="/support" className="hover:text-foreground">
+          Support
+        </Link>
         <Link to="/usage" className="hover:text-foreground">
           Usage &amp; credits
         </Link>

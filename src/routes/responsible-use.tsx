@@ -51,7 +51,11 @@ function ResponsibleUse() {
           ))}
         </div>
         <p className="mt-8 text-sm text-muted-foreground">
-          Questions or a report of misuse? Contact Verolane Digital Solutions.{" "}
+          Questions or a report of misuse?{" "}
+          <Link to="/support" className="text-primary hover:underline">
+            Contact Vocalis support
+          </Link>
+          .{" "}
           <Link to="/voices" className="text-primary hover:underline">
             Manage your voices
           </Link>

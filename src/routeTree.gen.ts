@@ -28,6 +28,7 @@ import { Route as ProjectsRouteImport } from './routes/projects'
 import { Route as PronunciationRouteImport } from './routes/pronunciation'
 import { Route as PublishRouteImport } from './routes/publish'
 import { Route as ResponsibleUseRouteImport } from './routes/responsible-use'
+import { Route as SupportRouteImport } from './routes/support'
 import { Route as TeleprompterRouteImport } from './routes/teleprompter'
 import { Route as TemplatesRouteImport } from './routes/templates'
 import { Route as TimelineRouteImport } from './routes/timeline'
@@ -143,6 +144,11 @@ const PublishRoute = PublishRouteImport.update({
 const ResponsibleUseRoute = ResponsibleUseRouteImport.update({
   id: '/responsible-use',
   path: '/responsible-use',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SupportRoute = SupportRouteImport.update({
+  id: '/support',
+  path: '/support',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TeleprompterRoute = TeleprompterRouteImport.update({
@@ -276,6 +282,7 @@ export interface FileRoutesByFullPath {
   '/pronunciation': typeof PronunciationRoute
   '/publish': typeof PublishRoute
   '/responsible-use': typeof ResponsibleUseRoute
+  '/support': typeof SupportRoute
   '/teleprompter': typeof TeleprompterRoute
   '/templates': typeof TemplatesRoute
   '/timeline': typeof TimelineRoute
@@ -318,6 +325,7 @@ export interface FileRoutesByTo {
   '/pronunciation': typeof PronunciationRoute
   '/publish': typeof PublishRoute
   '/responsible-use': typeof ResponsibleUseRoute
+  '/support': typeof SupportRoute
   '/teleprompter': typeof TeleprompterRoute
   '/templates': typeof TemplatesRoute
   '/timeline': typeof TimelineRoute
@@ -362,6 +370,7 @@ export interface FileRoutesById {
   '/pronunciation': typeof PronunciationRoute
   '/publish': typeof PublishRoute
   '/responsible-use': typeof ResponsibleUseRoute
+  '/support': typeof SupportRoute
   '/teleprompter': typeof TeleprompterRoute
   '/templates': typeof TemplatesRoute
   '/timeline': typeof TimelineRoute
@@ -406,6 +415,7 @@ export interface FileRouteTypes {
     | '/pronunciation'
     | '/publish'
     | '/responsible-use'
+    | '/support'
     | '/teleprompter'
     | '/templates'
     | '/timeline'
@@ -448,6 +458,7 @@ export interface FileRouteTypes {
     | '/pronunciation'
     | '/publish'
     | '/responsible-use'
+    | '/support'
     | '/teleprompter'
     | '/templates'
     | '/timeline'
@@ -491,6 +502,7 @@ export interface FileRouteTypes {
     | '/pronunciation'
     | '/publish'
     | '/responsible-use'
+    | '/support'
     | '/teleprompter'
     | '/templates'
     | '/timeline'
@@ -535,6 +547,7 @@ export interface RootRouteChildren {
   PronunciationRoute: typeof PronunciationRoute
   PublishRoute: typeof PublishRoute
   ResponsibleUseRoute: typeof ResponsibleUseRoute
+  SupportRoute: typeof SupportRoute
   TeleprompterRoute: typeof TeleprompterRoute
   TemplatesRoute: typeof TemplatesRoute
   TimelineRoute: typeof TimelineRoute
@@ -687,6 +700,13 @@ declare module '@tanstack/react-router' {
       path: '/responsible-use'
       fullPath: '/responsible-use'
       preLoaderRoute: typeof ResponsibleUseRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/support': {
+      id: '/support'
+      path: '/support'
+      fullPath: '/support'
+      preLoaderRoute: typeof SupportRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/teleprompter': {
@@ -885,6 +905,7 @@ const rootRouteChildren: RootRouteChildren = {
   PronunciationRoute: PronunciationRoute,
   PublishRoute: PublishRoute,
   ResponsibleUseRoute: ResponsibleUseRoute,
+  SupportRoute: SupportRoute,
   TeleprompterRoute: TeleprompterRoute,
   TemplatesRoute: TemplatesRoute,
   TimelineRoute: TimelineRoute,

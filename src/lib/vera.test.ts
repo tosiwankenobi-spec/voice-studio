@@ -267,6 +267,11 @@ describe("Vera instant answers", () => {
     expect(
       instantAnswer("Fill the silent gaps in my podcast with room tone", "/")?.topicId,
     ).toBe("room-tone-matcher");
+    expect(instantAnswer("How do I contact support?", "/")?.topicId).toBe("support-contact");
+    expect(instantAnswer("I want to report a bug", "/")?.topicId).toBe("support-contact");
+    expect(instantAnswer("Can I talk to a human?", "/")?.topicId).toBe("support-contact");
+    expect(instantAnswer("I have a billing question", "/")?.topicId).toBe("support-contact");
+    // Support cues must not hijack tool questions.
     expect(instantAnswer("How do I remove wind noise from my recording?", "/")?.topicId).toBe(
       "wind-remover",
     );

@@ -57,6 +57,7 @@ export const VERA_ROUTES = {
   "/pricing": "See plans & pricing",
   "/auth": "Sign in",
   "/responsible-use": "Read Responsible Use",
+  "/support": "Contact support",
 } as const;
 
 export type VeraRoute = keyof typeof VERA_ROUTES;
@@ -472,6 +473,17 @@ export const VERA_PAGES: Record<VeraRoute, VeraPage> = {
       "What is the consent rule?",
     ],
   },
+  "/support": {
+    route: "/support",
+    label: "Support",
+    greeting:
+      "You're on the support page. I may be able to fix it right here first — describe the problem, or use the form to email Maren at Verolane.",
+    suggestions: [
+      "How do I contact support?",
+      "Something is broken — what should I include?",
+      "How do I report a bug?",
+    ],
+  },
 };
 
 export function pageForPath(pathname: string): VeraPage {
@@ -529,6 +541,8 @@ export const VERA_NUDGES: Record<VeraRoute, string> = {
   "/auth": "Tip: asking me never needs an account — sign in only when you want to create and save.",
   "/responsible-use":
     "Tip: only copy a voice with that person's spoken consent, and label AI voices where required.",
+  "/support":
+    "Tip: include the tool/page, what happened, and your browser/device — that turns a mystery into a fix. Never send your password.",
 };
 
 const creatorPrice = `${formatPlanPrice("creator")}/month + tax`;
@@ -2273,6 +2287,26 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
+    id: "support-contact",
+    title: "Contact support",
+    keywords: [
+      "contact support",
+      "support email",
+      "email support",
+      "report a bug",
+      "report bug",
+      "talk to a human",
+      "talk to someone",
+      "customer support",
+      "get help from a person",
+      "feature request",
+      "billing question",
+    ],
+    answer:
+      "You can reach Vocalis support on the Support page (/support — also linked as 'Support' in the footer of every page). Fill in the short form — topic (bug, tool not working, account & billing, feature request, other), the page or tool, and what happened — and it opens your own email app with the message ready to send to jeff@verolane.ca; nothing is submitted to a server, and there's a copy-message fallback if you have no email app set up. You can also just email jeff@verolane.ca directly with 'Vocalis support' in the subject. Support is run by Maren at Verolane Digital Solutions, a person reads every message, and we aim to reply within a couple of business days. For a bug, include the tool/page, what happened vs what you expected, and your browser/device; for account or billing, include the email you sign in with. Never send your password or payment card details — support will never ask for them. Many how-to questions I can answer right here, free and instantly.",
+    actions: ["/support"],
+  },
+  {
     id: "vera-help",
     title: "About Vera",
     keywords: ["vera", "who are you", "help agent", "assistant", "chatbot", "ask vera"],
@@ -2729,6 +2763,16 @@ export function instantAnswer(
     /\b(make|add|put|use|tag|last line|first line|ending|beginning)\b/.test(norm)
   ) {
     return topicInstant(topicById("emotion-tags"));
+  }
+  // Support cues: "contact support", "report a bug", "talk to a
+  // human" — explicit human-contact intent only, so tool questions
+  // ("the wind remover is broken, how do I...") still route to tools.
+  if (
+    /\b(contact (support|you|someone|a human|the team)|support (email|page|team)|email (support|you)|report (a |the )?bug|talk to (a human|someone|a person)|customer support|feature request|billing (question|problem|issue)|refund)\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("support-contact"));
   }
   // Room tone cues: "room tone", "fill the silent gaps", "patch
   // my edits" — before silence-trim/noise neighbours (shortening
