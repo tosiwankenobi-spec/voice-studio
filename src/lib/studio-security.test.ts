@@ -11,8 +11,30 @@ const state = vi.hoisted(() => ({
   removed: [] as string[],
   heard: "",
   previews: 0,
+  existingClones: 0,
+  plan: null as string | null,
+  cloneCreationsToday: 0,
+  attestations: [] as Record<string, unknown>[],
+  slotFull: false,
+  refunded: false,
 }));
 vi.mock("@/integrations/supabase/auth-middleware", () => ({ requireSupabaseAuth: "auth" }));
+vi.mock("@/integrations/supabase/client.server", () => ({
+  supabaseAdmin: {
+    from: () => ({
+      insert: (row: Record<string, unknown>) => {
+        state.attestations.push(row);
+        return { select: () => ({ single: async () => ({ data: { id: "att-1" }, error: null }) }) };
+      },
+      update: (patch: Record<string, unknown>) => ({
+        eq: async () => {
+          state.attestations.push(patch);
+          return { error: null };
+        },
+      }),
+    }),
+  },
+}));
 vi.mock("@/lib/usage", () => ({
   recordAIUsage: vi.fn(async () => "res-test"),
   refundAIUsage: vi.fn(async () => true),
@@ -20,7 +42,15 @@ vi.mock("@/lib/usage", () => ({
     _context: unknown,
     _reservation: unknown,
     run: () => Promise<unknown>,
-  ) => run(),
+  ) => {
+    try {
+      return await run();
+    } catch (e) {
+      const { isRefundableFailure } = await import("./provider-error");
+      if (isRefundableFailure(e)) state.refunded = true;
+      throw e;
+    }
+  },
   UsageLimitError: class extends Error {},
 }));
 vi.mock("@tanstack/react-start", () => ({
@@ -52,62 +82,57 @@ vi.mock("@tanstack/react-start", () => ({
               },
             }),
           },
-          from: (table: string) =>
-            table === "usage_events"
-              ? {
-                  select: () => ({
-                    eq: () => ({
-                      in: () => ({ gt: async () => ({ count: state.previews, error: null }) }),
-                    }),
-                  }),
-                }
-              : table === "pronunciations"
+          from: (table: string) => {
+            let previewCount = false;
+            const result = () =>
+              table === "usage_events"
                 ? {
-                    select: () => ({
-                      eq: async () => ({ data: state.pronunciations, error: null }),
-                    }),
+                    count: previewCount ? state.previews : state.cloneCreationsToday,
+                    data: null,
+                    error: null,
                   }
-                : table === "video_drafts"
-                  ? {
-                      select: () => ({
-                        eq: () => ({
-                          eq: () => ({
-                            order: () => ({
-                              limit: () => ({
-                                maybeSingle: async () => ({
-                                  data: state.pronunciationSettings
-                                    ? { scenes: [state.pronunciationSettings] }
-                                    : null,
-                                  error: null,
-                                }),
-                              }),
-                            }),
-                          }),
-                        }),
-                      }),
-                    }
-                  : {
-                      insert: () => ({
-                        select: () => ({
-                          single: async () => {
-                            state.registered = !state.insertFails;
-                            return state.insertFails
-                              ? { error: new Error("Save failed"), data: null }
-                              : { data: { id: "saved-id" }, error: null };
-                          },
-                        }),
-                      }),
-                      select: () => ({
-                        eq: () => ({
-                          eq: () => ({
-                            maybeSingle: async () => ({
-                              data: state.ownsVoice ? { id: "owned" } : null,
-                              error: null,
-                            }),
-                          }),
-                        }),
-                      }),
-                    },
+                : table === "voices"
+                  ? { count: state.existingClones, data: null, error: null }
+                  : table === "pronunciations"
+                    ? { data: state.pronunciations, error: null }
+                    : { data: [], error: null };
+            const chain: Record<string, unknown> = {
+              insert: () => chain,
+              update: () => chain,
+              delete: () => chain,
+              select: () => chain,
+              eq: () => chain,
+              in: () => chain,
+              gt: (col: string) => {
+                if (col === "created_at") previewCount = true;
+                return chain;
+              },
+              gte: () => chain,
+              order: () => chain,
+              limit: () => chain,
+              maybeSingle: async () =>
+                table === "account_plans"
+                  ? { data: state.plan ? { plan: state.plan } : null, error: null }
+                  : table === "video_drafts"
+                    ? {
+                        data: state.pronunciationSettings
+                          ? { scenes: [state.pronunciationSettings] }
+                          : null,
+                        error: null,
+                      }
+                    : { data: state.ownsVoice
+                          ? { id: "owned", eleven_voice_id: "testVoice12345", sample_path: null, consent_path: null }
+                          : null, error: null },
+              single: async () => {
+                state.registered = !state.insertFails;
+                return state.insertFails
+                  ? { error: new Error("Save failed"), data: null }
+                  : { data: { id: "saved-id" }, error: null };
+              },
+              then: (resolve: (v: unknown) => void) => resolve(result()),
+            };
+            return chain;
+          },
         };
         return fn({ data: validate(opts.data), context: { userId: "owner", supabase } });
       },
@@ -123,7 +148,7 @@ import {
   speakWithMyVoice,
   transcribeRecording,
 } from "./studio.functions";
-import { planScenes, startVideo } from "./media.functions";
+import { deleteMyVoice, planScenes, startVideo } from "./media.functions";
 import { recordAIUsage } from "./usage";
 import { audioExtension, consentSentence } from "./studio-validation";
 import { authenticateImageRequest } from "./image-auth.server";
@@ -138,6 +163,12 @@ beforeEach(() => {
   state.pronunciationSettings = null;
   state.stored = [];
   state.previews = 0;
+  state.existingClones = 0;
+  state.plan = null;
+  state.cloneCreationsToday = 0;
+  state.attestations = [];
+  state.slotFull = false;
+  state.refunded = false;
   state.removed = [];
   state.heard = consentSentence("Jeff");
   vi.stubEnv("ELEVENLABS_API_KEY", "test-only");
@@ -161,9 +192,11 @@ beforeEach(() => {
                       character_end_times_seconds: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7],
                     },
                   }
-                : { voice_id: "testVoice12345" },
+                : state.slotFull && String(url).includes("/voices/add")
+                  ? { detail: { message: "voice_limit_reached: maximum voices" } }
+                  : { voice_id: "testVoice12345" },
           ),
-          { status: 200 },
+          { status: state.slotFull && String(url).includes("/voices/add") ? 400 : 200 },
         ),
     ),
   );
@@ -205,6 +238,7 @@ function recording(consent?: string, spoken = true) {
   const form = new FormData();
   form.append("file", new File(["recorded speech"], "voice.wav", { type: "audio/wav" }));
   if (consent) form.append("consent", consent);
+  form.append("attestation", "2026-12-23-v1");
   if (spoken) {
     form.append(
       "consent_audio",
@@ -259,6 +293,61 @@ describe("Voice permission and registration", () => {
       expect.objectContaining({ method: "DELETE" }),
     );
     expect(state.removed).toEqual(state.stored);
+  });
+  it("blocks a second clone before charging, with delete-to-replace wording", async () => {
+    state.signedIn = true;
+    state.existingClones = 1;
+    await expect(cloneMyVoice({ data: recording("true") })).rejects.toThrow(
+      "Delete your existing clone",
+    );
+    expect(recordAIUsage).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+  it("grandfathered full-access accounts are not blocked by existing clones", async () => {
+    state.signedIn = true;
+    state.existingClones = 3;
+    state.plan = "full";
+    expect(await cloneMyVoice({ data: recording("true") })).toEqual({
+      id: "saved-id",
+      voiceId: "testVoice12345",
+    });
+  });
+  it("requires the written attestation", async () => {
+    state.signedIn = true;
+    const form = recording("true");
+    form.delete("attestation");
+    await expect(cloneMyVoice({ data: form })).rejects.toThrow("attestation");
+    expect(fetch).not.toHaveBeenCalled();
+  });
+  it("records the attestation before creating the clone", async () => {
+    state.signedIn = true;
+    await cloneMyVoice({ data: recording("true") });
+    expect(state.attestations[0]).toMatchObject({
+      speaker_name: "Jeff",
+      attestation_version: "2026-12-23-v1",
+      status: "pending",
+    });
+    expect(String(state.attestations[0]?.['attestation_text'])).toMatch(/impersonate/);
+    expect(state.attestations.at(-1)).toMatchObject({ status: "created" });
+  });
+  it("deleting a clone deletes the provider voice, freeing the slot", async () => {
+    state.signedIn = true;
+    state.ownsVoice = true;
+    state.existingClones = 1;
+    await deleteMyVoice({ data: { id: "123e4567-e89b-12d3-a456-426614174000" } });
+    expect(fetch).toHaveBeenCalledWith(
+      "https://api.elevenlabs.io/v1/voices/testVoice12345",
+      expect.objectContaining({ method: "DELETE" }),
+    );
+    expect(state.attestations.at(-1)).toMatchObject({ status: "deleted" });
+  });
+  it("slot-full provider error is honest and refundable", async () => {
+    state.signedIn = true;
+    state.slotFull = true;
+    await expect(cloneMyVoice({ data: recording("true") })).rejects.toThrow(
+      "temporarily full",
+    );
+    expect(state.refunded).toBe(true);
   });
 });
 

@@ -89,14 +89,24 @@ function Voices() {
           My <span className="text-primary">voices</span>
         </h1>
         <p className="mt-2 text-muted-foreground">
-          Copy a voice from a recording, give it a name, and use it in the Recording Editor.
+          Copy your voice from a recording, give it a name, and use it across Vocalis. Creator
+          includes 1 active voice clone at 50 credits to create — delete your existing clone first
+          if you want to replace it (deleting frees the slot; creation credits aren't refunded).
         </p>
 
         <section className="mt-6 rounded-2xl border bg-card p-5">
           <h2 className="font-display text-lg font-bold">Add a voice</h2>
           <p className="mt-1 text-xs text-muted-foreground">
             Best results: 30 seconds to 2 minutes of one person speaking clearly, no music.
+            Creating a clone costs 50 credits. Only your own voice, or a speaker who has given
+            documented permission — no impersonating real people or public figures.
           </p>
+          {data && data.length >= 1 && (
+            <p className="mt-2 rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">
+              You already have a voice clone. Creator includes 1 active clone, so delete the
+              existing one below before creating a replacement.
+            </p>
+          )}
           <VoiceConsent key={consentKey} onChange={setConsent} disabled={busy} />
           <div className="mt-3 flex flex-col gap-3 sm:flex-row">
             <Input
@@ -186,7 +196,7 @@ function Voices() {
           if (!open && !deleting) setPendingDelete(null);
         }}
         title={`Delete "${pendingDelete?.name ?? ""}"?`}
-        description="This also removes it from your ElevenLabs account. This can't be undone."
+        description="This deletes the provider copy too and frees your clone slot. Creation credits aren't refunded, and this can't be undone."
         confirmLabel="Delete voice"
         destructive
         busy={deleting}

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useMicRecorder } from "@/hooks/useMicRecorder";
 import { consentSentence } from "@/lib/studio-validation";
+import { CLONE_ATTESTATION_TEXT } from "@/lib/voice-clone";
 
 export type ConsentRecording = { speaker: string; audio: File };
 
@@ -48,7 +49,7 @@ export function VoiceConsent({
           onCheckedChange={(v) => setAgreed(v === true)}
           aria-label="Voice copying permission"
         />
-        <span>This is my voice, or the speaker is here and agrees to have their voice copied.</span>
+        <span>{CLONE_ATTESTATION_TEXT}</span>
       </label>
       {agreed && (
         <div className="mt-3 space-y-3">

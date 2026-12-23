@@ -187,12 +187,30 @@ export const deleteMyVoice = createServerFn({ method: "POST" })
         `https://api.elevenlabs.io/v1/voices/${encodeURIComponent(row.eleven_voice_id)}`,
         { method: "DELETE", headers: { "xi-api-key": k } },
       );
-      if (!r.ok && r.status !== 404 && r.status !== 400)
+      // The provider voice holds the shared clone slot: only delete the row
+      // once the provider copy is gone (404 = already gone), so "deleted"
+      // always means the slot is actually freed.
+      if (!r.ok && r.status !== 404) {
         console.error("ElevenLabs delete failed", r.status, await r.text());
+        throw new Error(
+          "Couldn't delete the voice from the voice provider, so it's still saved and still uses your clone slot. Please try again.",
+        );
+      }
     }
     const files = [row.sample_path, row.consent_path].filter((p): p is string => !!p);
     if (files.length) await sb.storage.from("clips").remove(files);
     const del = await sb.from("voices").delete().eq("id", data.id);
     if (del.error) throw new Error(del.error.message);
+    // Attestation record stays as audit trail, marked deleted.
+    try {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      await supabaseAdmin
+        .from("voice_clone_attestations")
+        .update({ status: "deleted", updated_at: new Date().toISOString() })
+        .eq("voice_row_id", data.id)
+        .eq("user_id", context.userId);
+    } catch {
+      // Best effort; the clone itself is already deleted.
+    }
     return { ok: true };
   });

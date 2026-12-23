@@ -38,7 +38,7 @@ export const Route = createFileRoute("/pricing")({
 });
 
 const CREATOR_FEATURES = [
-  "Voice copying and the full premium voice library",
+  "1 active voice clone (50 credits to create) and the full premium voice library",
   "Multi-speaker dialogue, captions and talking faces",
   "Animated motion clips, video drafts and business ads",
   "Private library, exports and finished-file delivery",

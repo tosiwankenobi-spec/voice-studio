@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { cloneMyVoice } from "@/lib/studio.functions";
+import { CLONE_ATTESTATION_VERSION } from "@/lib/voice-clone";
 import type { ConsentRecording } from "@/components/VoiceConsent";
 
 export type SavedVoice = {
@@ -39,6 +40,7 @@ export async function createVoice(file: File, name: string, consent: ConsentReco
   const fd = new FormData();
   fd.append("file", file);
   fd.append("consent", "true");
+  fd.append("attestation", CLONE_ATTESTATION_VERSION);
   fd.append("consent_audio", consent.audio);
   fd.append("consent_name", consent.speaker);
   fd.append("name", name);

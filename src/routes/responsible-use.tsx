@@ -10,11 +10,11 @@ export const Route = createFileRoute("/responsible-use")({
 const RULES: { title: string; body: string }[] = [
   {
     title: "Only copy voices you have the right to use",
-    body: "Copy your own voice, or the voice of someone who is with you and agrees. Before a voice is copied, the speaker reads a consent sentence aloud. We check the recording matches and keep it with the voice.",
+    body: "Copy your own voice, or a voice you have documented permission to copy. Before a voice is copied you attest to that in writing and the speaker reads a consent sentence aloud; we check the recording matches and keep the attestation and consent recording on file. Creator includes 1 active clone (50 credits to create); deleting it frees the slot.",
   },
   {
     title: "No impersonation or deception",
-    body: "Don't use Vocalis to put words in a real person's mouth without their permission, to pretend to be someone else, or to mislead people about who is speaking. That includes public figures.",
+    body: "Don't use Vocalis to put words in a real person's mouth without their permission, to pretend to be someone else, or to mislead people about who is speaking. That includes public figures. A clone found impersonating someone may be deleted without refund, and accounts may be closed for misuse.",
   },
   {
     title: "Say when a voice is AI",

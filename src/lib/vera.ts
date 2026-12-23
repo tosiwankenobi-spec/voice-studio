@@ -928,7 +928,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "record my voice",
     ],
     answer:
-      'In My Voices, "Add a voice": name it, record or upload a clear sample of the voice, and record the spoken consent sentence — the person whose voice it is must read it aloud, and the server checks it before copying. Copying costs 50 credits per voice and is a paid-plan feature (not in the free trial). Once saved, your voice can narrate in Voice, Multi-voice, Editor patches, Video, Avatar and dubs at the your-voice rate of 12 credits per 1,000 characters, counting toward the premium-voice cap.',
+      'In My Voices, "Add a voice": name it, record or upload a clear sample of the voice, and record the spoken consent sentence — the person whose voice it is must read it aloud, and the server checks it before copying. Copying costs 50 credits per voice and is a Creator feature (not in the free trial), with 1 active clone per account — delete the existing clone in My Voices to replace it, which frees the slot (creation credits are not refunded on delete). You attest in writing that it is your own voice or you have documented permission, and never to impersonate a real person or public figure; clones found impersonating may be deleted without refund and accounts may be closed for misuse. If clone slots are temporarily full, you are not charged. Once saved, your voice can narrate in Voice, Multi-voice, Editor patches, Video, Avatar and dubs at the your-voice rate of 12 credits per 1,000 characters, counting toward the premium-voice cap.',
     actions: ["/voices", "/pricing"],
   },
   {

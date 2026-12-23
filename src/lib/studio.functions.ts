@@ -9,7 +9,15 @@ import {
   refundOnProviderFailure,
   UsageLimitError,
 } from "@/lib/usage";
-import { elevenFailureError, gatewayFailureError, isRefundableFailure } from "@/lib/provider-error";
+import { elevenFailureError, gatewayFailureError, isRefundableFailure, ProviderFailureError } from "@/lib/provider-error";
+import {
+  CLONE_ATTESTATION_TEXT,
+  CLONE_ATTESTATION_VERSION,
+  CLONE_SLOT_FULL_MESSAGE,
+  cloneLimitBlock,
+  cloneRateBlock,
+  isCloneSlotFull,
+} from "@/lib/voice-clone";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import {
@@ -394,6 +402,10 @@ export const cloneMyVoice = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => {
     if (!(d instanceof FormData)) throw new Error("Upload a recording.");
     requireVoiceConsent(d.get("consent"));
+    if (d.get("attestation") !== CLONE_ATTESTATION_VERSION)
+      throw new Error(
+        "Tick the attestation: this is your own voice, or you have the speaker's documented permission, and you won't impersonate anyone.",
+      );
     const file = d.get("file");
     if (!(file instanceof File) || !file.size) throw new Error("Upload a recording.");
     if (file.size > MAX_UPLOAD) throw new Error("Recordings must be under 25 MB.");
@@ -420,6 +432,42 @@ export const cloneMyVoice = createServerFn({ method: "POST" })
     };
   })
   .handler(async ({ data, context }) => {
+    // Clone fences before reserving credits: 1 active clone per Creator
+    // account (slots are shared on Vocalis's ElevenLabs account);
+    // grandfathered full-access accounts are exempt. Blocked = not charged.
+    const [existing, planRow, today] = await Promise.all([
+      context.supabase
+        .from("voices")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", context.userId),
+      context.supabase
+        .from("account_plans")
+        .select("plan")
+        .eq("user_id", context.userId)
+        .maybeSingle(),
+      context.supabase
+        .from("usage_events")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", context.userId)
+        .eq("kind", "voice_clone")
+        .gt("units", 0)
+        .gte("created_at", new Date(new Date().setHours(0, 0, 0, 0)).toISOString()),
+    ]);
+    if (existing.error || existing.count === null || planRow.error)
+      throw new Error("Couldn't check your voice clones. Please try again.");
+    const { currentSubscription, loadSubscriptions } = await import("./plans");
+    const subscriptions = await loadSubscriptions(context.supabase, context.userId);
+    const paid = currentSubscription(subscriptions.rows, Date.now())?.product_id === "creator_plan";
+    const grandfathered = planRow.data?.plan === "full" && !paid;
+    const limitBlock = cloneLimitBlock({
+      existingClones: existing.count,
+      grandfatheredFullAccess: grandfathered,
+    });
+    if (limitBlock) throw new UsageLimitError(limitBlock);
+    if (!today.error && today.count !== null) {
+      const rateBlock = cloneRateBlock(today.count);
+      if (rateBlock) throw new UsageLimitError(rateBlock);
+    }
     const reservation = await recordAIUsage(context, "voice_clone", 1);
     return refundOnProviderFailure(context, reservation, async () => {
       // 1. Check the spoken consent before copying anything. Phase 1:
@@ -441,8 +489,9 @@ export const cloneMyVoice = createServerFn({ method: "POST" })
         transcript = String(((await heard.json()) as { text?: string }).text ?? "");
       }
       if (!consentMatches(transcript, data.speaker)) {
+        await refundAIUsage(context, reservation);
         throw new Error(
-          "The consent recording didn't match the sentence. Read it clearly, word for word, and try again.",
+          "The consent recording didn't match the sentence, so you weren't charged. Read it clearly, word for word, and try again.",
         );
       }
       // 2. Keep the consent recording with the voice.
@@ -460,6 +509,31 @@ export const cloneMyVoice = createServerFn({ method: "POST" })
           contentType: data.consentAudio.type || "audio/webm",
         });
       if (stored.error) throw new Error("Couldn't save the consent recording. Please try again.");
+      // Attestation record (who/when/exact wording) lands BEFORE the provider
+      // clone exists, service-role only; kept after deletion as audit trail.
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const attestation = await supabaseAdmin
+        .from("voice_clone_attestations")
+        .insert({
+          user_id: context.userId,
+          speaker_name: data.speaker,
+          attestation_text: CLONE_ATTESTATION_TEXT,
+          attestation_version: CLONE_ATTESTATION_VERSION,
+          consent_path: consentPath,
+          status: "pending",
+        })
+        .select("id")
+        .single();
+      if (attestation.error || !attestation.data) {
+        await context.supabase.storage.from("clips").remove([consentPath]);
+        throw new Error("Couldn't record the voice attestation. Please try again.");
+      }
+      const markAttestation = async (patch: Record<string, string>) => {
+        await supabaseAdmin
+          .from("voice_clone_attestations")
+          .update({ ...patch, updated_at: new Date().toISOString() })
+          .eq("id", attestation.data.id);
+      };
       const form = new FormData();
       form.append("name", `Vocalis – ${data.file.name}`.slice(0, 100));
       form.append("files", data.file, data.file.name);
@@ -471,6 +545,11 @@ export const cloneMyVoice = createServerFn({ method: "POST" })
       });
       if (!res.ok) {
         await context.supabase.storage.from("clips").remove([consentPath]);
+        await markAttestation({ status: "failed" });
+        const detail = await res.clone().text().catch(() => "");
+        // Shared slots full is Vocalis-side, not the user's fault: refundable.
+        if (isCloneSlotFull(res.status, detail))
+          throw new ProviderFailureError(CLONE_SLOT_FULL_MESSAGE, "elevenlabs", res.status);
         throw await elevenFailure(res);
       }
       const j = (await res.json()) as { voice_id: string };
@@ -494,8 +573,14 @@ export const cloneMyVoice = createServerFn({ method: "POST" })
         if (!cleanup.ok && cleanup.status !== 404)
           console.error("Failed to clean up unsaved voice", cleanup.status);
         await context.supabase.storage.from("clips").remove([consentPath]);
+        await markAttestation({ status: "failed", eleven_voice_id: j.voice_id });
         throw new Error("Couldn't save the copied voice. Please try again.");
       }
+      await markAttestation({
+        status: "created",
+        eleven_voice_id: j.voice_id,
+        voice_row_id: row.id,
+      });
       return { id: row.id, voiceId: j.voice_id };
     });
   });

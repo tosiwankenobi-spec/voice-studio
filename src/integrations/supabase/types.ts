@@ -721,6 +721,49 @@ export type Database = {
         }
         Relationships: []
       }
+      voice_clone_attestations: {
+        Row: {
+          attestation_text: string
+          attestation_version: string
+          consent_path: string | null
+          created_at: string
+          eleven_voice_id: string | null
+          id: string
+          speaker_name: string
+          status: string
+          updated_at: string
+          user_id: string
+          voice_row_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          attestation_text: string
+          attestation_version: string
+          consent_path?: string | null
+          created_at?: string
+          eleven_voice_id?: string | null
+          id?: string
+          speaker_name: string
+          status?: string
+          updated_at?: string
+          user_id: string
+          voice_row_id?: string | null
+        }
+        Update: {
+          attestation_text?: string
+          attestation_version?: string
+          consent_path?: string | null
+          created_at?: string
+          eleven_voice_id?: string | null
+          id?: string
+          speaker_name?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+          voice_row_id?: string | null
+        }
+        Relationships: []
+      }
       voices: {
         Row: {
           consent_path: string | null
