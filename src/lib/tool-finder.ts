@@ -481,6 +481,25 @@ export const STUDIO_TOOLS: StudioTool[] = [
       "remove unwanted sound",
     ],
   },
+  {
+    id: "wind-remover",
+    slug: "wind-remover",
+    name: "Wind & rumble remover",
+    category: "Clean up",
+    blurb: "Dynamic high-pass that rides up only during wind gusts",
+    keywords: [
+      "wind remover",
+      "wind noise",
+      "remove wind",
+      "wind rumble",
+      "rumble remover",
+      "outdoor recording wind",
+      "wind buffeting",
+      "gusts",
+      "handling noise",
+      "low rumble",
+    ],
+  },
 ];
 
 export const toolById = (id: string): StudioTool | undefined =>

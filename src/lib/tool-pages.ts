@@ -908,4 +908,24 @@ export const TOOL_PAGES: Record<string, ToolPageContent> = {
       },
     ],
   },
+  "wind-remover": {
+    title: "Wind Noise Remover — Dynamic Rumble Cut Free | Vocalis",
+    description:
+      "Remove wind buffeting and low rumble free in your browser: a dynamic high-pass that rides up only during gusts, with gust timestamps and residual preview.",
+    heading: "Wind & rumble remover",
+    intro:
+      "For outdoor interviews and field recordings: wind lives below about 120 Hz, under the voice, so the panel watches the lows against the voice band and only rides its high-pass cutoff up while a gust is actually blowing. Calm passages keep their warmth instead of being thinned by a fixed steep filter, and a gentle static cut handles steady rumble.",
+    action:
+      "Try Outdoor interview first (Strong gusts for exposed locations), check the gust list against what you hear, and listen to the residual — mostly low rumble is right, clear voice means the settings are too hot.",
+    faqs: [
+      {
+        q: "Can it fix wind that clipped the microphone?",
+        a: "It removes the low-frequency buffeting, which is most of the damage. But wind severe enough to clip creates distortion harmonics up in the voice band that no filter can undo — that part stays. A furry windscreen, sheltering the mic, or turning your back to the wind prevents it next time.",
+      },
+      {
+        q: "Will it thin out a deep voice?",
+        a: "Only during gusts, and only as far as the maximum cutoff allows. Deep voices should keep the maximum nearer 200 Hz and use Gentle or Outdoor interview; the residual preview tells you if voice warmth is being removed.",
+      },
+    ],
+  },
 };

@@ -1467,7 +1467,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "which tool",
     ],
     answer:
-      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits. Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 38 free tools (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more), each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
+      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits. Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 39 free tools (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more), each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
@@ -2224,6 +2224,23 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
+    id: "wind-remover",
+    title: "Wind & rumble remover (dynamic high-pass)",
+    keywords: [
+      "wind remover",
+      "wind noise",
+      "remove wind",
+      "wind rumble",
+      "rumble",
+      "outdoor recording",
+      "wind buffeting",
+      "gusts",
+    ],
+    answer:
+      "The Wind & rumble remover panel on the Studio Sound page (/enhance, under Spectral repair; also its own page at /tools/wind-remover) tames wind buffeting in outdoor recordings, free and entirely in your browser — nothing leaves your device until you tap Save, and the original is never overwritten. Wind lives below about 120 Hz, under the voice, so the panel compares low-frequency energy against the voice band and only rides its high-pass cutoff up while a gust is actually blowing, then settles back to a gentle static rumble cut — calm passages keep their warmth instead of being thinned by a fixed steep filter. Controls: Strength, Maximum cutoff (deep voices stay nearer 200 Hz), Sensitivity, and the always-on Static rumble cut. Presets: Gentle, Outdoor interview and Strong gusts. It lists detected gusts with timestamps and peak cutoff, shows low-frequency energy before and after, and the residual preview plays what was removed: mostly low rumble is right, clear voice there means the settings are too hot. Save to My Library labelled like 'Wind removed · Outdoor interview', download WAV/MP3, or send to Timeline; renders land under a -1 dB ceiling. Honest limits: classic DSP, not AI — wind that clipped the microphone leaves distortion in the voice band that cannot be undone, and a furry windscreen or sheltering the mic beats any repair. Steady fan or hiss is the Noise reduction panel instead; mains hum is the Hum remover. Signed out you can render and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
     id: "vera-help",
     title: "About Vera",
     keywords: ["vera", "who are you", "help agent", "assistant", "chatbot", "ask vera"],
@@ -2680,6 +2697,16 @@ export function instantAnswer(
     /\b(make|add|put|use|tag|last line|first line|ending|beginning)\b/.test(norm)
   ) {
     return topicInstant(topicById("emotion-tags"));
+  }
+  // Wind cues: "wind noise", "remove the wind", "rumble" — before
+  // spectral/dereverb/noise neighbours (steady fan/hiss stays noise
+  // reduction; mains hum stays the hum remover).
+  if (
+    /\b(wind (noise|remover|removal|rumble|buffeting|gusts?)|remove (the )?wind|reduce (the )?wind|windy (recording|audio|interview)|outdoor (recording|interview) (wind|noise)|low rumble|rumble (remover|removal|in my)|handling noise)\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("wind-remover"));
   }
   // Spectral repair cues: "remove a beep", "phone ring in my
   // recording" — before dereverb/noise neighbours.

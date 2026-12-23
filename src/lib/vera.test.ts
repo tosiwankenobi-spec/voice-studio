@@ -257,6 +257,15 @@ describe("Vera instant answers", () => {
       "spectral-repair",
     );
     expect(instantAnswer("How does spectral repair work?", "/")?.topicId).toBe("spectral-repair");
+    expect(instantAnswer("How do I remove wind noise from my recording?", "/")?.topicId).toBe(
+      "wind-remover",
+    );
+    expect(instantAnswer("My outdoor interview has wind buffeting and rumble", "/")?.topicId).toBe(
+      "wind-remover",
+    );
+    expect(instantAnswer("How do I remove background noise?", "/")?.topicId).toBe(
+      "noise-reduction",
+    );
     expect(instantAnswer("How does the noise gate work?", "/")?.topicId).toBe("noise-gate");
     expect(instantAnswer("Quiet the gaps between phrases in my podcast", "/")?.topicId).toBe(
       "noise-gate",

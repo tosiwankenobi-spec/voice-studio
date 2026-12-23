@@ -57,6 +57,7 @@ import { StereoImager } from "@/components/StereoImager";
 import { TransientShaper } from "@/components/TransientShaper";
 import { Dereverb } from "@/components/Dereverb";
 import { SpectralRepair } from "@/components/SpectralRepair";
+import { WindRemover } from "@/components/WindRemover";
 import { ToolFinder } from "@/components/ToolFinder";
 import { STUDIO_TOOLS, toolById } from "@/lib/tool-finder";
 import { useAuth } from "@/hooks/useAuth";
@@ -877,6 +878,7 @@ export function StudioSound({ onlyTool }: { onlyTool?: string } = {}) {
       {panel("transient-shaper", "Transient shaper", <TransientShaper source={source} />)}
       {panel("dereverb", "Dereverb", <Dereverb source={source} />)}
       {panel("spectral-repair", "Spectral repair", <SpectralRepair source={source} />)}
+      {panel("wind-remover", "Wind & rumble remover", <WindRemover source={source} />)}
     </div>
   );
 }
