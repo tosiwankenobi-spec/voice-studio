@@ -343,6 +343,9 @@ describe("Vera instant answers", () => {
     expect(instantAnswer("Make my voice sound like a robot", "/")?.topicId).toBe("robot-voice");
     expect(instantAnswer("I want a robot voice effect", "/")?.topicId).toBe("robot-voice");
     expect(instantAnswer("Add ring modulation to my vocal", "/")?.topicId).toBe("robot-voice");
+    expect(instantAnswer("I want a deep voice effect", "/")?.topicId).toBe("deep-voice");
+    expect(instantAnswer("I want a movie trailer voice", "/")?.topicId).toBe("deep-voice");
+    expect(instantAnswer("Anonymous voice disguise please", "/")?.topicId).toBe("deep-voice");
     // Neighbour stays put: re-voicing as another person is the paid changer.
     expect(instantAnswer("How does the voice changer work?", "/")?.topicId).toBe("voice-changer");
     // Neighbour stays put: static width is the stereo tools.

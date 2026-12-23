@@ -836,6 +836,23 @@ export const STUDIO_TOOLS: StudioTool[] = [
       "tin can voice",
     ],
   },
+  {
+    id: "deep-voice",
+    slug: "deep-voice",
+    name: "Deep voice maker",
+    category: "Effects",
+    blurb: "Movie-trailer deep voice: pitch down, bass weight, octave layer",
+    keywords: [
+      "deep voice",
+      "deeper voice",
+      "movie trailer voice",
+      "villain voice",
+      "anonymous voice",
+      "voice disguise",
+      "bass voice",
+      "narrator voice",
+    ],
+  },
 ];
 
 export const toolById = (id: string): StudioTool | undefined =>

@@ -1308,4 +1308,24 @@ export const TOOL_PAGES: Record<string, ToolPageContent> = {
       },
     ],
   },
+  "deep-voice": {
+    title: "Deep Voice Maker — Free Movie Trailer Voice Effect | Vocalis",
+    description:
+      "Make your voice deep free in your browser: pitch down up to an octave, bass weight, glue and an octave layer, WAV/MP3 download, no sign-up.",
+    heading: "Deep voice maker",
+    intro:
+      "The movie-trailer voice is pitch plus weight: this tool drops your recording up to twelve semitones, adds a bass shelf and saturation glue, and can mix a subtle octave-down layer underneath for that chest-rattling size. Presets run from a gentle Deep narrator to full Villain, plus an Anonymous preset that narrows the voice with a bandpass. Everything runs in your browser; signed out you can render and download WAV or MP3.",
+    action:
+      "Add your recording above, pick a preset or tune pitch and bass, A/B, then download or save.",
+    faqs: [
+      {
+        q: "Does the Anonymous preset hide who I am?",
+        a: "It disguises the voice, but it is not identity protection and the panel says so. Pitch and bandpass change how you sound, yet voice-recognition systems match deeper patterns that effects like this may not remove, and what you say can identify you anyway. Treat it as a fun disguise, never as a safety guarantee.",
+      },
+      {
+        q: "Why does it sound giant or muddy at extreme settings?",
+        a: "Formants — the resonances that give a voice its size — shift down with the pitch here, because there is no true formant preservation. A few semitones reads as a bigger person; a full octave reads as a giant, and heavy bass plus glue can bury consonants. Back the pitch toward -2 to -4 and ease the bass off if words disappear.",
+      },
+    ],
+  },
 };
