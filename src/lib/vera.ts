@@ -1481,7 +1481,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "which tool",
     ],
     answer:
-      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits. Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 45 free tools (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more), each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
+      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits. Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 46 free tools (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more), each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
@@ -2349,6 +2349,22 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
+    id: "clip-sync-finder",
+    title: "Two-clip sync finder",
+    keywords: [
+      "sync two recordings",
+      "clip sync",
+      "align recordings",
+      "double ender",
+      "clap sync",
+      "sync offset",
+      "clock drift",
+    ],
+    answer:
+      "The Two-clip sync finder panel on the Studio Sound page (/enhance, under Mid/side EQ; also its own page at /tools/clip-sync-finder) finds where a second recording sits on the first one's timeline, free and entirely in your browser — clip B is decoded on your device and nothing leaves it until you tap Save. The recording above is clip A; upload clip B (double-ender podcast guest track, camera audio, backup recorder) and envelope cross-correlation of the shared audio — a clap, headphone bleed, room sound — gives the offset to the millisecond with a confidence score, plus a drift check comparing the offset at each end of the overlap. Download clip B padded or trimmed so it drops onto your timeline in sync, listen to the aligned A+B mix preview, save it labelled like 'Synced · +1.250 s', or send it to Timeline. Honest limits: the clips need shared audible content (two perfectly isolated tracks have nothing to correlate and get a low-confidence result, not a fake offset), analysis covers the first 3 minutes of each clip, and drift over 20 ms needs a Speed changer stretch, not just a pad. Syncing camera angles inside a Timeline project is the multicam tools there. Signed out you can analyse and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
     id: "support-contact",
     title: "Contact support",
     keywords: [
@@ -2835,6 +2851,16 @@ export function instantAnswer(
     )
   ) {
     return topicInstant(topicById("support-contact"));
+  }
+  // Clip sync cues: "sync two recordings", "double-ender offset",
+  // "clap sync" — before timeline/multicam neighbours (angle sync
+  // inside a project stays Timeline multicam).
+  if (
+    /\b(sync (two|2|my|the) (recordings|clips|tracks|audio)|two[- ]clip sync|clip sync|align (two|2|my|the) (recordings|clips|tracks)|double[- ]ender|clap sync|sync offset|find (the )?offset|recordings? (are )?(out of sync|drift)|clock drift|guest track (sync|align))\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("clip-sync-finder"));
   }
   // Mid/side EQ cues: "mid/side eq", "mono-safe bass", "eq the
   // centre vocal" — before eq/stereo-imager neighbours (overall

@@ -284,6 +284,13 @@ describe("Vera instant answers", () => {
     expect(instantAnswer("EQ the centre vocal without touching the reverb", "/")?.topicId).toBe(
       "mid-side-eq",
     );
+    expect(instantAnswer("How do I sync two recordings?", "/")?.topicId).toBe("clip-sync-finder");
+    expect(instantAnswer("My double-ender guest track is out of sync", "/")?.topicId).toBe(
+      "clip-sync-finder",
+    );
+    expect(instantAnswer("Find the offset between these clips", "/")?.topicId).toBe(
+      "clip-sync-finder",
+    );
     // Neighbours stay put: overall tone and width-only are other tools.
     expect(instantAnswer("How does the stereo imager work?", "/")?.topicId).toBe("stereo-imager");
     expect(instantAnswer("What note am I singing?", "/")?.topicId).toBe("vocal-pitch-tracker");

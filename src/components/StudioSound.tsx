@@ -62,6 +62,7 @@ import { AutoEqVoice } from "@/components/AutoEqVoice";
 import { RoomToneMatcher } from "@/components/RoomToneMatcher";
 import { DcOffsetFixer } from "@/components/DcOffsetFixer";
 import { VocalPitchTracker } from "@/components/VocalPitchTracker";
+import { ClipSyncFinder } from "@/components/ClipSyncFinder";
 import { MidSideEq } from "@/components/MidSideEq";
 import { WindRemover } from "@/components/WindRemover";
 import { ToolFinder } from "@/components/ToolFinder";
@@ -891,6 +892,7 @@ export function StudioSound({ onlyTool }: { onlyTool?: string } = {}) {
       {panel("dc-offset-fixer", "DC offset & balance fixer", <DcOffsetFixer source={source} />)}
       {panel("vocal-pitch-tracker", "Vocal pitch tracker", <VocalPitchTracker source={source} />)}
       {panel("mid-side-eq", "Mid/side EQ", <MidSideEq source={source} />)}
+      {panel("clip-sync-finder", "Two-clip sync finder", <ClipSyncFinder source={source} />)}
     </div>
   );
 }

@@ -608,6 +608,24 @@ export const STUDIO_TOOLS: StudioTool[] = [
       "widen chorus",
     ],
   },
+  {
+    id: "clip-sync-finder",
+    slug: "clip-sync-finder",
+    name: "Two-clip sync finder",
+    category: "Edit",
+    blurb: "Find the offset between two recordings of the same event",
+    keywords: [
+      "sync two recordings",
+      "clip sync",
+      "align recordings",
+      "double ender sync",
+      "podcast sync",
+      "offset finder",
+      "clap sync",
+      "drift",
+      "two clips align",
+    ],
+  },
 ];
 
 export const toolById = (id: string): StudioTool | undefined =>

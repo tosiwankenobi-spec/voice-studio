@@ -17,7 +17,7 @@ const robots = readFileSync("public/robots.txt", "utf8");
 
 describe("free tool landing pages", () => {
   it("gives every Studio Sound tool a unique slug and page", () => {
-    expect(STUDIO_TOOLS).toHaveLength(45);
+    expect(STUDIO_TOOLS).toHaveLength(46);
     const slugs = STUDIO_TOOLS.map((t) => t.slug);
     expect(new Set(slugs).size).toBe(slugs.length);
     for (const tool of STUDIO_TOOLS) {

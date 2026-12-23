@@ -1048,4 +1048,24 @@ export const TOOL_PAGES: Record<string, ToolPageContent> = {
       },
     ],
   },
+  "clip-sync-finder": {
+    title: "Two-Clip Sync Finder — Align Recordings Free | Vocalis",
+    description:
+      "Find the exact offset between two recordings of the same event, free in your browser: cross-correlation sync, drift check, aligned export and mix preview.",
+    heading: "Two-clip sync finder",
+    intro:
+      "Two recorders, one conversation, and files that start at different moments — the classic double-ender podcast problem. Load your main recording, add the second clip, and this panel cross-correlates the shared audio (a clap, headphone bleed, room sound) to find where clip B sits on clip A's timeline, to the millisecond. It also compares the first and second halves to warn you if the two recorders' clocks drifted apart.",
+    action:
+      "Add the main recording above, upload clip B in the panel, and tap Find sync. Check the confidence and listen to the aligned mix preview, then download clip B padded or trimmed so it drops straight onto your timeline in sync.",
+    faqs: [
+      {
+        q: "What do the two clips need in common?",
+        a: "Shared audible content: a clap both mics heard, bleed from headphones, the same room sound, or both sides of the conversation at different levels. If the clips share nothing audible — two clean, isolated tracks with no bleed — there is nothing to correlate and the finder honestly reports low confidence instead of inventing an offset. Next time, clap once at the start with both recorders running.",
+      },
+      {
+        q: "What does the drift warning mean?",
+        a: "Cheap recorders and phones run their clocks slightly fast or slow, so two files can start in sync and end tens of milliseconds apart. The finder measures the offset in each half; if they disagree by more than 20 ms it warns you. A single pad or trim cannot fix drift — stretch the drifting clip with the Speed changer by the reported amount, or re-sync at each edit point.",
+      },
+    ],
+  },
 };
