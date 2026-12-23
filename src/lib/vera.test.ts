@@ -231,6 +231,10 @@ describe("Vera instant answers", () => {
       "dynamic-eq",
     );
     expect(instantAnswer("I need to de-harsh my vocal", "/")?.topicId).toBe("dynamic-eq");
+    expect(instantAnswer("How does the stereo imager work?", "/")?.topicId).toBe("stereo-imager");
+    expect(instantAnswer("How do I make the bass mono?", "/")?.topicId).toBe("stereo-imager");
+    expect(instantAnswer("Check my mono compatibility", "/")?.topicId).toBe("stereo-imager");
+    expect(instantAnswer("Widen the stereo image", "/")?.topicId).toBe("stereo-tools");
     expect(instantAnswer("How does the noise gate work?", "/")?.topicId).toBe("noise-gate");
     expect(instantAnswer("Quiet the gaps between phrases in my podcast", "/")?.topicId).toBe(
       "noise-gate",
@@ -427,7 +431,7 @@ describe("Vera instant answers", () => {
     expect(instantAnswer("Can I swap the channels on my recording?", "/")?.topicId).toBe(
       "stereo-tools",
     );
-    expect(instantAnswer("How do I check mono compatibility?", "/")?.topicId).toBe("stereo-tools");
+    expect(instantAnswer("How do I check mono compatibility?", "/")?.topicId).toBe("stereo-imager");
     expect(instantAnswer("How do I reverse my clip?", "/")?.topicId).toBe("reverse-loop");
     expect(instantAnswer("Make a seamless loop from my recording", "/")?.topicId).toBe(
       "reverse-loop",

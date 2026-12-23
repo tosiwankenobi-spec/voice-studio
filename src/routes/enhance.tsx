@@ -38,8 +38,9 @@ function EnhancePage() {
           to a loudness target and an MP3 chapter-marker embedder for podcast/audiobook chapters
           inside one file and a dynamic EQ whose boom/mud/harshness bands move only when that
           frequency gets loud and a noise gate / downward expander with hold, hysteresis and
-          lookahead for quieting the gaps between phrases — find any of them with the sticky tool
-          index at the top. All on this device, free, no credits.
+          lookahead for quieting the gaps between phrases and a stereo imager with multiband width,
+          mono bass and a mono-compatibility meter — find any of them with the sticky tool index at
+          the top. All on this device, free, no credits.
         </p>
         <div className="mt-5">
           <StudioSound />

@@ -370,6 +370,24 @@ export const STUDIO_TOOLS: StudioTool[] = [
       "chatter",
     ],
   },
+  {
+    id: "stereo-imager",
+    name: "Stereo imager",
+    category: "Effects",
+    blurb: "Multiband width with mono bass and a mono-compatibility meter",
+    keywords: [
+      "stereo imager",
+      "multiband width",
+      "mono bass",
+      "mono compatibility",
+      "vectorscope",
+      "widen highs",
+      "narrow lows",
+      "haas",
+      "phone speaker safe",
+      "fold down",
+    ],
+  },
 ];
 
 export const toolById = (id: string): StudioTool | undefined =>

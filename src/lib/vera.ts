@@ -2146,6 +2146,22 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
+    id: "stereo-imager",
+    title: "Stereo imager (multiband width)",
+    keywords: [
+      "stereo imager",
+      "multiband width",
+      "mono bass",
+      "mono compatibility",
+      "vectorscope",
+      "haas",
+      "widen the highs",
+    ],
+    answer:
+      "The Stereo imager panel on the Studio Sound page (/enhance, under Noise gate / expander) shapes width per frequency band, free and entirely in your browser \u2014 nothing leaves your device until you tap Save, and the original is never overwritten. Low (120\u2013250 Hz), mid (250 Hz\u20134 kHz) and high (above 4 kHz) widths each run 0% (that band mono) to 200% (side doubled), with 100% unchanged. Mono bass forces everything below 120 Hz to mono so the low end survives phone speakers and mono playback, and centre/side gains trim the whole image. The mono-compatibility meter shows how much level a mono fold-down keeps before and after, next to phase correlation and a vectorscope (vertical is centre, sideways spread is width). Presets: Podcast safe (mono bass, slight width), Wide music, Narrow / centre, and Mono check for hearing exactly what fold-down loses. Save to My Library labelled like 'Imager \u00b7 Podcast safe', download WAV/MP3, or send to Timeline; renders land under a -1 dB ceiling. How it differs from Stereo tools: that panel is one width knob plus balance and channel swap/mono modes; the imager is per-band width with mono bass and the compatibility meter. Honest limits: a mono recording has no side signal to widen \u2014 the optional Haas widener fakes width with a short right-channel delay and sounds phasey, losing level in mono, which the meter shows. Signed out you can render and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
     id: "vera-help",
     title: "About Vera",
     keywords: ["vera", "who are you", "help agent", "assistant", "chatbot", "ask vera"],
@@ -2602,6 +2618,15 @@ export function instantAnswer(
     /\b(make|add|put|use|tag|last line|first line|ending|beginning)\b/.test(norm)
   ) {
     return topicInstant(topicById("emotion-tags"));
+  }
+  // Stereo imager cues: "mono bass", "multiband width", "mono
+  // compatibility" — before stereo-tools neighbours.
+  if (
+    /\b(stereo imager|multiband width|mono bass|bass (in|to) mono|mono compatib\w*|vectorscope|haas( widener| effect)?|widen (the )?(highs|mids|treble)|narrow (the )?(lows|bass)|width per (band|frequency)|fold[- ]?down (check|safe|loss))\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("stereo-imager"));
   }
   // Noise gate cues: "noise gate", "quiet the gaps between
   // phrases" — before noise-reduction/dynamic-eq neighbours.
