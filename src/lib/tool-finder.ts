@@ -660,6 +660,25 @@ export const STUDIO_TOOLS: StudioTool[] = [
       "same tone as reference",
     ],
   },
+  {
+    id: "vocal-doubler",
+    slug: "vocal-doubler",
+    name: "Vocal doubler (ADT)",
+    category: "Effects",
+    blurb: "Artificial double-tracking — thicken one voice into two",
+    keywords: [
+      "vocal doubler",
+      "double track",
+      "double tracking",
+      "adt",
+      "artificial double tracking",
+      "thicken voice",
+      "thicken vocal",
+      "chorus voice",
+      "wide vocal",
+      "fake double",
+    ],
+  },
 ];
 
 export const toolById = (id: string): StudioTool | undefined =>

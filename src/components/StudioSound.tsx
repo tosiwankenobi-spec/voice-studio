@@ -65,6 +65,7 @@ import { VocalPitchTracker } from "@/components/VocalPitchTracker";
 import { ClipSyncFinder } from "@/components/ClipSyncFinder";
 import { LoudnessMatch } from "@/components/LoudnessMatch";
 import { EqMatch } from "@/components/EqMatch";
+import { VocalDoubler } from "@/components/VocalDoubler";
 import { MidSideEq } from "@/components/MidSideEq";
 import { WindRemover } from "@/components/WindRemover";
 import { ToolFinder } from "@/components/ToolFinder";
@@ -897,6 +898,7 @@ export function StudioSound({ onlyTool }: { onlyTool?: string } = {}) {
       {panel("clip-sync-finder", "Two-clip sync finder", <ClipSyncFinder source={source} />)}
       {panel("loudness-match", "Loudness match", <LoudnessMatch source={source} />)}
       {panel("eq-match", "EQ match", <EqMatch source={source} />)}
+      {panel("vocal-doubler", "Vocal doubler (ADT)", <VocalDoubler source={source} />)}
     </div>
   );
 }

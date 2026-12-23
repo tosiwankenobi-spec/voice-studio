@@ -1108,4 +1108,24 @@ export const TOOL_PAGES: Record<string, ToolPageContent> = {
       },
     ],
   },
+  "vocal-doubler": {
+    title: "Vocal Doubler (ADT) — Double-Track One Voice Free | Vocalis",
+    description:
+      "Artificial double-tracking free in your browser: a modulated delayed copy spread across stereo thickens one vocal take into two, with presets from subtle to wide.",
+    heading: "Vocal doubler (ADT)",
+    intro:
+      "One vocal take that sounds thin next to the track, a chorus that needs width without another performance — artificial double-tracking is the classic fix. This panel delays a copy of your voice by a few milliseconds, wobbles the delay slowly so it never sits still, mixes it under the dry take and offsets left against right, so a single performance sounds like two singers leaning into the same line. Mono recordings come out stereo; stereo keeps its image.",
+    action:
+      "Add your recording above, pick a preset — Subtle thicken, Classic ADT, Wide chorus-voice or Slapback-ish — then tune delay, wobble depth, mix and width. A/B against the original, check it in mono, then download or save.",
+    faqs: [
+      {
+        q: "Is this the same as recording a real double-track?",
+        a: "No — and a real second take still beats it. A true double has tiny differences in timing, pitch and tone that no delay line can invent. ADT fakes the thickness with one performance delayed and modulated; at subtle settings it reads as a bigger voice, at wide settings as an obvious effect. If you can sing or speak the line again, do that and blend the two takes instead.",
+      },
+      {
+        q: "Why does it sound hollow on my phone speaker?",
+        a: "Comb filtering. The delayed copy summed back into mono reinforces some frequencies and cancels others, leaving a phasey, hollow tone — worst at longer delays and high mix. Lower the mix or width, shorten the delay, or keep the double for stereo playback only. The panel warns about this because mono is where ADT gives itself away.",
+      },
+    ],
+  },
 };

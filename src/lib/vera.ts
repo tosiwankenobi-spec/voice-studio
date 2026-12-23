@@ -1481,7 +1481,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "which tool",
     ],
     answer:
-      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits. Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 48 free tools (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more), each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
+      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits. Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 49 free tools (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more), each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
@@ -2395,6 +2395,24 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
+    id: "vocal-doubler",
+    title: "Vocal doubler (ADT)",
+    keywords: [
+      "vocal doubler",
+      "double track",
+      "double tracking",
+      "adt",
+      "artificial double",
+      "thicken my voice",
+      "thicken vocal",
+      "chorus voice",
+      "wide vocal",
+    ],
+    answer:
+      "The Vocal doubler (ADT) panel on the Studio Sound page (/enhance, under EQ match; also its own page at /tools/vocal-doubler) does classic artificial double-tracking, free and entirely in your browser — nothing leaves your device until you tap Save. A copy of your voice is delayed 8–40 ms (18 ms default), slowly wobbled so it never sits still, mixed under the dry take, and offset left against right for stereo spread; mono recordings render stereo out with the dry voice centre, stereo keeps its dry image. Presets: Subtle thicken, Classic ADT, Wide chorus-voice, and Slapback-ish — honestly a longer single delay with no repeats, not a true slapback echo (that's the Effects rack echo). A/B original vs doubled, download WAV/MP3, save labelled like 'Doubled · Classic ADT', or send to Timeline. Honest limits: it's a fake double, not a second take — a real double-track still beats it — and short delays comb-filter, sounding hollow or phasey summed to mono, so check phone-speaker playback. Widening an already-stereo mix is the Stereo imager; reverb and echo spaces are the Effects rack. Signed out you can render and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
     id: "support-contact",
     title: "Contact support",
     keywords: [
@@ -3199,6 +3217,17 @@ export function instantAnswer(
     )
   ) {
     return topicInstant(topicById("eq"));
+  }
+  // Vocal doubler cues: "double-track my vocal", "thicken my
+  // voice", "ADT" — before effects-rack/stereo-imager neighbours
+  // (reverb/echo/slapback stay effects rack, widening a stereo mix
+  // stays stereo imager).
+  if (
+    /\b(vocal doubler|double[- ]?track(ing|ed)?|artificial double|\badt\b|thicken (my|the|this) (voice|vocal|vocals|recording)|make (my|the) (voice|vocal) (thicker|bigger|wider)|chorus[- ]voice|fake double|double (my|the) (voice|vocal|vocals))\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("vocal-doubler"));
   }
   // Effects-rack cues: "add reverb", "cave echo", "sound like a
   // cathedral" — before pitch/speed so space words land here.

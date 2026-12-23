@@ -298,6 +298,13 @@ describe("Vera instant answers", () => {
     expect(instantAnswer("Match the tone of two clips", "/")?.topicId).toBe("eq-match");
     expect(instantAnswer("How do I EQ match my guest track?", "/")?.topicId).toBe("eq-match");
     expect(instantAnswer("Make clip B sound like the reference", "/")?.topicId).toBe("eq-match");
+    expect(instantAnswer("How do I double-track my vocal?", "/")?.topicId).toBe("vocal-doubler");
+    expect(instantAnswer("Thicken my voice with ADT", "/")?.topicId).toBe("vocal-doubler");
+    expect(instantAnswer("Make my vocal wider", "/")?.topicId).toBe("vocal-doubler");
+    // Neighbours stay put: slapback/reverb are effects rack, stereo
+    // width shaping is the stereo imager.
+    expect(instantAnswer("Add a slapback echo", "/")?.topicId).toBe("effects-rack");
+    expect(instantAnswer("Add some reverb", "/")?.topicId).toBe("effects-rack");
     // Neighbours stay put: one clip's tone is auto EQ (asserted
     // above), levels are loudness match (asserted above).
     // Neighbours stay put: many files to one target is batch,
