@@ -927,6 +927,23 @@ export const STUDIO_TOOLS: StudioTool[] = [
       "convolution reverb",
     ],
   },
+  {
+    id: "chorus-maker",
+    slug: "chorus-maker",
+    name: "Chorus maker",
+    category: "Effects",
+    blurb: "Modulated chorus: gentle shimmer, 80s sweep, ensemble, detune widen",
+    keywords: [
+      "chorus effect",
+      "chorus maker",
+      "add chorus",
+      "ensemble effect",
+      "detune widen",
+      "80s chorus",
+      "shimmer effect",
+      "modulated delay",
+    ],
+  },
 ];
 
 export const toolById = (id: string): StudioTool | undefined =>

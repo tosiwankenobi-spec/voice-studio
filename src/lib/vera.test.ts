@@ -559,6 +559,23 @@ describe("Vera instant answers", () => {
     );
   });
 
+  it("routes chorus to the chorus maker, doubler and harmony neighbours unchanged", () => {
+    expect(instantAnswer("How do I add chorus to my guitar?", "/")?.topicId).toBe(
+      "chorus-maker",
+    );
+    expect(instantAnswer("I want an ensemble effect on this synth", "/enhance")?.topicId).toBe(
+      "chorus-maker",
+    );
+    expect(instantAnswer("Can I detune widen my vocal?", "/")?.topicId).toBe("chorus-maker");
+    // Neighbours stay put: static double-tracking and harmony.
+    expect(instantAnswer("How do I double-track my vocal?", "/")?.topicId).toBe(
+      "vocal-doubler",
+    );
+    expect(instantAnswer("Add harmony vocals a third above", "/")?.topicId).toBe(
+      "harmony-maker",
+    );
+  });
+
   it("routes reverb to the reverb maker and echo to the delay maker, neighbours unchanged", () => {
     expect(instantAnswer("How do I add reverb to my recording?", "/")?.topicId).toBe(
       "reverb-maker",

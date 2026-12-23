@@ -1485,7 +1485,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "which tool",
     ],
     answer:
-      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits (the one paid exception is AI voice isolation, below). Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 63 tools — 62 free (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more) plus paid AI voice isolation (20 credits/min, audio sent to ElevenLabs) — each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
+      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits (the one paid exception is AI voice isolation, below). Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 64 tools — 63 free (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more) plus paid AI voice isolation (20 credits/min, audio sent to ElevenLabs) — each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
@@ -2650,6 +2650,22 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
+    id: "chorus-maker",
+    title: "Chorus maker",
+    keywords: [
+      "chorus effect",
+      "chorus maker",
+      "add chorus",
+      "ensemble effect",
+      "detune widen",
+      "80s chorus",
+      "shimmer effect",
+    ],
+    answer:
+      "The Chorus maker panel on the Studio Sound page (/enhance, under Reverb maker; also its own page at /tools/chorus-maker) is modulated-delay chorus, free and entirely in your browser — nothing leaves your device until you tap Save. Up to four copies drift slowly in and out of tune against the dry sound (mono renders stereo out), with rate, depth, voices, mix and light feedback. Presets: Gentle chorus, 80s chorus, Ensemble (four voices), and Detune widen (very slow and shallow, size without wobble). A/B original vs render, download WAV/MP3, save labelled like 'Chorus · Ensemble', or send to Timeline. It differs from the Vocal doubler, which is one fixed-offset copy — chorus keeps moving, and that movement is the shimmer. Honest limits: classic modulated delay, not modelled hardware, and deep or fast settings smear speech. Signed out you can render and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
     id: "support-contact",
     title: "Contact support",
     keywords: [
@@ -3581,12 +3597,23 @@ export function instantAnswer(
   ) {
     return topicInstant(topicById("harmony-maker"));
   }
+  // Chorus-maker cues: "add chorus", "ensemble effect",
+  // "detune widen" — before vocal-doubler/effects neighbours
+  // (static double-tracking stays doubler, harmony stays
+  // harmony-maker, echo/reverb matched around here).
+  if (
+    /\b(chorus maker|chorus effect|add (some |a )?chorus|chorus (on|for) (my|the) (voice|vocal|recording|clip|guitar)|ensemble effect|detune widen|80s chorus|eighties chorus|shimmer effect|modulated delay)\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("chorus-maker"));
+  }
   // Vocal doubler cues: "double-track my vocal", "thicken my
   // voice", "ADT" — before effects-rack/stereo-imager neighbours
   // (reverb goes to reverb-maker, echo/slapback go to echo-delay, widening a stereo mix
   // stays stereo imager).
   if (
-    /\b(vocal doubler|double[- ]?track(ing|ed)?|artificial double|\badt\b|thicken (my|the|this) (voice|vocal|vocals|recording)|make (my|the) (voice|vocal) (thicker|bigger|wider)|chorus[- ]voice|fake double|double (my|the) (voice|vocal|vocals))\b/.test(
+    /\b(vocal doubler|double[- ]?track(ing|ed)?|artificial double|\badt\b|thicken (my|the|this) (voice|vocal|vocals|recording)|make (my|the) (voice|vocal) (thicker|bigger|wider)|fake double|double (my|the) (voice|vocal|vocals))\b/.test(
       norm,
     )
   ) {

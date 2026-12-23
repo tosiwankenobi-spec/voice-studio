@@ -1410,6 +1410,26 @@ export const TOOL_PAGES: Record<string, ToolPageContent> = {
       },
     ],
   },
+  "chorus-maker": {
+    title: "Chorus Maker — Free Chorus & Ensemble Effect | Vocalis",
+    description:
+      "Add chorus free in your browser: modulated-delay shimmer with rate, depth and up to four voices — gentle, 80s, ensemble and detune-widen presets, WAV/MP3.",
+    heading: "Chorus maker",
+    intro:
+      "The moving thickener: up to four copies of your sound drift slowly in and out of tune against the original, so a single voice, guitar or synth shimmers and widens. Presets run from a gentle chorus through the glossy 80s sweep and a four-voice ensemble to Detune widen, which is very slow and shallow for size without audible wobble. Rate, depth, voices, mix and light feedback are all yours to tune. It differs from the Vocal doubler, which is one fixed-offset copy; chorus never sits still. Honest limits: classic modulated delay, not modelled hardware, and deep or fast settings smear speech. Everything runs in your browser; signed out you can render and download WAV or MP3.",
+    action:
+      "Add your recording above, pick a preset or tune rate and depth, A/B, then download or save.",
+    faqs: [
+      {
+        q: "Chorus or vocal doubler?",
+        a: "The Vocal doubler (ADT) layers one copy at a fixed short offset — static thickness, the classic double-tracked vocal. Chorus keeps its copies drifting with a slow LFO, so the pitch relationship constantly changes: that movement is the shimmer and width. For a lead vocal that should just sound bigger, start with the doubler or Gentle chorus; for guitar, keys and backing parts, chorus is the sound.",
+      },
+      {
+        q: "How much chorus is too much?",
+        a: "On speech, almost any audible wobble is too much — keep depth shallow, rate slow and mix under 40%, or use Detune widen. On instruments, depth past about 8 ms with a rate over 1 Hz turns seasick and smears attacks. A/B against the original: chorus should be missed when it is gone more than heard when it is there, unless the 80s sweep is the point.",
+      },
+    ],
+  },
   "voice-isolation": {
     title: "AI Voice Isolation — 20 Credits/Min | Vocalis",
     description:
