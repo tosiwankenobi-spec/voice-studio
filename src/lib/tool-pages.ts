@@ -1450,6 +1450,26 @@ export const TOOL_PAGES: Record<string, ToolPageContent> = {
       },
     ],
   },
+  "tremolo-autopan": {
+    title: "Tremolo & Auto-Pan Maker — Free Modulation | Vocalis",
+    description:
+      "Add tremolo or auto-pan free in your browser: gentle and surf tremolo, BPM-synced chopper gate and wide auto-pan presets, WAV/MP3.",
+    heading: "Tremolo & auto-pan maker",
+    intro:
+      "One LFO, two classic movement effects. Tremolo pulses the volume up and down — the surf-guitar throb, an organ swell, or a rhythmic chopper gate synced to your tempo at quarter, eighth or sixteenth notes. Auto-pan swings the sound left and right across the stereo field instead, and Both mode pulses and travels at once. Sine, triangle and soft-square LFO shapes, depth, and a left/right phase offset so stereo tremolo can alternate sides. Presets run from Gentle tremolo through Surf tremolo and Chopper to Wide auto-pan. Honest limits: classic modulation, not modelled hardware; deep fast settings chop speech up, and auto-pan needs stereo playback to hear. Everything runs in your browser; signed out you can render and download WAV or MP3.",
+    action:
+      "Add your recording above, pick a preset or tune rate and depth, A/B, then download or save.",
+    faqs: [
+      {
+        q: "Tremolo or auto-pan — what is the difference?",
+        a: "Tremolo modulates volume: the whole sound pulses louder and quieter at the LFO rate. Auto-pan modulates position: the sound swings between the left and right speakers at a steady overall level. Both mode runs the two from the same LFO, so the pulse travels across the stereo field. For vintage-amp throb pick tremolo; for width and movement on headphones pick auto-pan.",
+      },
+      {
+        q: "How do I sync the chopper to my track?",
+        a: "Turn on BPM sync, set your track tempo, and pick a division: quarter notes pulse once per beat, eighths twice, sixteenths four times — the Chopper preset is sixteenths at 120 BPM. The exact rate in Hz is shown next to the tempo. The LFO starts at the beginning of the clip, so trim the clip start to the downbeat if the chops land off the grid.",
+      },
+    ],
+  },
   "voice-isolation": {
     title: "AI Voice Isolation — 20 Credits/Min | Vocalis",
     description:

@@ -961,6 +961,23 @@ export const STUDIO_TOOLS: StudioTool[] = [
       "underwater effect",
     ],
   },
+  {
+    id: "tremolo-autopan",
+    slug: "tremolo-autopan",
+    name: "Tremolo & auto-pan maker",
+    category: "Effects",
+    blurb: "Volume pulse and stereo swing: surf tremolo, chopper gate, wide auto-pan",
+    keywords: [
+      "tremolo effect",
+      "tremolo maker",
+      "add tremolo",
+      "auto pan",
+      "autopan",
+      "surf tremolo",
+      "chopper effect",
+      "volume pulse",
+    ],
+  },
 ];
 
 export const toolById = (id: string): StudioTool | undefined =>

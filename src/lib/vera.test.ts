@@ -590,6 +590,21 @@ describe("Vera instant answers", () => {
     );
   });
 
+  it("routes tremolo/auto-pan to the maker, 8D and stereo neighbours unchanged", () => {
+    expect(instantAnswer("How do I add tremolo to my guitar?", "/")?.topicId).toBe(
+      "tremolo-autopan",
+    );
+    expect(instantAnswer("I want an auto-pan effect on this synth", "/enhance")?.topicId).toBe(
+      "tremolo-autopan",
+    );
+    expect(instantAnswer("Surf tremolo sound please", "/")?.topicId).toBe("tremolo-autopan");
+    // Neighbours stay put: 8D orbit and chorus shimmer.
+    expect(instantAnswer("Make an 8D audio version of my song", "/")?.topicId).toBe("8d-audio");
+    expect(instantAnswer("How do I add chorus to my guitar?", "/")?.topicId).toBe(
+      "chorus-maker",
+    );
+  });
+
   it("routes reverb to the reverb maker and echo to the delay maker, neighbours unchanged", () => {
     expect(instantAnswer("How do I add reverb to my recording?", "/")?.topicId).toBe(
       "reverb-maker",

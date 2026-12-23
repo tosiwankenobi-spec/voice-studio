@@ -233,7 +233,7 @@ export const VERA_PAGES: Record<VeraRoute, VeraPage> = {
     route: "/enhance",
     label: "Studio Sound",
     greeting:
-      "You're in Studio Sound. 65 tools run free on your device, plus paid AI voice isolation (20 credits/min) — ask me about presets, loudness targets, or what the measurements mean.",
+      "You're in Studio Sound. 66 tools — 65 free on your device, plus paid AI voice isolation (20 credits/min) — ask me about presets, loudness targets, or what the measurements mean.",
     suggestions: [
       "How does Studio Sound enhance my recording?",
       "What loudness should a podcast be?",
@@ -245,7 +245,7 @@ export const VERA_PAGES: Record<VeraRoute, VeraPage> = {
     route: "/tools",
     label: "Audio tools",
     greeting:
-      "You're in the audio tools index: 62 tools run free on your device, plus paid AI voice isolation (20 credits/min) — ask me which one fixes your problem.",
+      "You're in the audio tools index: 69 tools — 68 free on your device, plus paid AI voice isolation (20 credits/min) — ask me which one fixes your problem.",
     suggestions: [
       "Which free tool removes fan noise?",
       "How do I check my audiobook against ACX specs?",
@@ -1485,7 +1485,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "which tool",
     ],
     answer:
-      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits (the one paid exception is AI voice isolation, below). Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 65 tools — 64 free (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more) plus paid AI voice isolation (20 credits/min, audio sent to ElevenLabs) — each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
+      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits (the one paid exception is AI voice isolation, below). Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 66 tools — 65 free (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more) plus paid AI voice isolation (20 credits/min, audio sent to ElevenLabs) — each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
@@ -2682,6 +2682,23 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
+    id: "tremolo-autopan",
+    title: "Tremolo & auto-pan maker",
+    keywords: [
+      "tremolo effect",
+      "tremolo maker",
+      "add tremolo",
+      "auto pan",
+      "autopan",
+      "surf tremolo",
+      "chopper effect",
+      "volume pulse",
+    ],
+    answer:
+      "The Tremolo & auto-pan maker panel on the Studio Sound page (/enhance, under Phaser & flanger maker; also its own page at /tools/tremolo-autopan) runs one LFO two ways, free and entirely in your browser — nothing leaves your device until you tap Save. Tremolo mode pulses the volume up and down; auto-pan mode swings the sound left and right across the stereo field (mono renders stereo out); Both does the two at once. Rate in Hz or BPM-synced at quarter, eighth or sixteenth notes, sine, triangle or soft-square LFO, depth, and a left/right phase offset so stereo tremolo can alternate sides. Presets: Gentle tremolo, Surf tremolo, Chopper (sixteenths at 120 BPM) and Wide auto-pan. A/B original vs render, download WAV/MP3, save labelled like 'Tremolo · Surf tremolo', or send to Timeline. Honest limits: classic modulation, not modelled hardware; deep fast settings chop speech up, and auto-pan needs stereo playback. Sound circling your head is the 8D audio maker; a fixed pan or static width is Stereo tools. Signed out you can render and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
     id: "support-contact",
     title: "Contact support",
     keywords: [
@@ -3515,7 +3532,7 @@ export function instantAnswer(
   // my head" — before stereo-imager/effects neighbours (static
   // width/fixed pan stays stereo tools, echo stays effects).
   if (
-    /\b(8d (audio|effect|sound|maker)|rotating stereo|audio orbit|orbiting (sound|audio)|circling (sound|audio|my head)|sound (circling|orbiting|spinning around)|spin(s|ning)? around (my head|the listener)|auto[- ]?pan(ning)? effect)\b/.test(
+    /\b(8d (audio|effect|sound|maker)|rotating stereo|audio orbit|orbiting (sound|audio)|circling (sound|audio|my head)|sound (circling|orbiting|spinning around)|spin(s|ning)? around (my head|the listener))\b/.test(
       norm,
     )
   ) {
@@ -3612,6 +3629,17 @@ export function instantAnswer(
     )
   ) {
     return topicInstant(topicById("harmony-maker"));
+  }
+  // Tremolo/auto-pan cues: "add tremolo", "auto-pan effect",
+  // "surf tremolo", "chopper" — before phaser/effects and
+  // stereo neighbours (8D orbit matched earlier above, fixed
+  // pan/static width stays stereo tools).
+  if (
+    /\b(tremolo( maker| effect| pedal)?|auto[- ]?pan(ning)?( maker| effect)?|add (some |a )?(tremolo|auto[- ]?pan)|surf tremolo|chopper (effect|gate)|volume pulse|pulsing volume|swing (the )?(sound|audio) (left and right|side to side))\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("tremolo-autopan"));
   }
   // Phaser/flanger cues: "jet flanger", "funk phaser", "add a
   // phaser" — before chorus/effects neighbours (chorus shimmer

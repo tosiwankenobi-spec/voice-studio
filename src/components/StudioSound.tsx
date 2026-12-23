@@ -82,6 +82,7 @@ import { EchoDelay } from "@/components/EchoDelay";
 import { ReverbMaker } from "@/components/ReverbMaker";
 import { ChorusMaker } from "@/components/ChorusMaker";
 import { PhaserFlanger } from "@/components/PhaserFlanger";
+import { TremoloAutopan } from "@/components/TremoloAutopan";
 import { MidSideEq } from "@/components/MidSideEq";
 import { WindRemover } from "@/components/WindRemover";
 import { ToolFinder } from "@/components/ToolFinder";
@@ -949,6 +950,7 @@ export function StudioSound({ onlyTool }: { onlyTool?: string } = {}) {
       {panel("reverb-maker", "Reverb maker", <ReverbMaker source={source} />)}
       {panel("chorus-maker", "Chorus maker", <ChorusMaker source={source} />)}
       {panel("phaser-flanger", "Phaser & flanger maker", <PhaserFlanger source={source} />)}
+      {panel("tremolo-autopan", "Tremolo & auto-pan maker", <TremoloAutopan source={source} />)}
     </div>
   );
 }
