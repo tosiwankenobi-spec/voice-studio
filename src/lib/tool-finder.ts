@@ -643,6 +643,23 @@ export const STUDIO_TOOLS: StudioTool[] = [
       "same level as reference",
     ],
   },
+  {
+    id: "eq-match",
+    slug: "eq-match",
+    name: "EQ match",
+    category: "Clean up",
+    blurb: "EQ one clip so its tone matches a reference clip",
+    keywords: [
+      "eq match",
+      "match eq",
+      "tone match",
+      "match tone of two clips",
+      "make guest sound like host",
+      "reference eq",
+      "spectral match",
+      "same tone as reference",
+    ],
+  },
 ];
 
 export const toolById = (id: string): StudioTool | undefined =>

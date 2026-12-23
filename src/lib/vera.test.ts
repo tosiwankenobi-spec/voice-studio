@@ -295,6 +295,11 @@ describe("Vera instant answers", () => {
     expect(instantAnswer("My guest track is quieter than my host track", "/")?.topicId).toBe(
       "loudness-match",
     );
+    expect(instantAnswer("Match the tone of two clips", "/")?.topicId).toBe("eq-match");
+    expect(instantAnswer("How do I EQ match my guest track?", "/")?.topicId).toBe("eq-match");
+    expect(instantAnswer("Make clip B sound like the reference", "/")?.topicId).toBe("eq-match");
+    // Neighbours stay put: one clip's tone is auto EQ (asserted
+    // above), levels are loudness match (asserted above).
     // Neighbours stay put: many files to one target is batch,
     // platform loudness is export presets.
     expect(instantAnswer("Batch normalize my chapters", "/")?.topicId).toBe("batch-normalize");

@@ -1088,4 +1088,24 @@ export const TOOL_PAGES: Record<string, ToolPageContent> = {
       },
     ],
   },
+  "eq-match": {
+    title: "EQ Match — Match One Clip's Tone to Another Free | Vocalis",
+    description:
+      "Match one recording's tone to a reference clip, free in your browser: five-band spectrum measurement of both clips, strength control, per-band diagnosis and response curve.",
+    heading: "EQ match",
+    intro:
+      "A guest recorded on a laptop mic next to your studio track, a pickup line cut weeks later on different gear — the levels can match and the tone still gives the edit away. Load the reference clip, add the second, and this panel measures both clips' long-term spectrum in five bands, then EQs the second clip toward the reference's average tone with overall level roughly preserved.",
+    action:
+      "Add the reference recording above, upload clip B in the panel, and read the per-band diagnosis. Set the strength (70% is a good start), A/B B against the reference and its original, then download or save.",
+    faqs: [
+      {
+        q: "Will this make my guest sound like they used my microphone?",
+        a: "Closer in tone, not identical. EQ match moves the average balance of lows, mids and highs toward the reference, but it cannot remove room echo, mic character or a different voice — those are not tone-balance problems. Expect the edit to sit more naturally, not to fool anyone into thinking the setups were the same.",
+      },
+      {
+        q: "Why does similar content matter?",
+        a: "The measurement is a long-term average of everything in each clip. If the reference is speech and clip B is mostly music, the correction chases the content difference, not the recording difference. Same voice, similar material and at least a few seconds of clear audio in each clip give the most honest match; the strength slider lets you back off when the result sounds forced.",
+      },
+    ],
+  },
 };

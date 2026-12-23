@@ -64,4 +64,5 @@
   <url><loc>https://vocalis.verolane.ca/tools/mid-side-eq</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://vocalis.verolane.ca/tools/clip-sync-finder</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://vocalis.verolane.ca/tools/loudness-match</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://vocalis.verolane.ca/tools/eq-match</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
 </urlset>
