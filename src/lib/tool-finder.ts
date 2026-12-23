@@ -875,6 +875,23 @@ export const STUDIO_TOOLS: StudioTool[] = [
       "narrator voice",
     ],
   },
+  {
+    id: "chipmunk-voice",
+    slug: "chipmunk-voice",
+    name: "Chipmunk voice maker",
+    category: "Effects",
+    blurb: "Chipmunk squeak: pitch up, brightness, optional speed-up",
+    keywords: [
+      "chipmunk voice",
+      "chipmunk effect",
+      "cartoon voice",
+      "fairy voice",
+      "squeaky voice",
+      "high pitched voice",
+      "nightcore voice",
+      "helium voice",
+    ],
+  },
 ];
 
 export const toolById = (id: string): StudioTool | undefined =>

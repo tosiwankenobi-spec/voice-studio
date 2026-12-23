@@ -77,6 +77,7 @@ import { EightDAudio } from "@/components/EightDAudio";
 import { SlowedReverb } from "@/components/SlowedReverb";
 import { RobotVoice } from "@/components/RobotVoice";
 import { DeepVoice } from "@/components/DeepVoice";
+import { ChipmunkVoice } from "@/components/ChipmunkVoice";
 import { MidSideEq } from "@/components/MidSideEq";
 import { WindRemover } from "@/components/WindRemover";
 import { ToolFinder } from "@/components/ToolFinder";
@@ -939,6 +940,7 @@ export function StudioSound({ onlyTool }: { onlyTool?: string } = {}) {
       {panel("slowed-reverb", "Slowed + reverb maker", <SlowedReverb source={source} />)}
       {panel("robot-voice", "Robot voice maker", <RobotVoice source={source} />)}
       {panel("deep-voice", "Deep voice maker", <DeepVoice source={source} />)}
+      {panel("chipmunk-voice", "Chipmunk voice maker", <ChipmunkVoice source={source} />)}
     </div>
   );
 }

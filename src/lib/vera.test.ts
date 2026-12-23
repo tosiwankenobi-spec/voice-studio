@@ -363,6 +363,9 @@ describe("Vera instant answers", () => {
     expect(instantAnswer("I want a deep voice effect", "/")?.topicId).toBe("deep-voice");
     expect(instantAnswer("I want a movie trailer voice", "/")?.topicId).toBe("deep-voice");
     expect(instantAnswer("Anonymous voice disguise please", "/")?.topicId).toBe("deep-voice");
+    expect(instantAnswer("I want a chipmunk voice effect", "/")?.topicId).toBe("chipmunk-voice");
+    expect(instantAnswer("Make my voice sound like a chipmunk", "/")?.topicId).toBe("chipmunk-voice");
+    expect(instantAnswer("Cartoon voice please", "/")?.topicId).toBe("chipmunk-voice");
     // Neighbour stays put: re-voicing as another person is the paid changer.
     expect(instantAnswer("How does the voice changer work?", "/")?.topicId).toBe("voice-changer");
     // Neighbour stays put: static width is the stereo tools.
@@ -525,7 +528,7 @@ describe("Vera instant answers", () => {
     expect(instantAnswer("Slow down my clip but keep the pitch", "/enhance")?.topicId).toBe(
       "speed-change",
     );
-    expect(instantAnswer("How do I make a chipmunk voice?", "/")?.topicId).toBe("speed-change");
+    expect(instantAnswer("How do I make a chipmunk voice?", "/")?.topicId).toBe("chipmunk-voice");
     // Pause-tightening and chapter splitting still route to their tools.
     expect(instantAnswer("How do I trim the long pauses?", "/")?.topicId).toBe("silence-trim");
     expect(instantAnswer("How do I split my recording into chapters?", "/")?.topicId).toBe(
@@ -547,7 +550,7 @@ describe("Vera instant answers", () => {
     expect(instantAnswer("Slow down my clip but keep the pitch", "/enhance")?.topicId).toBe(
       "speed-change",
     );
-    expect(instantAnswer("How do I make a chipmunk voice?", "/")?.topicId).toBe("speed-change");
+    expect(instantAnswer("How do I make a chipmunk voice?", "/")?.topicId).toBe("chipmunk-voice");
     expect(instantAnswer("How do I change my voice to a premium voice?", "/")?.topicId).toBe(
       "voice-changer",
     );

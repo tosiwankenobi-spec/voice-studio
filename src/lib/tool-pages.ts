@@ -1350,6 +1350,26 @@ export const TOOL_PAGES: Record<string, ToolPageContent> = {
       },
     ],
   },
+  "chipmunk-voice": {
+    title: "Chipmunk Voice Maker — Free Squeaky Voice Effect | Vocalis",
+    description:
+      "Make a chipmunk voice free in your browser: pitch up to an octave, brightness shelf and optional speed-up varispeed, WAV/MP3 download, no sign-up.",
+    heading: "Chipmunk voice maker",
+    intro:
+      "The chipmunk squeak is pitch plus brightness: this tool lifts your recording up to twelve semitones, adds a high shelf for sparkle, and can flip to speed-up varispeed so pitch and tempo rise together and the clip gets shorter, nightcore-style. Presets run from a gentle Cartoon to full Fairy, plus a Nightcore-ish approximation. Everything runs in your browser; signed out you can render and download WAV or MP3.",
+    action:
+      "Add your recording above, pick a preset or tune pitch and brightness, A/B, then download or save.",
+    faqs: [
+      {
+        q: "Pitch up or speed up — what is the difference?",
+        a: "Pitch up shifts the voice higher at the same length and tempo, so words stay in place. Speed-up varispeed is like speeding a record: pitch and tempo rise together and the clip gets shorter, which is the classic chipmunk and nightcore sound. Try Cartoon for a same-length cartoon voice and Nightcore-ish for the sped-up edit.",
+      },
+      {
+        q: "Why does it squeak or turn unintelligible at extreme settings?",
+        a: "Formants — the resonances that give a voice its size — shift up with the pitch here, because there is no true formant preservation. A few semitones reads as a smaller, younger person; a full octave reads as a tiny creature, and heavy brightness can make consonants harsh. Back the pitch toward +4 to +7 if words disappear.",
+      },
+    ],
+  },
   "voice-isolation": {
     title: "AI Voice Isolation — 20 Credits/Min | Vocalis",
     description:

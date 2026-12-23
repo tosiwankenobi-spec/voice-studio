@@ -1485,7 +1485,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "which tool",
     ],
     answer:
-      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits (the one paid exception is AI voice isolation, below). Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 60 tools — 59 free (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more) plus paid AI voice isolation (20 credits/min, audio sent to ElevenLabs) — each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
+      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits (the one paid exception is AI voice isolation, below). Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 61 tools — 60 free (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more) plus paid AI voice isolation (20 credits/min, audio sent to ElevenLabs) — each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
@@ -2600,6 +2600,22 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
+    id: "chipmunk-voice",
+    title: "Chipmunk voice maker",
+    keywords: [
+      "chipmunk voice",
+      "chipmunk effect",
+      "cartoon voice",
+      "fairy voice",
+      "squeaky voice",
+      "helium voice",
+      "high pitched voice",
+    ],
+    answer:
+      "The Chipmunk voice maker panel on the Studio Sound page (/enhance, under Deep voice maker; also its own page at /tools/chipmunk-voice) makes the classic squeaky chipmunk voice, free and entirely in your browser — nothing leaves your device until you tap Save. Pitch up to 12 semitones with a brightness shelf, or flip on speed-up varispeed so pitch and tempo rise together and the clip gets shorter. Presets: Chipmunk, Cartoon, Fairy, and Nightcore-ish (an approximation of the genre edit). A/B original vs render, download WAV/MP3, save labelled like 'Chipmunk · Cartoon', or send to Timeline. Honest limits: formants shift up with pitch (no true formant preservation), so extreme settings squeak and can turn unintelligible. For a plain pitch shift without the character, that is the Pitch shifter; the deep counterpart is the Deep voice maker. Signed out you can render and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
     id: "support-contact",
     title: "Contact support",
     keywords: [
@@ -3396,6 +3412,17 @@ export function instantAnswer(
     )
   ) {
     return topicInstant(topicById("slowed-reverb"));
+  }
+  // Chipmunk cues: "chipmunk voice", "cartoon voice",
+  // "helium voice" — before pitch-shift/deep-voice neighbours
+  // (plain semitone shift stays pitch shifter, deep stays
+  // deep voice, nightcore reverb stays slowed-reverb above).
+  if (
+    /\b(chipmunk( voice| effect| sound)?|cartoon voice|fairy voice|squeaky voice|helium voice|high[- ]pitched voice (effect|maker)|sound like a chipmunk|make (my|the) voice (sound )?(like a chipmunk|higher and squeaky))\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("chipmunk-voice"));
   }
   // Deep voice cues: "deep voice", "movie trailer voice",
   // "anonymous voice" — before pitch-shift/voice-changer
