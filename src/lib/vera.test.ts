@@ -231,6 +231,13 @@ describe("Vera instant answers", () => {
       "dynamic-eq",
     );
     expect(instantAnswer("I need to de-harsh my vocal", "/")?.topicId).toBe("dynamic-eq");
+    expect(instantAnswer("How does the noise gate work?", "/")?.topicId).toBe("noise-gate");
+    expect(instantAnswer("Quiet the gaps between phrases in my podcast", "/")?.topicId).toBe(
+      "noise-gate",
+    );
+    expect(instantAnswer("I want a downward expander for my recording", "/")?.topicId).toBe(
+      "noise-gate",
+    );
     expect(instantAnswer("I need a level rider for my podcast", "/")?.topicId).toBe(
       "voice-leveller",
     );

@@ -2130,6 +2130,22 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
+    id: "noise-gate",
+    title: "Noise gate / downward expander",
+    keywords: [
+      "noise gate",
+      "gate",
+      "expander",
+      "downward expander",
+      "quiet the gaps",
+      "silence between phrases",
+      "gate threshold",
+    ],
+    answer:
+      "The Noise gate / expander panel on the Studio Sound page (/enhance, under Dynamic EQ) quiets the gaps between phrases, free and entirely in your browser — nothing leaves your device until you tap Save, and the original is never overwritten. Above threshold your recording passes untouched; below it the gain drops by up to the range you set. Hard gate mode switches between open and reduced; downward expander mode sinks gradually (ratio 2:1 means the output falls 2 dB for every 1 dB under threshold, capped by the range). Full control: threshold, range, ratio, attack, hold (stays open through short pauses so word tails survive), release, hysteresis (closes a few dB lower than it opens, stopping chatter) and lookahead (opens just before a word starts). Presets: Podcast gate, Gentle expander, Strong silence and Room cleanup, plus an auto-threshold button that suggests a threshold from your measured noise floor. The gain-reduction graph shows exactly when and how much it gates, with percent of clip gated and noise floor before and after, and the residual preview plays what the gate removed — mostly room noise is right, clear voice there means the threshold is too high. Save to My Library labelled like 'Gated \u00b7 Podcast gate', download WAV/MP3, or send to Timeline. Honest limits: a gate only quiets gaps — noise underneath speech passes with the speech, so steady fan or hiss wants the Noise reduction panel — and a threshold set too high chops quiet word tails and breaths. Signed out you can render and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
     id: "vera-help",
     title: "About Vera",
     keywords: ["vera", "who are you", "help agent", "assistant", "chatbot", "ask vera"],
@@ -2586,6 +2602,15 @@ export function instantAnswer(
     /\b(make|add|put|use|tag|last line|first line|ending|beginning)\b/.test(norm)
   ) {
     return topicInstant(topicById("emotion-tags"));
+  }
+  // Noise gate cues: "noise gate", "quiet the gaps between
+  // phrases" — before noise-reduction/dynamic-eq neighbours.
+  if (
+    /\b(noise gate|downward expander|expander for|gate (my|the|this) (recording|audio|vocal|voice|podcast)|quiet(en)? the gaps|silence between (phrases|sentences|words)|room noise between (words|phrases)|gate threshold|gate chatter|chopping (off )?(quiet )?(word tails|breaths))\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("noise-gate"));
   }
   // Dynamic EQ cues: "dynamic eq", "de-harsh", "cut the mud only
   // when it gets loud" — before multiband/eq/de-esser neighbours.

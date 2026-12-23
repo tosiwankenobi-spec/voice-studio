@@ -353,6 +353,23 @@ export const STUDIO_TOOLS: StudioTool[] = [
       "brittle presence",
     ],
   },
+  {
+    id: "noise-gate",
+    name: "Noise gate / expander",
+    category: "Clean up",
+    blurb: "Quiet the gaps between phrases, with hold and lookahead",
+    keywords: [
+      "noise gate",
+      "gate",
+      "expander",
+      "downward expander",
+      "quiet the gaps",
+      "silence between phrases",
+      "room noise between words",
+      "gate threshold",
+      "chatter",
+    ],
+  },
 ];
 
 export const toolById = (id: string): StudioTool | undefined =>
