@@ -268,6 +268,24 @@ export const STUDIO_TOOLS: StudioTool[] = [
       "loudness matching",
     ],
   },
+  {
+    id: "saturation",
+    name: "Saturation & warmth",
+    category: "Effects",
+    blurb: "Tape, tube, exciter and console harmonic colour",
+    keywords: [
+      "saturation",
+      "warmth",
+      "tape warmth",
+      "tube glow",
+      "exciter",
+      "console drive",
+      "harmonics",
+      "analog warmth",
+      "add warmth",
+      "drive",
+    ],
+  },
 ];
 
 export const toolById = (id: string): StudioTool | undefined =>

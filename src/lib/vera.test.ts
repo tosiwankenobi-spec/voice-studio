@@ -204,6 +204,13 @@ describe("Vera instant answers", () => {
     expect(instantAnswer("I need a podcast rescue for this episode", "/")?.topicId).toBe(
       "repair-chain",
     );
+    expect(instantAnswer("How do I add tape warmth to my recording?", "/")?.topicId).toBe(
+      "saturation",
+    );
+    expect(instantAnswer("I want an exciter for air and presence", "/")?.topicId).toBe(
+      "saturation",
+    );
+    expect(instantAnswer("Add saturation to my vocal", "/")?.topicId).toBe("saturation");
     expect(instantAnswer("How does the teleprompter work?", "/")?.topicId).toBe("teleprompter");
     expect(instantAnswer("Mirror my script for a beam-splitter rig", "/")?.topicId).toBe(
       "teleprompter",

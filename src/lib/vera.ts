@@ -2049,6 +2049,23 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/teleprompter", "/library", "/editor"],
   },
   {
+    id: "saturation",
+    title: "Saturation & warmth",
+    keywords: [
+      "saturation",
+      "tape warmth",
+      "tube glow",
+      "exciter",
+      "console drive",
+      "add warmth",
+      "analog warmth",
+      "harmonic warmth",
+    ],
+    answer:
+      "The Saturation & warmth panel on the Studio Sound page (/enhance, under the Batch loudness normalizer) adds harmonic colour on purpose, free and entirely in your browser — nothing leaves your device until you tap Save, and the original is never overwritten. Four modes: Tape warmth (symmetric tanh soft clipping with a low-end lift), Tube glow (asymmetric shaping favouring even harmonics), Exciter (saturates only the high band for air and presence), and Console drive (cubic soft-knee with a presence lift). Drive 0-100 pushes the waveshaper, Mix blends wet against dry, Tone tilts the wet path dark or bright, and Output trims the level under a -1 dB ceiling. Auto level-match (on by default) gains the render back to your recording's integrated LUFS so the A/B compares tone, not loudness — with it off, the panel warns when B is more than 1 LU louder than A. Oversampling 2x or 4x reduces aliasing fizz from the waveshaper (4x renders slower). After rendering you get an added-distortion estimate, loudness before and after, and band-energy shares showing harmonics moving into presence and air. Save to My Library labelled like 'Saturation · Tape warmth', download WAV/MP3, or send to Timeline. Honest limits: this is distortion by design, so subtle settings (drive 20-40) usually win; the distortion figure is an estimate from the difference signal, not a lab THD measurement; and oversampling is simple interpolation, not a mastering-grade filter. Signed out you can render and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
     id: "vera-help",
     title: "About Vera",
     keywords: ["vera", "who are you", "help agent", "assistant", "chatbot", "ask vera"],
@@ -2505,6 +2522,15 @@ export function instantAnswer(
     /\b(make|add|put|use|tag|last line|first line|ending|beginning)\b/.test(norm)
   ) {
     return topicInstant(topicById("emotion-tags"));
+  }
+  // Saturation cues: "add tape warmth", "exciter for my vocal" —
+  // before voice-design so "warm" recording colour isn't casting.
+  if (
+    /\b(saturation|saturat(e|or)|tape warmth|tube (glow|warmth|sound)|exciter|console drive|analog(ue)? warmth|add warmth|harmonic (warmth|colour|color|distortion))\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("saturation"));
   }
   // Teleprompter cues: "teleprompter", "scroll my script while I record".
   if (
