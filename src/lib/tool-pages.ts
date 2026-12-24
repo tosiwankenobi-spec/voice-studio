@@ -1510,6 +1510,26 @@ export const TOOL_PAGES: Record<string, ToolPageContent> = {
       },
     ],
   },
+  "ring-modulator": {
+    title: "Ring Modulator Maker — Dalek-ish & Metallic | Vocalis",
+    description:
+      "Ring-modulate audio free in your browser: Dalek-ish 30 Hz, robot bell, metallic and tremolo-ish presets, WAV/MP3 download.",
+    heading: "Ring modulator maker",
+    intro:
+      "A ring modulator multiplies your audio by a carrier oscillator, so the original pitch is replaced by sum-and-difference sidebands — metallic, bell-like and gloriously inharmonic. Dalek-ish uses the famous 30 Hz sine recipe; Robot bell clangs with a triangle carrier; Metallic blends a high carrier for a steel sheen; Tremolo-ish low pulses at a few Hz. Sine or triangle carrier, a log frequency slider from 1 to 2000 Hz, and a mix blend are yours to tune. Honest limits: classic DSP multiplication — Dalek-ish is a labelled approximation, not the BBC effect, with no formant shaping or pitch flattening, and sidebands hurt speech intelligibility fast at high mix. Everything runs in your browser; signed out you can render and download WAV or MP3.",
+    action:
+      "Add your recording above, pick a preset or tune carrier and mix, A/B, then download or save.",
+    faqs: [
+      {
+        q: "Ring modulator or Robot voice maker — which do I want?",
+        a: "The Robot voice maker is a finished voice effect: ring modulation plus tin-can bandpass, bitcrush and drive, tuned for speech. This maker is the raw effect itself — any carrier from 1 to 2000 Hz, sine or triangle, on any sound: bells from a piano, metallic guitars, sci-fi voices. Want a robot talking? Robot voice. Want the instrument? Here.",
+      },
+      {
+        q: "Why do the words disappear at high mix?",
+        a: "Ring modulation deletes the original pitch and replaces it with sidebands that are not harmonically related to your voice, so vowels smear and consonants clang. That is the effect working as intended. For intelligible sci-fi speech, keep some dry signal in the mix — Dalek-ish at 85% is a good starting point — and speak slowly and clearly.",
+      },
+    ],
+  },
   "voice-isolation": {
     title: "AI Voice Isolation — 20 Credits/Min | Vocalis",
     description:

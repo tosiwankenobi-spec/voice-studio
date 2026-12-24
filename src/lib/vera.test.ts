@@ -359,7 +359,9 @@ describe("Vera instant answers", () => {
     );
     expect(instantAnswer("Make my voice sound like a robot", "/")?.topicId).toBe("robot-voice");
     expect(instantAnswer("I want a robot voice effect", "/")?.topicId).toBe("robot-voice");
-    expect(instantAnswer("Add ring modulation to my vocal", "/")?.topicId).toBe("robot-voice");
+    expect(instantAnswer("Add ring modulation to my vocal", "/")?.topicId).toBe(
+      "ring-modulator",
+    );
     expect(instantAnswer("I want a deep voice effect", "/")?.topicId).toBe("deep-voice");
     expect(instantAnswer("I want a movie trailer voice", "/")?.topicId).toBe("deep-voice");
     expect(instantAnswer("Anonymous voice disguise please", "/")?.topicId).toBe("deep-voice");
@@ -628,6 +630,21 @@ describe("Vera instant answers", () => {
     expect(instantAnswer("Telephone voice for this line", "/")?.topicId).toBe("wah-maker");
     // Neighbour stays put: funk phaser is phaser-flanger.
     expect(instantAnswer("Funk phaser on the keys", "/")?.topicId).toBe("phaser-flanger");
+  });
+
+  it("routes ring modulator/dalek to the maker, robot voice neighbour unchanged", () => {
+    expect(instantAnswer("Add a ring modulator to this synth", "/")?.topicId).toBe(
+      "ring-modulator",
+    );
+    expect(instantAnswer("Dalek voice please", "/enhance")?.topicId).toBe("ring-modulator");
+    expect(instantAnswer("Ring modulation effect on my guitar", "/")?.topicId).toBe(
+      "ring-modulator",
+    );
+    // Neighbour stays put: finished robot voice is robot-voice.
+    expect(instantAnswer("Make my voice sound like a robot", "/")?.topicId).toBe(
+      "robot-voice",
+    );
+    expect(instantAnswer("I want a robot voice", "/")?.topicId).toBe("robot-voice");
   });
 
   it("routes reverb to the reverb maker and echo to the delay maker, neighbours unchanged", () => {

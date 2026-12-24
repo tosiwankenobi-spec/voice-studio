@@ -233,7 +233,7 @@ export const VERA_PAGES: Record<VeraRoute, VeraPage> = {
     route: "/enhance",
     label: "Studio Sound",
     greeting:
-      "You're in Studio Sound. 68 tools — 67 free on your device, plus paid AI voice isolation (20 credits/min) — ask me about presets, loudness targets, or what the measurements mean.",
+      "You're in Studio Sound. 69 tools — 68 free on your device, plus paid AI voice isolation (20 credits/min) — ask me about presets, loudness targets, or what the measurements mean.",
     suggestions: [
       "How does Studio Sound enhance my recording?",
       "What loudness should a podcast be?",
@@ -245,7 +245,7 @@ export const VERA_PAGES: Record<VeraRoute, VeraPage> = {
     route: "/tools",
     label: "Audio tools",
     greeting:
-      "You're in the audio tools index: 71 tools — 70 free on your device, plus paid AI voice isolation (20 credits/min) — ask me which one fixes your problem.",
+      "You're in the audio tools index: 72 tools — 71 free on your device, plus paid AI voice isolation (20 credits/min) — ask me which one fixes your problem.",
     suggestions: [
       "Which free tool removes fan noise?",
       "How do I check my audiobook against ACX specs?",
@@ -1485,7 +1485,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "which tool",
     ],
     answer:
-      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits (the one paid exception is AI voice isolation, below). Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 68 tools — 67 free (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more) plus paid AI voice isolation (20 credits/min, audio sent to ElevenLabs) — each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
+      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits (the one paid exception is AI voice isolation, below). Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 69 tools — 68 free (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more) plus paid AI voice isolation (20 credits/min, audio sent to ElevenLabs) — each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
@@ -2732,6 +2732,21 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
+    id: "ring-modulator",
+    title: "Ring modulator maker",
+    keywords: [
+      "ring modulator",
+      "ring modulation",
+      "ring mod",
+      "dalek voice",
+      "metallic effect",
+      "bell effect",
+    ],
+    answer:
+      "The Ring modulator maker panel on the Studio Sound page (/enhance, under Wah & auto-wah maker; also its own page at /tools/ring-modulator) multiplies your audio by a carrier oscillator, free and entirely in your browser — nothing leaves your device until you tap Save. Presets: Dalek-ish (30 Hz sine, the famous sci-fi recipe), Robot bell (triangle carrier clang), Metallic (high carrier steel sheen), and Tremolo-ish low (a few Hz pulsing). Sine or triangle carrier, log frequency slider 1-2000 Hz, and mix; mix 0 is the original unchanged. A/B original vs render, download WAV/MP3, save labelled like 'Ring mod · Dalek-ish', or send to Timeline. Honest limits: classic DSP — Dalek-ish is a labelled approximation, not the BBC effect, and inharmonic sidebands hurt speech intelligibility at high mix, so blend dry back in if words disappear. A finished robot voice (bandpass, grit and drive included) is its own maker. Signed out you can render and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
     id: "support-contact",
     title: "Contact support",
     keywords: [
@@ -3562,11 +3577,21 @@ export function instantAnswer(
   ) {
     return topicInstant(topicById("deep-voice"));
   }
-  // Robot voice cues: "robot voice", "ring modulation",
+  // Ring modulator cues: "ring modulator", "dalek voice",
+  // "metallic bell effect" — before robot-voice neighbour
+  // (finished robot voice stays robot-voice below).
+  if (
+    /\b(ring mod(ulator|ulation)?|dalek( voice| effect| sound)?|metallic (bell|effect)|bell effect|carrier (effect|oscillator))\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("ring-modulator"));
+  }
+  // Robot voice cues: "robot voice", "metallic voice",
   // "metallic voice" — before voice-changer/effects neighbours
   // (re-voicing as another person stays the paid changer).
   if (
-    /\b(robot (voice|effect|sound)|ring modulation|metallic voice|cyborg voice|sci[- ]?fi (voice|villain)|intercom voice|tin can voice|sound like a robot|make (my|the) voice sound like a robot)\b/.test(
+    /\b(robot (voice|effect|sound)|metallic voice|cyborg voice|sci[- ]?fi (voice|villain)|intercom voice|tin can voice|sound like a robot|make (my|the) voice sound like a robot)\b/.test(
       norm,
     )
   ) {

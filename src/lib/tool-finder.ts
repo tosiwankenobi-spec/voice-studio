@@ -1012,6 +1012,22 @@ export const STUDIO_TOOLS: StudioTool[] = [
       "telephone voice",
     ],
   },
+  {
+    id: "ring-modulator",
+    slug: "ring-modulator",
+    name: "Ring modulator maker",
+    category: "Effects",
+    blurb: "Carrier multiplication: Dalek-ish, robot bell, metallic, tremolo-ish low",
+    keywords: [
+      "ring modulator",
+      "ring modulation",
+      "ring mod",
+      "dalek voice",
+      "metallic effect",
+      "bell effect",
+      "carrier effect",
+    ],
+  },
 ];
 
 export const toolById = (id: string): StudioTool | undefined =>
