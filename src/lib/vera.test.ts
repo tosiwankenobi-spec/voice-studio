@@ -382,6 +382,10 @@ describe("Vera instant answers", () => {
     expect(instantAnswer("Dotted eighth delay at 120 bpm", "/")?.topicId).toBe("echo-delay");
     expect(instantAnswer("Dub echo please", "/")?.topicId).toBe("echo-delay");
     expect(instantAnswer("Add some reverb", "/")?.topicId).toBe("reverb-maker");
+    // Spring cues land on the spring maker; cathedral stays reverb.
+    expect(instantAnswer("Add spring reverb", "/")?.topicId).toBe("spring-reverb");
+    expect(instantAnswer("Surf drip reverb please", "/")?.topicId).toBe("spring-reverb");
+    expect(instantAnswer("Cathedral reverb please", "/")?.topicId).toBe("reverb-maker");
     // Neighbours stay put: one clip's tone is auto EQ (asserted
     // above), levels are loudness match (asserted above).
     // Neighbours stay put: many files to one target is batch,

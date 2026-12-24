@@ -1590,6 +1590,26 @@ export const TOOL_PAGES: Record<string, ToolPageContent> = {
       },
     ],
   },
+  "spring-reverb": {
+    title: "Spring Reverb Maker — Surf Drip | Vocalis",
+    description:
+      "Add spring reverb free in your browser: surf drip, amp tank-ish, dub spring and subtle room-spring presets, WAV/MP3 download.",
+    heading: "Spring reverb maker",
+    intro:
+      "Spring reverb is the splashy, chirpy space of surf guitar and combo amps — a metal spring tank that smears every note into a descending drip. This maker approximates it with a dispersive allpass chain in a feedback tank: decay for how long it rings, drip for the chirpy splash on attacks, tone from dark to bright, and mix against the full dry signal. Surf drip is long and bright; Amp tank-ish is shorter and tucked under; Dub spring splashes dark and long for throws; Subtle room-spring is a gentle reflective sheen. Choose whether the render extends so the tank rings out or keeps the original length and cuts it. Honest limits: classic DSP approximation, not a modelled spring tank or amp — for natural rooms, halls and cathedrals use the Reverb maker. Everything runs in your browser; signed out you can render and download WAV or MP3.",
+    action:
+      "Add your recording above, pick a preset or tune decay, drip, tone and mix, A/B, then download or save.",
+    faqs: [
+      {
+        q: "Spring reverb or regular reverb — what is the difference?",
+        a: "Character. Regular (hall/plate-style) reverb imitates a space and stays smooth; spring reverb imitates a vibrating metal spring, so attacks splash and chirp with that unmistakable drip. Use spring for surf, dub and vintage amp flavour; use the Reverb maker when you want a believable room or hall that stays out of the way.",
+      },
+      {
+        q: "What does the drip control do?",
+        a: "It strengthens the dispersion that smears transients into the descending chirp springs are known for. Low drip is a smoother, darker tank; high drip makes pick attacks and consonants splash and drip like a surf rig. Heavy drip on speech can sound splashy, so judge by ear with the A/B.",
+      },
+    ],
+  },
   "voice-isolation": {
     title: "AI Voice Isolation — 20 Credits/Min | Vocalis",
     description:

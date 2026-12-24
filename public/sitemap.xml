@@ -88,5 +88,6 @@
   <url><loc>https://vocalis.verolane.ca/tools/frequency-shifter</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://vocalis.verolane.ca/tools/vibrato-maker</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://vocalis.verolane.ca/tools/slapback-delay</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://vocalis.verolane.ca/tools/spring-reverb</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://vocalis.verolane.ca/tools/voice-isolation</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
 </urlset>

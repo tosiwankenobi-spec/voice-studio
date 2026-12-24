@@ -1076,6 +1076,22 @@ export const STUDIO_TOOLS: StudioTool[] = [
       "single echo",
     ],
   },
+  {
+    id: "spring-reverb",
+    slug: "spring-reverb",
+    name: "Spring reverb maker",
+    category: "Effects",
+    blurb: "Chirpy spring tank splash: surf drip, amp tank-ish, dub spring, subtle room-spring",
+    keywords: [
+      "spring reverb",
+      "spring tank",
+      "surf reverb",
+      "surf drip",
+      "drip reverb",
+      "amp reverb",
+      "dub spring",
+    ],
+  },
 ];
 
 export const toolById = (id: string): StudioTool | undefined =>

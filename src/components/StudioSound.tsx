@@ -90,6 +90,7 @@ import { RingModulator } from "@/components/RingModulator";
 import { FrequencyShifter } from "@/components/FrequencyShifter";
 import { VibratoMaker } from "@/components/VibratoMaker";
 import { SlapbackDelay } from "@/components/SlapbackDelay";
+import { SpringReverb } from "@/components/SpringReverb";
 import { MidSideEq } from "@/components/MidSideEq";
 import { WindRemover } from "@/components/WindRemover";
 import { ToolFinder } from "@/components/ToolFinder";
@@ -975,6 +976,7 @@ export function StudioSound({ onlyTool }: { onlyTool?: string } = {}) {
       {panel("frequency-shifter", "Frequency shifter maker", <FrequencyShifter source={source} />)}
       {panel("vibrato-maker", "Vibrato maker", <VibratoMaker source={source} />)}
       {panel("slapback-delay", "Slapback delay maker", <SlapbackDelay source={source} />)}
+      {panel("spring-reverb", "Spring reverb maker", <SpringReverb source={source} />)}
     </div>
   );
 }

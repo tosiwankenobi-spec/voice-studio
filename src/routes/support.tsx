@@ -251,7 +251,7 @@ function SupportPage() {
         <p className="mt-8 text-sm text-muted-foreground">
           Looking for the audio tools instead?{" "}
           <Link to="/tools" className="text-primary hover:underline">
-            Browse all audio tools (74 free + 1 paid AI)
+            Browse all audio tools (75 free + 1 paid AI)
           </Link>{" "}
           or check{" "}
           <Link to="/pricing" className="text-primary hover:underline">
