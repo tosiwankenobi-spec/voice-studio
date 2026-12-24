@@ -44,6 +44,11 @@ export const isElevenSelection = (v: string) => v.startsWith(ELEVEN_PREFIX);
 export const elevenIdOf = (v: string) =>
   isElevenSelection(v) ? remapElevenVoiceId(v.slice(ELEVEN_PREFIX.length)) : null;
 
+/** Premium-rate selection: ElevenLabs library (eleven:) or own copied voice (saved:).
+ *  Every project picker must offer all three kinds — stock, premium, copied —
+ *  for every signed-in plan; caps/credits gate spend server-side, not the picker. */
+export const isPremiumSelection = (v: string) => isElevenSelection(v) || v.startsWith("saved:");
+
 /** Normalize ElevenLabs GET /v1/voices payload; drops cloned voices (those are personal, via saved voices). */
 export function normalizeElevenVoices(raw: unknown): LibraryVoice[] {
   const list = (raw as { voices?: unknown[] })?.voices;

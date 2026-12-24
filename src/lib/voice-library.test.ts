@@ -4,6 +4,7 @@ import {
   elevenIdOf,
   elevenSelection,
   filterVoices,
+  isPremiumSelection,
   normalizeElevenVoices,
   remapElevenVoiceId,
   voiceFacets,
@@ -72,5 +73,13 @@ describe("voice library", () => {
     });
     expect(reversed).toHaveLength(1);
     expect(reversed[0]!.name).toBe("Sawyer");
+  });
+});
+
+describe("isPremiumSelection (all voices in every project picker)", () => {
+  it("premium library and copied voices price at the premium rate; stock does not", () => {
+    expect(isPremiumSelection(elevenSelection("abc1234567"))).toBe(true);
+    expect(isPremiumSelection("saved:11111111-2222-3333-4444-555555555555")).toBe(true);
+    expect(isPremiumSelection("Kore")).toBe(false);
   });
 });

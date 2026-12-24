@@ -38,7 +38,9 @@ import {
   type AdScene,
 } from "@/lib/ad.functions";
 import { EMPTY_PRODUCT, MAX_PRODUCT_IMAGES, priceLabel, type Product } from "@/lib/product";
-import { VOICES, generateSpeech, speakWithMyVoice } from "@/lib/studio.functions";
+import { VOICES, generateSpeech, speakWithLibraryVoice, speakWithMyVoice } from "@/lib/studio.functions";
+import { elevenIdOf, elevenSelection, isElevenSelection, isPremiumSelection } from "@/lib/voice-library";
+import { useVoiceLibrary } from "@/components/VoiceLibrary";
 import { notifyVocalisCompletion } from "@/lib/push-client";
 import { listVoices } from "@/lib/voices";
 import { streamImage } from "@/lib/stream-image";
@@ -83,6 +85,8 @@ function ProductAd() {
   const plan = useServerFn(planAd);
   const speak = useServerFn(generateSpeech);
   const speakMine = useServerFn(speakWithMyVoice);
+  const speakLibrary = useServerFn(speakWithLibraryVoice);
+  const library = useVoiceLibrary(!!user);
   const voices = useQuery({ queryKey: ["voices"], queryFn: listVoices, enabled: !!user });
   const ads = useQuery({ queryKey: ["ads"], queryFn: listAds, enabled: !!user });
   const { options: exportOpts, panel: exportPanel } = useExportOptions({
@@ -260,7 +264,9 @@ function ProductAd() {
       : undefined;
     const r = mine
       ? await speakMine({ data: { text: s.narration, voiceId: mine.eleven_voice_id } })
-      : await speak({
+      : isElevenSelection(settings.voice)
+        ? await speakLibrary({ data: { text: s.narration, voiceId: elevenIdOf(settings.voice)! } })
+        : await speak({
           data: {
             text: s.narration,
             voice: settings.voice,
@@ -434,7 +440,7 @@ function ProductAd() {
   const chars = scenes
     .filter((s) => !s.audio)
     .map((s) =>
-      settings.voice.startsWith("saved:")
+      isPremiumSelection(settings.voice)
         ? s.narration.length
         : speechUnits(s.narration, speechStyle(settings.tone)),
     );
@@ -641,6 +647,15 @@ function ProductAd() {
                     {v.name} (your voice)
                   </option>
                 ))}
+                {!!library.data?.voices?.length && (
+                    <optgroup label="Premium voices — 12 credits / 1,000 chars">
+                      {library.data.voices.map((v) => (
+                        <option key={v.id} value={elevenSelection(v.id)}>
+                          {v.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
               </select>
             </label>
             <label className="flex items-center gap-2 text-sm">
@@ -715,7 +730,7 @@ function ProductAd() {
               <span className="ml-auto text-xs text-muted-foreground">
                 To make:{" "}
                 <CostHint
-                  kind={settings.voice.startsWith("saved:") ? "cloned_tts" : "tts"}
+                  kind={isPremiumSelection(settings.voice) ? "cloned_tts" : "tts"}
                   units={chars}
                   times={scenes.some((s) => !s.audio) ? 1 : 0}
                 />

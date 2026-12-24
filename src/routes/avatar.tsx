@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/select";
 import {
   generateSpeech,
+  speakWithLibraryVoice,
   speakWithMyVoice,
   transcribeRecording,
   VOICES,
@@ -33,6 +34,8 @@ import { alignTranscriptWords } from "@/lib/patch";
 import type { Word } from "@/lib/audio";
 import { audioExtension } from "@/lib/studio-validation";
 import { listVoices } from "@/lib/voices";
+import { elevenIdOf, elevenSelection, isElevenSelection, isPremiumSelection } from "@/lib/voice-library";
+import { useVoiceLibrary } from "@/components/VoiceLibrary";
 import { useAuth } from "@/hooks/useAuth";
 import { drawAvatar, splitNarration, decodeNarration, exportAvatar } from "@/lib/avatar";
 import {
@@ -53,8 +56,10 @@ function Avatar() {
   const { user } = useAuth(),
     speak = useServerFn(generateSpeech),
     mine = useServerFn(speakWithMyVoice),
+    speakLibrary = useServerFn(speakWithLibraryVoice),
     transcribe = useServerFn(transcribeRecording);
   const voices = useQuery({ queryKey: ["voices"], queryFn: listVoices, enabled: !!user });
+  const library = useVoiceLibrary(!!user);
   const [text, setText] = useState(""),
     [voice, setVoice] = useState("Kore"),
     [mode, setMode] = useState<"animated" | "photo">("animated"),
@@ -198,7 +203,9 @@ function Avatar() {
         if (!part) continue;
         const r = saved
           ? await mine({ data: { text: part, voiceId: saved.eleven_voice_id } })
-          : await speak({ data: { text: part, voice } });
+          : isElevenSelection(voice)
+            ? await speakLibrary({ data: { text: part, voiceId: elevenIdOf(voice)! } })
+            : await speak({ data: { text: part, voice } });
         const url = `data:${r.mime};base64,${r.audio}`;
         urls.push(url);
         setStatus(`Matching mouth shapes ${i + 1} of ${parts.length}…`);
@@ -580,7 +587,12 @@ function Avatar() {
                   ))}
                   {voices.data?.map((v) => (
                     <SelectItem key={v.id} value={`saved:${v.id}`}>
-                      {v.name}
+                      {v.name} (your voice)
+                    </SelectItem>
+                  ))}
+                  {library.data?.voices?.map((v) => (
+                    <SelectItem key={v.id} value={elevenSelection(v.id)}>
+                      {v.name} (premium)
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -595,7 +607,7 @@ function Avatar() {
               Generate & lip-sync
             </Button>
             <div className="text-center text-xs text-muted-foreground">
-              <CostHint kind={voice.startsWith("saved:") ? "cloned_tts" : "tts"} units={splitNarration(text).map((p) => p.length)} /> +{" "}
+              <CostHint kind={isPremiumSelection(voice) ? "cloned_tts" : "tts"} units={splitNarration(text).map((p) => p.length)} /> +{" "}
               <CostHint kind="transcription" units={splitNarration(text).map((p) => estimateSpeechSeconds(p.length))} times={3} /> for lip-sync timing
             </div>
             <input

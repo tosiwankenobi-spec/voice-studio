@@ -33,7 +33,9 @@ import { Input } from "@/components/ui/input";
 import { SiteHeader } from "@/components/SiteHeader";
 import { AISignIn } from "@/components/AISignIn";
 import { useAuth } from "@/hooks/useAuth";
-import { VOICES, generateSpeech, speakWithMyVoice } from "@/lib/studio.functions";
+import { VOICES, generateSpeech, speakWithLibraryVoice, speakWithMyVoice } from "@/lib/studio.functions";
+import { elevenIdOf, elevenSelection, isElevenSelection, isPremiumSelection } from "@/lib/voice-library";
+import { useVoiceLibrary } from "@/components/VoiceLibrary";
 import { translateLines } from "@/lib/voice.functions";
 import { DUB_LANGUAGES } from "@/lib/dub";
 import { listVoices } from "@/lib/voices";
@@ -90,6 +92,8 @@ function VideoStudio() {
   const plan = useServerFn(planScenes);
   const speak = useServerFn(generateSpeech);
   const speakMine = useServerFn(speakWithMyVoice);
+  const speakLibrary = useServerFn(speakWithLibraryVoice);
+  const library = useVoiceLibrary(!!user);
   const translate = useServerFn(translateLines);
   const saved = useQuery({ queryKey: ["voices"], queryFn: listVoices, enabled: !!user });
   const { options: exportOpts, panel: exportPanel, settings: exportSettings, restore: restoreExport } = useExportOptions({
@@ -169,7 +173,12 @@ function VideoStudio() {
             data: { text: s.narration, voiceId: mine.eleven_voice_id },
             ...(signal ? { signal } : {}),
           })
-        : await speak({
+        : isElevenSelection(voice)
+          ? await speakLibrary({
+              data: { text: s.narration, voiceId: elevenIdOf(voice)! },
+              ...(signal ? { signal } : {}),
+            })
+          : await speak({
             data: { text: s.narration, voice, ...(voiceStyle ? { style: voiceStyle } : {}) },
             ...(signal ? { signal } : {}),
           });
@@ -401,7 +410,7 @@ function VideoStudio() {
   }
 
   const total = scenes.reduce((a, s) => a + (s.seconds ?? 0), 0);
-  const autoEstimate = estimateProduction(script, scenes, voice.startsWith("saved:"));
+  const autoEstimate = estimateProduction(script, scenes, isPremiumSelection(voice));
 
   return (
     <div className="min-h-screen bg-background bg-glow font-sans">
@@ -470,6 +479,15 @@ function VideoStudio() {
                   {v.name} (your voice)
                 </option>
               ))}
+              {!!library.data?.voices?.length && (
+                <optgroup label="Premium voices — 12 credits / 1,000 chars">
+                  {library.data.voices.map((v) => (
+                    <option key={v.id} value={elevenSelection(v.id)}>
+                      {v.name}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
             </select>
           </div>
           <fieldset disabled={autoRunning} className="mt-4">
@@ -578,8 +596,8 @@ function VideoStudio() {
                 {scenes.length} scenes · {Math.round(total)}s{exporting ? ` · ${exporting}` : ""}
               </span>
               <CostHint
-                kind={voice.startsWith("saved:") ? "cloned_tts" : "tts"}
-                units={scenes.filter((s) => !s.audio).map((s) => voice.startsWith("saved:") ? s.narration.length : speechUnits(s.narration, voiceStyle))}
+                kind={isPremiumSelection(voice) ? "cloned_tts" : "tts"}
+                units={scenes.filter((s) => !s.audio).map((s) => isPremiumSelection(voice) ? s.narration.length : speechUnits(s.narration, voiceStyle))}
                 className="ml-auto"
               />
               <span className="text-xs text-muted-foreground">
@@ -765,8 +783,10 @@ function VideoStudio() {
               </span>
               <span className="text-muted-foreground">Voice</span>
               <span className="text-right font-semibold">
-                {voice.startsWith("saved:")
-                  ? saved.data?.find((v) => `saved:${v.id}` === voice)?.name || "Your voice"
+                {isPremiumSelection(voice)
+                  ? saved.data?.find((v) => `saved:${v.id}` === voice)?.name ||
+                    library.data?.voices?.find((v) => elevenSelection(v.id) === voice)?.name ||
+                    "Premium voice"
                   : voice}
               </span>
               <span className="text-muted-foreground">Size</span>
