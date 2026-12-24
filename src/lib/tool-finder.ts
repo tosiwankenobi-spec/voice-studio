@@ -978,6 +978,23 @@ export const STUDIO_TOOLS: StudioTool[] = [
       "volume pulse",
     ],
   },
+  {
+    id: "distortion-maker",
+    slug: "distortion-maker",
+    name: "Distortion & overdrive maker",
+    category: "Effects",
+    blurb: "Waveshaper drive: warm overdrive, tube-ish, fuzz, bit-crush",
+    keywords: [
+      "distortion effect",
+      "overdrive effect",
+      "add distortion",
+      "fuzz effect",
+      "bit crush",
+      "bitcrusher",
+      "waveshaper",
+      "grit effect",
+    ],
+  },
 ];
 
 export const toolById = (id: string): StudioTool | undefined =>

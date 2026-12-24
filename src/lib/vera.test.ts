@@ -605,6 +605,22 @@ describe("Vera instant answers", () => {
     );
   });
 
+  it("routes distortion/fuzz/bit-crush to the maker, saturation neighbour unchanged", () => {
+    expect(instantAnswer("How do I add distortion to my guitar?", "/")?.topicId).toBe(
+      "distortion-maker",
+    );
+    expect(instantAnswer("I want a fuzz effect on this vocal", "/enhance")?.topicId).toBe(
+      "distortion-maker",
+    );
+    expect(instantAnswer("Bit crush this loop please", "/")?.topicId).toBe(
+      "distortion-maker",
+    );
+    // Neighbour stays put: subtle tape warmth is saturation.
+    expect(instantAnswer("Add tape warmth to my vocal", "/")?.topicId).toBe(
+      "saturation",
+    );
+  });
+
   it("routes reverb to the reverb maker and echo to the delay maker, neighbours unchanged", () => {
     expect(instantAnswer("How do I add reverb to my recording?", "/")?.topicId).toBe(
       "reverb-maker",

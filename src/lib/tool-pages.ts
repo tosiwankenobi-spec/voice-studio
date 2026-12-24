@@ -1470,6 +1470,26 @@ export const TOOL_PAGES: Record<string, ToolPageContent> = {
       },
     ],
   },
+  "distortion-maker": {
+    title: "Distortion & Overdrive Maker — Free Drive | Vocalis",
+    description:
+      "Add distortion free in your browser: warm overdrive, tube-ish, fuzz and bit-crush presets with drive, tone and mix, WAV/MP3 download.",
+    heading: "Distortion & overdrive maker",
+    intro:
+      "Waveshaper drive for grit on purpose. Warm overdrive soft-clips peaks and adds harmonic body; Tube-ish shapes asymmetrically for even harmonics; Fuzz hard-clips toward a square wave; Bit-crush-ish quantizes the signal and reduces the sample rate for retro digital crunch. Drive, tone and mix are yours to tune, with bit depth and sample-rate reduction sliders on the crush side. Honest limits: classic DSP, not modelled amps, tubes or pedals — the preset names are approximations of the flavour, and heavy drive wrecks speech intelligibility. For subtle warmth, Saturation & warmth is the gentler neighbour. Everything runs in your browser; signed out you can render and download WAV or MP3.",
+    action:
+      "Add your recording above, pick a preset or tune drive and mix, A/B, then download or save.",
+    faqs: [
+      {
+        q: "Distortion or saturation — which do I want?",
+        a: "Saturation & warmth is subtle harmonic colour: tape/tube/console flavour at low drive, level-matched so you compare tone not loudness. The Distortion maker is the obvious effect: overdrive, fuzz and bit-crush where the grit is the point. If you can barely tell it is on, you wanted saturation; if you want it to snarl, distortion.",
+      },
+      {
+        q: "What is bit-crush doing to my audio?",
+        a: "Two deliberate degradations: quantization rounds every sample to a coarse staircase (fewer bits, coarser steps), and sample-rate reduction holds each sample longer, aliasing high frequencies down into grit. Together they mimic early digital hardware. Lower the bit depth and raise the reduction for more crunch; blend with mix to keep some clarity.",
+      },
+    ],
+  },
   "voice-isolation": {
     title: "AI Voice Isolation — 20 Credits/Min | Vocalis",
     description:

@@ -233,7 +233,7 @@ export const VERA_PAGES: Record<VeraRoute, VeraPage> = {
     route: "/enhance",
     label: "Studio Sound",
     greeting:
-      "You're in Studio Sound. 66 tools — 65 free on your device, plus paid AI voice isolation (20 credits/min) — ask me about presets, loudness targets, or what the measurements mean.",
+      "You're in Studio Sound. 67 tools — 66 free on your device, plus paid AI voice isolation (20 credits/min) — ask me about presets, loudness targets, or what the measurements mean.",
     suggestions: [
       "How does Studio Sound enhance my recording?",
       "What loudness should a podcast be?",
@@ -245,7 +245,7 @@ export const VERA_PAGES: Record<VeraRoute, VeraPage> = {
     route: "/tools",
     label: "Audio tools",
     greeting:
-      "You're in the audio tools index: 69 tools — 68 free on your device, plus paid AI voice isolation (20 credits/min) — ask me which one fixes your problem.",
+      "You're in the audio tools index: 70 tools — 69 free on your device, plus paid AI voice isolation (20 credits/min) — ask me which one fixes your problem.",
     suggestions: [
       "Which free tool removes fan noise?",
       "How do I check my audiobook against ACX specs?",
@@ -1485,7 +1485,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "which tool",
     ],
     answer:
-      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits (the one paid exception is AI voice isolation, below). Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 66 tools — 65 free (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more) plus paid AI voice isolation (20 credits/min, audio sent to ElevenLabs) — each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
+      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits (the one paid exception is AI voice isolation, below). Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 67 tools — 66 free (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more) plus paid AI voice isolation (20 credits/min, audio sent to ElevenLabs) — each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
@@ -2699,6 +2699,22 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
+    id: "distortion-maker",
+    title: "Distortion & overdrive maker",
+    keywords: [
+      "distortion effect",
+      "overdrive effect",
+      "add distortion",
+      "fuzz effect",
+      "bit crush",
+      "waveshaper",
+      "grit effect",
+    ],
+    answer:
+      "The Distortion & overdrive maker panel on the Studio Sound page (/enhance, under Tremolo & auto-pan maker; also its own page at /tools/distortion-maker) adds waveshaper grit on purpose, free and entirely in your browser — nothing leaves your device until you tap Save. Presets: Warm overdrive (soft clipping, harmonic body), Tube-ish (asymmetric shaping, even harmonics), Fuzz (hard clipping toward a square wave), and Bit-crush-ish (quantization plus sample-rate reduction for retro digital crunch). Drive, tone and mix sliders, with bit depth and sample-rate reduction on the crush side; drive 0 is the original unchanged. A/B original vs render, download WAV/MP3, save labelled like 'Distortion · Fuzz', or send to Timeline. Honest limits: classic DSP, not modelled amps, tubes or pedals — preset names are approximations, and heavy drive wrecks speech intelligibility. Subtle warmth is the Saturation & warmth neighbour; a robot voice is its own maker. Signed out you can render and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
     id: "support-contact",
     title: "Contact support",
     keywords: [
@@ -3361,6 +3377,17 @@ export function instantAnswer(
     )
   ) {
     return topicInstant(topicById("multiband"));
+  }
+  // Distortion cues: "add distortion", "fuzz effect", "bit
+  // crush" — before saturation/effects neighbours (subtle
+  // warmth/tape/tube-glow stays saturation, robot voice
+  // matched earlier).
+  if (
+    /\b(distortion( maker| effect| pedal)?|overdrive( maker| effect| pedal)?|add (some |a )?(distortion|overdrive|fuzz|grit)|fuzz (effect|pedal|sound)|bit[- ]?crush(er|ing)?|waveshap(er|ing)|make it (sound )?(distorted|fuzzy|gritty))\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("distortion-maker"));
   }
   // Saturation cues: "add tape warmth", "exciter for my vocal" —
   // before voice-design so "warm" recording colour isn't casting.

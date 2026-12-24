@@ -27,7 +27,7 @@ export const Route = createFileRoute("/tools/$slug")({
       return publicSeoHead({
         title: "Audio tools — Vocalis by Verolane",
         description:
-          "Audio tools from Vocalis by Verolane: 68 free browser-local tools plus paid AI voice isolation (20 credits/min).",
+          "Audio tools from Vocalis by Verolane: 69 free browser-local tools plus paid AI voice isolation (20 credits/min).",
         path: "/tools",
       });
     }
