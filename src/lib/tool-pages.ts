@@ -1570,6 +1570,26 @@ export const TOOL_PAGES: Record<string, ToolPageContent> = {
       },
     ],
   },
+  "slapback-delay": {
+    title: "Slapback Delay Maker — Rockabilly Echo | Vocalis",
+    description:
+      "Add slapback delay free in your browser: rockabilly, Elvis-ish, thickener and dub slap presets, WAV/MP3 download.",
+    heading: "Slapback delay maker",
+    intro:
+      "Slapback is one short echo that bounces straight back — the rockabilly guitar and early Elvis vocal sound, too quick to hear as a separate repeat but enough to fatten everything. This maker gives you echo time from 30 to 250 ms, feedback for a few decaying repeats, a tone control that darkens each repeat, and mix against the full dry signal. Rockabilly (120 ms) is the classic slap; Elvis-ish (90 ms, bright) approximates the Sun Studio bounce; Thickener (45 ms, no feedback) fattens a thin voice invisibly; Dub slap (210 ms, dark, more feedback) trails a few bounces. Choose whether the render extends so repeats ring out or keeps the original length and cuts them. Honest limits: classic feedback delay line, not a modelled tape machine or studio room — for long rhythmic repeats use the Echo & delay maker. Everything runs in your browser; signed out you can render and download WAV or MP3.",
+    action:
+      "Add your recording above, pick a preset or tune time, feedback, tone and mix, A/B, then download or save.",
+    faqs: [
+      {
+        q: "Slapback or regular echo — what is the difference?",
+        a: "Time and repeats. Slapback is one very short bounce, roughly 60-150 ms, usually with little or no feedback, so it thickens rather than echoes. Regular delay runs longer — dotted-eighth and dub repeats you hear as distinct copies. This maker caps at 250 ms and 60% feedback to stay in slap territory; the Echo & delay maker handles BPM-synced long repeats and ping-pong.",
+      },
+      {
+        q: "Why extend the tail?",
+        a: "Repeats of the last words land after your clip ends. Extending adds that ring-out to the render so nothing is cut; same-length keeps the exact original duration for lining up with video, at the cost of chopping the final bounces. The summary line states the added tail length before you render.",
+      },
+    ],
+  },
   "voice-isolation": {
     title: "AI Voice Isolation — 20 Credits/Min | Vocalis",
     description:

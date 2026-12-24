@@ -1060,6 +1060,22 @@ export const STUDIO_TOOLS: StudioTool[] = [
       "vocal vibrato",
     ],
   },
+  {
+    id: "slapback-delay",
+    slug: "slapback-delay",
+    name: "Slapback delay maker",
+    category: "Effects",
+    blurb: "One short echo: rockabilly, Elvis-ish, thickener, dub slap",
+    keywords: [
+      "slapback",
+      "slapback delay",
+      "slapback echo",
+      "rockabilly echo",
+      "elvis echo",
+      "short echo",
+      "single echo",
+    ],
+  },
 ];
 
 export const toolById = (id: string): StudioTool | undefined =>

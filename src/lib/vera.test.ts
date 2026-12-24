@@ -376,7 +376,8 @@ describe("Vera instant answers", () => {
     expect(instantAnswer("Speed up my recording", "/")?.topicId).toBe("speed-change");
     // Echo/delay cues land on the dedicated maker; reverb lands
     // on the reverb maker.
-    expect(instantAnswer("Add a slapback echo", "/")?.topicId).toBe("echo-delay");
+    expect(instantAnswer("Add a slapback echo", "/")?.topicId).toBe("slapback-delay");
+    expect(instantAnswer("Add a ping pong delay", "/")?.topicId).toBe("echo-delay");
     expect(instantAnswer("I want a ping pong delay", "/")?.topicId).toBe("echo-delay");
     expect(instantAnswer("Dotted eighth delay at 120 bpm", "/")?.topicId).toBe("echo-delay");
     expect(instantAnswer("Dub echo please", "/")?.topicId).toBe("echo-delay");
