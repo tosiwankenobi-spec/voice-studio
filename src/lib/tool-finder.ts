@@ -1107,6 +1107,21 @@ export const STUDIO_TOOLS: StudioTool[] = [
       "ambient wash",
     ],
   },
+  {
+    id: "gated-reverb",
+    slug: "gated-reverb",
+    name: "Gated reverb maker",
+    category: "Effects",
+    blurb: "80s gated burst: 80s snare, Phil-ish, vocal gate, short room gate",
+    keywords: [
+      "gated reverb",
+      "gate reverb",
+      "80s snare",
+      "gated snare",
+      "phil collins reverb",
+      "nonlinear reverb",
+    ],
+  },
 ];
 
 export const toolById = (id: string): StudioTool | undefined =>

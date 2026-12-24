@@ -1630,6 +1630,26 @@ export const TOOL_PAGES: Record<string, ToolPageContent> = {
       },
     ],
   },
+  "gated-reverb": {
+    title: "Gated Reverb Maker — 80s Snare Burst | Vocalis",
+    description:
+      "Add gated reverb free in your browser: 80s snare, Phil-ish, vocal gate and short room gate presets with gate, hold and release, WAV/MP3 download.",
+    heading: "Gated reverb maker",
+    intro:
+      "Gated reverb is the 80s drum sound: a dense reverb burst that blooms instantly, then a noise gate chops it off instead of letting it fade — huge and tight at once. This maker feeds a dense tank through a level-triggered gate: gate time sets the burst length, hold keeps it full, release shapes the chop, tone and mix sit it against the full dry signal. 80s snare is the classic burst; Phil-ish is a longer, brighter labelled flavour approximation (no artist claim); Vocal gate ends phrases clean; Short room gate thickens tightly. Honest limits: classic DSP approximation, not modelled hardware, and the gate is level-triggered so quiet hits may not open it — for a natural fading tail use the Reverb or Plate maker. Everything runs in your browser; signed out you can render and download WAV or MP3.",
+    action:
+      "Add your recording above, pick a preset or tune gate time, hold, release, tone and mix, A/B, then download or save.",
+    faqs: [
+      {
+        q: "Gated reverb or regular reverb — what is the difference?",
+        a: "The ending. Regular reverb fades naturally like a real space; gated reverb is cut off abruptly by a noise gate after a set time, so drums sound enormous but the mix stays tight and punchy. That hard chop is the signature.",
+      },
+      {
+        q: "Why do quiet hits get no burst?",
+        a: "The gate is level-triggered: it opens when the dry signal crosses a threshold. Very quiet hits stay under it and get no burst, like a real gate. Raise the source level first with the Loudness or Enhance tools, or pick a longer gate so dense material retriggers cleanly.",
+      },
+    ],
+  },
   "voice-isolation": {
     title: "AI Voice Isolation — 20 Credits/Min | Vocalis",
     description:

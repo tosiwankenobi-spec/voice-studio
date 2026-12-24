@@ -388,6 +388,7 @@ describe("Vera instant answers", () => {
     // Plate cues land on the plate maker; cathedral stays reverb.
     expect(instantAnswer("Add plate reverb to my vocal", "/")?.topicId).toBe("plate-reverb");
     expect(instantAnswer("Snare plate please", "/")?.topicId).toBe("plate-reverb");
+    expect(instantAnswer("Add gated reverb like an 80s snare", "/")?.topicId).toBe("gated-reverb");
     expect(instantAnswer("Cathedral reverb please", "/")?.topicId).toBe("reverb-maker");
     expect(instantAnswer("Cathedral reverb please", "/")?.topicId).toBe("reverb-maker");
     // Neighbours stay put: one clip's tone is auto EQ (asserted

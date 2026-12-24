@@ -233,7 +233,7 @@ export const VERA_PAGES: Record<VeraRoute, VeraPage> = {
     route: "/enhance",
     label: "Studio Sound",
     greeting:
-      "You're in Studio Sound. 74 tools — 73 free on your device, plus paid AI voice isolation (20 credits/min) — ask me about presets, loudness targets, or what the measurements mean.",
+      "You're in Studio Sound. 75 tools — 74 free on your device, plus paid AI voice isolation (20 credits/min) — ask me about presets, loudness targets, or what the measurements mean.",
     suggestions: [
       "How does Studio Sound enhance my recording?",
       "What loudness should a podcast be?",
@@ -245,7 +245,7 @@ export const VERA_PAGES: Record<VeraRoute, VeraPage> = {
     route: "/tools",
     label: "Audio tools",
     greeting:
-      "You're in the audio tools index: 77 tools — 76 free on your device, plus paid AI voice isolation (20 credits/min) — ask me which one fixes your problem.",
+      "You're in the audio tools index: 78 tools — 77 free on your device, plus paid AI voice isolation (20 credits/min) — ask me which one fixes your problem.",
     suggestions: [
       "Which free tool removes fan noise?",
       "How do I check my audiobook against ACX specs?",
@@ -1485,7 +1485,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "which tool",
     ],
     answer:
-      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits (the one paid exception is AI voice isolation, below). Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 74 tools — 73 free (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more) plus paid AI voice isolation (20 credits/min, audio sent to ElevenLabs) — each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
+      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits (the one paid exception is AI voice isolation, below). Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 75 tools — 74 free (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more) plus paid AI voice isolation (20 credits/min, audio sent to ElevenLabs) — each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
@@ -2822,6 +2822,20 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
+    id: "gated-reverb",
+    title: "Gated reverb maker",
+    keywords: [
+      "gated reverb",
+      "gate reverb",
+      "80s snare",
+      "gated snare",
+      "nonlinear reverb",
+    ],
+    answer:
+      "The Gated reverb maker panel on the Studio Sound page (/enhance, under Plate reverb maker; also its own page at /tools/gated-reverb) adds the 80s gated burst — dense reverb chopped off by a noise gate instead of fading — free and entirely in your browser, nothing leaves your device until you tap Save. Presets: 80s snare (classic drum burst), Phil-ish (longer, brighter labelled flavour approximation, no artist claim), Vocal gate (phrases end clean), and Short room gate (tight thickening). Gate time, hold, release, tone and mix against the full dry signal; mix 0 is the original unchanged. A/B, download WAV/MP3, save labelled like 'Gated · 80s snare', or send to Timeline. Honest limits: classic DSP approximation, gate is level-triggered so quiet hits may not open it — natural fading tails are the Reverb or Plate maker. Signed out you can render and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
     id: "support-contact",
     title: "Contact support",
     keywords: [
@@ -3867,6 +3881,15 @@ export function instantAnswer(
     )
   ) {
     return topicInstant(topicById("echo-delay"));
+  }
+  // Gated-reverb cues: "gated reverb", "80s snare",
+  // "nonlinear reverb" — before plate/reverb neighbours.
+  if (
+    /\b(gated (reverb|snare|drums?)|gate reverb|80s (snare|drums?|reverb)|nonlinear reverb|phil collins (reverb|drums?|snare))\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("gated-reverb"));
   }
   // Plate-reverb cues: "plate reverb", "vocal plate",
   // "snare plate" — before spring/reverb-maker neighbours
