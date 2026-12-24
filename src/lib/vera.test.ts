@@ -385,6 +385,10 @@ describe("Vera instant answers", () => {
     // Spring cues land on the spring maker; cathedral stays reverb.
     expect(instantAnswer("Add spring reverb", "/")?.topicId).toBe("spring-reverb");
     expect(instantAnswer("Surf drip reverb please", "/")?.topicId).toBe("spring-reverb");
+    // Plate cues land on the plate maker; cathedral stays reverb.
+    expect(instantAnswer("Add plate reverb to my vocal", "/")?.topicId).toBe("plate-reverb");
+    expect(instantAnswer("Snare plate please", "/")?.topicId).toBe("plate-reverb");
+    expect(instantAnswer("Cathedral reverb please", "/")?.topicId).toBe("reverb-maker");
     expect(instantAnswer("Cathedral reverb please", "/")?.topicId).toBe("reverb-maker");
     // Neighbours stay put: one clip's tone is auto EQ (asserted
     // above), levels are loudness match (asserted above).
@@ -682,7 +686,7 @@ describe("Vera instant answers", () => {
     expect(instantAnswer("Make it sound like a cathedral", "/enhance")?.topicId).toBe(
       "reverb-maker",
     );
-    expect(instantAnswer("I want a plate reverb", "/")?.topicId).toBe("reverb-maker");
+    expect(instantAnswer("I want a plate reverb", "/")?.topicId).toBe("plate-reverb");
     // Neighbours stay put: reverse swell and slowed genre reverb.
     expect(instantAnswer("I want reverse reverb swell into the vocal", "/")?.topicId).toBe(
       "reverse-swell",

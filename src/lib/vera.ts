@@ -233,7 +233,7 @@ export const VERA_PAGES: Record<VeraRoute, VeraPage> = {
     route: "/enhance",
     label: "Studio Sound",
     greeting:
-      "You're in Studio Sound. 73 tools — 72 free on your device, plus paid AI voice isolation (20 credits/min) — ask me about presets, loudness targets, or what the measurements mean.",
+      "You're in Studio Sound. 74 tools — 73 free on your device, plus paid AI voice isolation (20 credits/min) — ask me about presets, loudness targets, or what the measurements mean.",
     suggestions: [
       "How does Studio Sound enhance my recording?",
       "What loudness should a podcast be?",
@@ -245,7 +245,7 @@ export const VERA_PAGES: Record<VeraRoute, VeraPage> = {
     route: "/tools",
     label: "Audio tools",
     greeting:
-      "You're in the audio tools index: 76 tools — 75 free on your device, plus paid AI voice isolation (20 credits/min) — ask me which one fixes your problem.",
+      "You're in the audio tools index: 77 tools — 76 free on your device, plus paid AI voice isolation (20 credits/min) — ask me which one fixes your problem.",
     suggestions: [
       "Which free tool removes fan noise?",
       "How do I check my audiobook against ACX specs?",
@@ -1485,7 +1485,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "which tool",
     ],
     answer:
-      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits (the one paid exception is AI voice isolation, below). Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 73 tools — 72 free (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more) plus paid AI voice isolation (20 credits/min, audio sent to ElevenLabs) — each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
+      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits (the one paid exception is AI voice isolation, below). Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 74 tools — 73 free (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more) plus paid AI voice isolation (20 credits/min, audio sent to ElevenLabs) — each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
@@ -2807,6 +2807,21 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
+    id: "plate-reverb",
+    title: "Plate reverb maker",
+    keywords: [
+      "plate reverb",
+      "vocal plate",
+      "snare plate",
+      "studio plate",
+      "emt plate",
+      "ambient wash",
+    ],
+    answer:
+      "The Plate reverb maker panel on the Studio Sound page (/enhance, under Spring reverb maker; also its own page at /tools/plate-reverb) adds the dense, bright studio-plate wash behind classic vocals and snares, free and entirely in your browser — nothing leaves your device until you tap Save. Presets: Vocal plate (bright, tucked behind the voice), Snare plate (short and snappy), Vintage dark plate (longer, darker, further back), and Ambient wash (very long and washy). Decay, pre-delay so words stay clear of the wash, tone and mix against the full dry signal; choose extend-for-tail so the plate rings out or same-length to cut it; mix 0 is the original unchanged. A/B original vs render, download WAV/MP3, save labelled like 'Plate · Vocal plate', or send to Timeline. Honest limits: classic figure-eight tank approximation, not a modelled plate or studio hardware — natural rooms and halls are the Reverb maker, splashy drip is the Spring reverb maker. Signed out you can render and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
     id: "support-contact",
     title: "Contact support",
     keywords: [
@@ -3853,6 +3868,16 @@ export function instantAnswer(
   ) {
     return topicInstant(topicById("echo-delay"));
   }
+  // Plate-reverb cues: "plate reverb", "vocal plate",
+  // "snare plate" — before spring/reverb-maker neighbours
+  // (cathedral/hall stay reverb-maker below).
+  if (
+    /\b(plate (reverb|maker|effect)|(vocal|snare|studio|emt|vintage|dark) plate( reverb)?|ambient wash reverb)\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("plate-reverb"));
+  }
   // Spring-reverb cues: "spring reverb", "surf drip", "spring
   // tank" — before reverb-maker neighbours (cathedral/hall/
   // plate stay reverb-maker below).
@@ -3868,7 +3893,7 @@ export function instantAnswer(
   // effects-rack neighbours (reverse swell and slowed + reverb
   // matched earlier above; stadium/radio stay rack).
   if (
-    /\b(reverb maker|add (some |a )?reverb|reverb (effect|on|for)|convolution reverb|(cathedral|hall|room|plate|spring) reverb|sound like (a |an )?(cathedral|hall|cave)|make (it|my voice|the recording) sound like (a |an )?(cathedral|hall|cave))\b/.test(
+    /\b(reverb maker|add (some |a )?reverb|reverb (effect|on|for)|convolution reverb|(cathedral|hall|room|spring) reverb|sound like (a |an )?(cathedral|hall|cave)|make (it|my voice|the recording) sound like (a |an )?(cathedral|hall|cave))\b/.test(
       norm,
     )
   ) {

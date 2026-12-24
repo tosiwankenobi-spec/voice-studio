@@ -91,6 +91,7 @@ import { FrequencyShifter } from "@/components/FrequencyShifter";
 import { VibratoMaker } from "@/components/VibratoMaker";
 import { SlapbackDelay } from "@/components/SlapbackDelay";
 import { SpringReverb } from "@/components/SpringReverb";
+import { PlateReverb } from "@/components/PlateReverb";
 import { MidSideEq } from "@/components/MidSideEq";
 import { WindRemover } from "@/components/WindRemover";
 import { ToolFinder } from "@/components/ToolFinder";
@@ -977,6 +978,7 @@ export function StudioSound({ onlyTool }: { onlyTool?: string } = {}) {
       {panel("vibrato-maker", "Vibrato maker", <VibratoMaker source={source} />)}
       {panel("slapback-delay", "Slapback delay maker", <SlapbackDelay source={source} />)}
       {panel("spring-reverb", "Spring reverb maker", <SpringReverb source={source} />)}
+      {panel("plate-reverb", "Plate reverb maker", <PlateReverb source={source} />)}
     </div>
   );
 }

@@ -1610,6 +1610,26 @@ export const TOOL_PAGES: Record<string, ToolPageContent> = {
       },
     ],
   },
+  "plate-reverb": {
+    title: "Plate Reverb Maker — Vocal & Snare Plate | Vocalis",
+    description:
+      "Add plate reverb free in your browser: vocal plate, snare plate, vintage dark plate and ambient wash presets, WAV/MP3 download.",
+    heading: "Plate reverb maker",
+    intro:
+      "Plate reverb is the dense, bright studio space behind classic vocals and snares — originally a vibrating steel plate, now the sound of a smooth wash with no obvious echoes. This maker approximates it with a Dattorro-style figure-eight tank: input diffusers into two cross-coupled branches tapped densely, decay for how long it rings, pre-delay so words stay clear of the wash, tone from dark to bright, and mix against the full dry signal. Vocal plate tucks behind the voice; Snare plate is short and snappy; Vintage dark plate sits further back; Ambient wash rings long. Choose whether the render extends so the plate rings out or keeps the original length and cuts it. Honest limits: classic DSP approximation, not a modelled plate or studio hardware — for natural rooms and halls use the Reverb maker, for splashy drip the Spring reverb maker. Everything runs in your browser; signed out you can render and download WAV or MP3.",
+    action:
+      "Add your recording above, pick a preset or tune decay, pre-delay, tone and mix, A/B, then download or save.",
+    faqs: [
+      {
+        q: "Plate reverb or hall reverb — what is the difference?",
+        a: "Density and brightness. A hall imitates a big space with audible build-up and darker decay; a plate builds almost instantly into a dense, bright wash that sits behind a vocal without muddying it. Use plate for vocals and snares that need sheen, hall when you want to hear the room itself.",
+      },
+      {
+        q: "What does pre-delay do?",
+        a: "It holds the wash back by a few dozen milliseconds so the dry word or hit lands first and stays intelligible, then the plate blooms behind it. Vocal plate uses 40 ms; raise it if lyrics blur, lower it for drums that should melt straight into the tail.",
+      },
+    ],
+  },
   "voice-isolation": {
     title: "AI Voice Isolation — 20 Credits/Min | Vocalis",
     description:

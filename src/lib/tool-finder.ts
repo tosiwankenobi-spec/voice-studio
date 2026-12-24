@@ -1092,6 +1092,21 @@ export const STUDIO_TOOLS: StudioTool[] = [
       "dub spring",
     ],
   },
+  {
+    id: "plate-reverb",
+    slug: "plate-reverb",
+    name: "Plate reverb maker",
+    category: "Effects",
+    blurb: "Dense bright studio plate: vocal plate, snare plate, vintage dark plate, ambient wash",
+    keywords: [
+      "plate reverb",
+      "vocal plate",
+      "snare plate",
+      "studio plate",
+      "emt plate",
+      "ambient wash",
+    ],
+  },
 ];
 
 export const toolById = (id: string): StudioTool | undefined =>

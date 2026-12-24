@@ -6,9 +6,9 @@ import { publicSeoHead, vocalisCanonical } from "@/lib/seo";
 import { STUDIO_TOOLS, TOOL_CATEGORIES, searchTools, type ToolCategory } from "@/lib/tool-finder";
 import { EXTRA_FREE_TOOLS } from "@/lib/tool-pages";
 
-const TITLE = "Audio Tools — 76 Browser Tools, 75 Free | Vocalis";
+const TITLE = "Audio Tools — 77 Browser Tools, 76 Free | Vocalis";
 const DESCRIPTION =
-  "76 audio tools: 75 free in your browser (noise reduction, de-esser, ACX checker, loudness, vocal remover, converter) plus paid AI voice isolation at 20 credits/min. Free tools need no sign-up and files stay on your device.";
+  "77 audio tools: 76 free in your browser (noise reduction, de-esser, ACX checker, loudness, vocal remover, converter) plus paid AI voice isolation at 20 credits/min. Free tools need no sign-up and files stay on your device.";
 
 export const Route = createFileRoute("/tools/")({
   head: () =>
@@ -73,7 +73,7 @@ function ToolsIndexPage() {
         </p>
         <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm font-medium">
           {[
-            "75 free — no credits",
+            "76 free — no credits",
             "Free tools: no sign-up, files stay on your device",
             "1 paid AI tool, labelled with its price",
           ].map((item) => (
