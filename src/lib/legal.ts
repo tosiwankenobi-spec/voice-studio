@@ -41,6 +41,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
       "Stripe — payments, subscriptions, and credit-pack purchases.",
       "ElevenLabs — premium and copied voices, voice changing, transcription, and voice isolation. Text you generate with those voices, and voice samples you copy, are sent to ElevenLabs to do that work.",
       "Google (Gemini) — stock voices, translation, and AI image generation. The script text or image description for those features is sent to Google.",
+      "fal.ai — AI image and video generation. The image or motion description (and a starting image, when you animate one) is sent to fal.ai to do that work.",
       "Anthropic (Claude) — writing help and Vera's signed-in answers. The text you ask it to work on is sent to Anthropic.",
       "Lovable and Supabase — hosting, sign-in, database, and file storage for your account, scripts, clips, and saved media.",
       "These providers process your information to provide the feature you asked for. We do not sell your personal information.",

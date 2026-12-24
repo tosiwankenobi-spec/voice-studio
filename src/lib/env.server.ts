@@ -69,3 +69,9 @@ export function anthropicEnvKey(env: EnvMap = process.env): string | null {
 export function elevenLabsEnvKey(env: EnvMap = process.env): string | null {
   return resolveEnvSecret("ELEVENLABS_API_KEY", ["ELEVENLABS_KEY", "ELEVEN_LABS_API_KEY"], env);
 }
+
+export function falEnvKey(env: EnvMap = process.env): string | null {
+  // fal's own docs name the secret FAL_KEY; FAL_API_KEY is the spelling
+  // people reach for first, so accept both (canonical wins).
+  return resolveEnvSecret("FAL_KEY", ["FAL_API_KEY"], env);
+}

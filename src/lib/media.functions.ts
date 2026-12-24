@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { recordAIUsage, refundOnProviderFailure } from "@/lib/usage";
+import { recordAIUsage, refundAIUsage, refundOnProviderFailure } from "@/lib/usage";
 import { gatewayFailureError } from "@/lib/provider-error";
 
 const GATEWAY = "https://ai.gateway.lovable.dev";
@@ -84,6 +84,25 @@ export const startVideo = createServerFn({ method: "POST" })
     const reservation = await recordAIUsage(context, "video", data.seconds);
     return refundOnProviderFailure(context, reservation, async () => {
       const text = `${data.prompt}. In a single continuous shot, no scene cuts. No dialogue. Soft ambient sound only.`;
+      // fal primary when its key exists (video was gateway-only while
+      // Lovable credits are out); gateway fallback on provider failure.
+      const { falKey, startFalVideo } = await import("./fal.server");
+      if (falKey() !== null) {
+        try {
+          const id = await startFalVideo({
+            prompt: text,
+            imageDataUri: data.image ? `data:${data.image.mime};base64,${data.image.data}` : null,
+            seconds: data.seconds,
+            reservationId: reservation,
+          });
+          return { id };
+        } catch (falError) {
+          if (!process.env["LOVABLE_API_KEY"]) throw falError;
+          const { isRefundableFailure } = await import("./provider-error");
+          if (!isRefundableFailure(falError)) throw falError;
+          // fall through to the gateway attempt below
+        }
+      }
       const input = data.image
         ? [
             { type: "image", data: data.image.data, mime_type: data.image.mime },
@@ -118,6 +137,45 @@ export const checkVideo = createServerFn({ method: "POST" })
     return { id, prompt: String(d.prompt ?? "").slice(0, 2000) };
   })
   .handler(async ({ data, context }) => {
+    const { decodeFalVideoId, checkFalVideo } = await import("./fal.server");
+    const falJob = decodeFalVideoId(data.id);
+    if (falJob) {
+      const check = await checkFalVideo(data.id);
+      if (check.status === "working") {
+        return { status: "working" as const, progress: check.progress, url: null, error: null };
+      }
+      if (check.status === "failed") {
+        // Async provider failure refunds the exact reservation encoded in
+        // the job id — the user never pays for a video that didn't render.
+        await refundAIUsage(context, falJob.reservationId);
+        return {
+          status: "failed" as const,
+          error: `${check.error} You weren't charged any Vocalis credits for this attempt.`,
+          url: null,
+          progress: 0,
+        };
+      }
+      const path = `${context.userId}/videos/${data.id}.mp4`;
+      const sb = context.supabase;
+      const existing = await sb.storage
+        .from("clips")
+        .list(`${context.userId}/videos`, { search: `${data.id}.mp4` });
+      if (!existing.data?.length) {
+        const up = await sb.storage
+          .from("clips")
+          .upload(path, check.bytes, { contentType: "video/mp4", upsert: true });
+        if (up.error) throw new Error(up.error.message);
+        await sb.from("media").insert({
+          kind: "video",
+          prompt: data.prompt,
+          storage_path: path,
+          user_id: context.userId,
+        });
+      }
+      const signed = await sb.storage.from("clips").createSignedUrl(path, 3600 * 6);
+      if (signed.error) throw new Error(signed.error.message);
+      return { status: "done" as const, url: signed.data.signedUrl, progress: 100, error: null };
+    }
     const res = await fetch(`${GATEWAY}/v1/videos/${data.id}`, {
       headers: { Authorization: `Bearer ${key()}` },
     });

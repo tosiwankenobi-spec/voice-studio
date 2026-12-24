@@ -21,7 +21,12 @@ export const Route = createFileRoute("/api/generate-image")({
           .slice(0, 4000);
         if (!text) return new Response("Describe the image first.", { status: 400 });
         const { geminiKey, generateGeminiImage } = await import("@/lib/gemini.server");
-        const direct = geminiKey() !== null;
+        const { falKey, generateFalImage } = await import("@/lib/fal.server");
+        // fal primary when its key exists (Gemini images are quota-blocked
+        // on the free-tier Google project); Gemini stays the fallback on a
+        // provider-side fal failure, gateway only when neither key exists.
+        const useFal = falKey() !== null;
+        const direct = useFal || geminiKey() !== null;
         const apiKey = process.env["LOVABLE_API_KEY"];
         if (!direct && !apiKey) return new Response("AI is not configured.", { status: 500 });
         let reservation: string;
@@ -35,7 +40,25 @@ export const Route = createFileRoute("/api/generate-image")({
         }
         if (direct) {
           try {
-            const img = await generateGeminiImage(text);
+            let img: { b64: string; mime: string };
+            if (useFal) {
+              try {
+                img = await generateFalImage(text);
+              } catch (falError) {
+                // Provider-side fal failure: one Gemini attempt before
+                // giving up (content refusals don't fall through — the
+                // same prompt would be judged again). If Gemini also
+                // fails, surface the fal error: fal is the primary.
+                if (!isRefundableFailure(falError) || geminiKey() === null) throw falError;
+                try {
+                  img = await generateGeminiImage(text);
+                } catch {
+                  throw falError;
+                }
+              }
+            } else {
+              img = await generateGeminiImage(text);
+            }
             if (stream) {
               const body =
                 `event: image_generation.completed\n` +
@@ -53,7 +76,7 @@ export const Route = createFileRoute("/api/generate-image")({
             return new Response(
               e instanceof Error
                 ? e.message
-                : "Vocalis's image provider (Google Gemini) failed. You weren't charged any Vocalis credits for this attempt.",
+                : "Vocalis's image provider failed. You weren't charged any Vocalis credits for this attempt.",
               { status: 502, headers: { "Cache-Control": "no-store" } },
             );
           }

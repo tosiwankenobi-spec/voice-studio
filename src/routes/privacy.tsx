@@ -8,7 +8,7 @@ export const Route = createFileRoute("/privacy")({
     publicSeoHead({
       title: "Privacy Policy — Vocalis by Verolane",
       description:
-        "What Vocalis by Verolane collects, who processes it (Stripe, ElevenLabs, Google Gemini, Anthropic, Lovable/Supabase), and how to delete your information.",
+        "What Vocalis by Verolane collects, who processes it (Stripe, ElevenLabs, Google Gemini, fal.ai, Anthropic, Lovable/Supabase), and how to delete your information.",
       path: "/privacy",
     }),
   component: PrivacyPage,

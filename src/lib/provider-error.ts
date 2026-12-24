@@ -8,7 +8,7 @@
  * deducts Vocalis credits.
  */
 
-export type ProviderName = "lovable" | "elevenlabs" | "gemini" | "anthropic";
+export type ProviderName = "lovable" | "elevenlabs" | "gemini" | "anthropic" | "fal";
 
 /** A failure on the provider's side, not the user's: safe to refund. */
 export class ProviderFailureError extends Error {
@@ -62,6 +62,7 @@ const PROVIDER_LABEL: Record<ProviderName, string> = {
   elevenlabs: "Vocalis's premium-voice provider (ElevenLabs)",
   gemini: "Vocalis's provider (Google Gemini)",
   anthropic: "Vocalis's writing provider (Anthropic Claude)",
+  fal: "Vocalis's image/video provider (fal.ai)",
 };
 
 /** User-facing message for a named provider failure. */
