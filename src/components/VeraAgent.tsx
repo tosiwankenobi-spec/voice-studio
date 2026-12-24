@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { VeraCoeditorTools } from "@/components/VeraCoeditorTools";
 import { useAuth } from "@/hooks/useAuth";
 import { askVera, planWithVera } from "@/lib/vera.functions";
 import { askClaude, generateSpeech } from "@/lib/studio.functions";
@@ -997,6 +998,7 @@ export function VeraAgent() {
             )}
           </div>
 
+          <VeraCoeditorTools input={input} setInput={setInput} onSend={(p) => void send(p)} busy={busy} signedIn={Boolean(user)} route={location.pathname} />
           <form
             className="border-t border-border bg-surface px-4 py-3"
             onSubmit={(e) => {
@@ -1010,7 +1012,7 @@ export function VeraAgent() {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 maxLength={1000}
-                placeholder={`Ask ${VERA_NAME}, or say "make my podcast intro"…`}
+                placeholder={`Ask ${VERA_NAME}, / for skills, @ for context…`}
                 aria-label={`Ask ${VERA_NAME} a question`}
                 className="h-11 min-w-0 flex-1 rounded-full border border-input bg-background px-4 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               />
