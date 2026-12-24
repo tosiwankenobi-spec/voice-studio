@@ -57,6 +57,8 @@ export const VERA_ROUTES = {
   "/pricing": "See plans & pricing",
   "/auth": "Sign in",
   "/responsible-use": "Read Responsible Use",
+  "/privacy": "Read Privacy Policy",
+  "/terms": "Read Terms of Use",
   "/support": "Contact support",
 } as const;
 
@@ -473,6 +475,28 @@ export const VERA_PAGES: Record<VeraRoute, VeraPage> = {
       "What is the consent rule?",
     ],
   },
+  "/privacy": {
+    route: "/privacy",
+    label: "Privacy Policy",
+    greeting:
+      "You're reading the Privacy Policy. Ask me what Vocalis collects, who processes it, or how to delete your account and content.",
+    suggestions: [
+      "What information does Vocalis collect?",
+      "Who processes my recordings and scripts?",
+      "How do I delete my account and data?",
+    ],
+  },
+  "/terms": {
+    route: "/terms",
+    label: "Terms of Use",
+    greeting:
+      "You're reading the Terms of Use. Ask me about Creator billing, credits and refunds, or the rules for copied voices.",
+    suggestions: [
+      "How does Creator billing and cancelling work?",
+      "What happens to my credits if generation fails?",
+      "Who owns what I generate?",
+    ],
+  },
   "/support": {
     route: "/support",
     label: "Support",
@@ -541,6 +565,10 @@ export const VERA_NUDGES: Record<VeraRoute, string> = {
   "/auth": "Tip: asking me never needs an account — sign in only when you want to create and save.",
   "/responsible-use":
     "Tip: only copy a voice with that person's spoken consent, and label AI voices where required.",
+  "/privacy":
+    "Tip: free Studio Sound tools run in your browser — nothing uploads until you save or generate.",
+  "/terms":
+    "Tip: if a provider fails mid-generation, the credits for that attempt are refunded automatically.",
   "/support":
     "Tip: include the tool/page, what happened, and your browser/device — that turns a mystery into a fix. Never send your password.",
 };
@@ -2836,6 +2864,24 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
+    id: "privacy-terms",
+    title: "Privacy policy and terms",
+    keywords: [
+      "privacy policy",
+      "privacy",
+      "terms of use",
+      "terms of service",
+      "delete my account",
+      "delete my data",
+      "who processes",
+      "my information",
+      "personal information",
+    ],
+    answer:
+      "The Privacy Policy (/privacy) and Terms of Use (/terms) are linked in the footer of every page, in plain language. Short version: Vocalis is run by Verolane Digital Solutions (Canada); your scripts, recordings and saved media are private to your account; free Studio Sound tools run in your browser and upload nothing until you save or generate. Processors are Stripe (payments — Vocalis never sees your full card number), ElevenLabs (premium/copied voices), Google Gemini (stock voices, translation, images), Anthropic Claude (writing help and my signed-in answers), and Lovable/Supabase (hosting, sign-in, storage). Delete individual items in My Library, delete a copied voice in My Voices (that also removes it from ElevenLabs), or email support@verolane.ca from your sign-in address to delete your account and its content. Creator is CA$39/month + tax through Stripe, cancel anytime effective at the end of the paid period; failed generations refund their credits automatically.",
+    actions: ["/privacy", "/terms"],
+  },
+  {
     id: "support-contact",
     title: "Contact support",
     keywords: [
@@ -3312,6 +3358,15 @@ export function instantAnswer(
     /\b(make|add|put|use|tag|last line|first line|ending|beginning)\b/.test(norm)
   ) {
     return topicInstant(topicById("emotion-tags"));
+  }
+  // Privacy/terms cues — before support, so "delete my account" and
+  // "privacy policy" get the policy answer with both page links.
+  if (
+    /\b(privacy( policy)?|terms of (use|service)|delete my (account|data|information)|who processes|personal information|my data)\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("privacy-terms"));
   }
   // Support cues: "contact support", "report a bug", "talk to a
   // human" — explicit human-contact intent only, so tool questions

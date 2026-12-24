@@ -33,6 +33,42 @@ export function sentences(text: string): string[] {
     .flatMap((line) => [...segmenter.segment(line)].map((s) => s.segment.trim()))
     .filter(Boolean);
 }
+
+/**
+ * Lines & takes renders one card (4 selects + buttons) per script line.
+ * Rendering every line of a long script put ~24.7k DOM elements on the
+ * voice page and made each keystroke re-render them all (~3s/keystroke
+ * at 49k chars). The list is windowed instead: at most this many line
+ * cards exist in the DOM at once, however long the script gets; a pager
+ * moves the window. Export/join still use the full line list.
+ */
+export const LINE_WINDOW_SIZE = 25;
+
+export type LineWindow = {
+  /** First rendered line index (0-based), clamped to a valid page. */
+  start: number;
+  /** One past the last rendered line index. */
+  end: number;
+  total: number;
+  hasPrevious: boolean;
+  hasNext: boolean;
+};
+
+/** Clamp a requested window start to a valid page for `total` lines. */
+export function lineWindow(total: number, requestedStart: number): LineWindow {
+  const safeTotal = Math.max(0, Math.floor(total) || 0);
+  const lastPageStart =
+    safeTotal === 0 ? 0 : Math.floor((safeTotal - 1) / LINE_WINDOW_SIZE) * LINE_WINDOW_SIZE;
+  const start = Math.min(Math.max(0, Math.floor(requestedStart) || 0), lastPageStart);
+  const end = Math.min(start + LINE_WINDOW_SIZE, safeTotal);
+  return {
+    start,
+    end,
+    total: safeTotal,
+    hasPrevious: start > 0,
+    hasNext: end < safeTotal,
+  };
+}
 export function deliverySettings(input?: Partial<Delivery>): Delivery {
   const pace = input?.pace ?? "normal";
   const pause = input?.pause ?? 0;

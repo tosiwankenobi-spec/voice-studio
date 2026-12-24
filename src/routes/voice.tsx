@@ -2,7 +2,7 @@ import { speechUnits } from "@/lib/costs";
 import { publicSeoHead } from "@/lib/seo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Download, Sparkles, Wand2, AudioLines, Loader2, Star, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -111,6 +111,10 @@ function Studio() {
   const [libraryName, setLibraryName] = useState("");
   const claude = useServerFn(askClaude);
   const [text, setText] = useState(idea ?? "");
+  // Lines & takes re-segments the script; feeding it the deferred text
+  // keeps typing in the editor urgent and lets the line list catch up
+  // between keystrokes instead of blocking each one on a long script.
+  const deferredText = useDeferredValue(text);
   const [voice, setVoice] = useState<string>("Kore");
   const [style, setStyle] = useState("");
   const [ask, setAsk] = useState("");
@@ -487,7 +491,7 @@ function Studio() {
               </div>
             </section>
             <LineTakes
-              text={text}
+              text={deferredText}
               scriptId={scriptId}
               ensureScript={ensureScript}
               voice={voice}
@@ -662,7 +666,7 @@ function Studio() {
             <section className="hero-surface rounded-2xl border border-primary/25 p-5 shadow-glow">
               <div className="flex items-center justify-between gap-2 text-[11px]">
                 <span className="text-muted-foreground">
-                  {sentences(spokenText(text)).length} lines ·{" "}
+                  {sentences(spokenText(deferredText)).length} lines ·{" "}
                   {pronounced.text.length.toLocaleString()} spoken characters
                 </span>
                 <CostHint

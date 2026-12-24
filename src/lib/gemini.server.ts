@@ -1,5 +1,5 @@
 import { geminiEnvKey } from "./env.server";
-import { providerFailureError } from "./provider-error";
+import { ProviderFailureError, providerFailureError } from "./provider-error";
 
 /**
  * Direct Google Gemini API (Lovable-exit Phase 1). When GEMINI_API_KEY is
@@ -10,7 +10,17 @@ import { providerFailureError } from "./provider-error";
 
 export const GEMINI_TTS_MODEL = "gemini-3.8-flash-tts";
 export const GEMINI_TEXT_MODEL = "gemini-3.8-flash";
-/** Nano Banana 2.1: US$0.0336 per 1K image (Google pricing, Dec 2026). */
+/**
+ * Nano Banana 2.1: US$0.0336 per 1K image (Google pricing, Dec 2026).
+ * Model id re-verified 2026-12-24 against Google's image-generation model
+ * list (docs.cloud.google.com/gemini/platform/models/capabilities/
+ * image-generation lists gemini-nano-banana-2.1) — the id is valid. The
+ * Dec 23 429s are quota, not a bad model: Gemini image models are
+ * paid-tier only, so a key whose Google project is on the free tier (or
+ * whose paid quota/billing is not active for that project) gets
+ * 429 RESOURCE_EXHAUSTED with a free-tier limit of 0 on every call while
+ * text/TTS on the same key keep working.
+ */
 export const GEMINI_IMAGE_MODEL = "gemini-nano-banana-2.1";
 const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta";
 
@@ -134,38 +144,120 @@ export async function translateWithGemini(system: string, user: string): Promise
 }
 
 /**
+ * A 429 that retrying cannot fix: the Google project's quota for this
+ * model is zero (free tier — image models are paid-tier only) or its
+ * billing/quota is exhausted. Google's message carries markers like
+ * "generate_content_free_tier_requests, limit: 0" or "check your plan
+ * and billing details". Transient per-minute rate limits carry none of
+ * the zero-limit markers and are worth a bounded retry.
+ */
+export function isGeminiQuotaExhausted(detail: string): boolean {
+  const text = String(detail ?? "");
+  // Note: RESOURCE_EXHAUSTED alone is not a marker — Google puts it on
+  // transient per-minute 429s too, and those are worth retrying.
+  return (
+    /free[_ ]tier/i.test(text) ||
+    /limit:\s*0\b/.test(text) ||
+    /check your plan and billing/i.test(text)
+  );
+}
+
+/**
+ * How long Google asked us to wait before retrying, in ms, or null when
+ * it gave no usable hint. Reads the Retry-After header (seconds), the
+ * RetryInfo detail ("retryDelay": "11.9s"), and the prose form
+ * ("Please retry in 11.893s") in that order.
+ */
+export function geminiRetryDelayMs(
+  detail: string,
+  retryAfterHeader?: string | null,
+): number | null {
+  const headerSeconds = Number(retryAfterHeader);
+  if (retryAfterHeader && Number.isFinite(headerSeconds) && headerSeconds >= 0)
+    return Math.round(headerSeconds * 1000);
+  const text = String(detail ?? "");
+  const structured = /"retryDelay"\s*:\s*"([\d.]+)s"/.exec(text);
+  if (structured) return Math.round(Number(structured[1]) * 1000);
+  const prose = /retry in ([\d.]+)\s*s/i.exec(text);
+  if (prose) return Math.round(Number(prose[1]) * 1000);
+  return null;
+}
+
+/** Bounded backoff for transient image 429s: at most 2 retries. */
+export const GEMINI_IMAGE_MAX_ATTEMPTS = 3;
+const GEMINI_IMAGE_BACKOFF_MS = [1000, 3000] as const;
+/** Never hold the request open longer than this on Google's hint. */
+const GEMINI_IMAGE_MAX_WAIT_MS = 10000;
+
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/**
  * One image direct from Gemini (Jeff's own key) — replaces the Lovable
  * gateway image model, which 502s while gateway credits are out.
  * Returns base64 image data; throws a refundable ProviderFailureError
- * naming Google Gemini on any provider-side failure.
+ * naming Google Gemini on any provider-side failure, so the route's
+ * refund path stays intact and the user is never charged for a failure.
+ *
+ * Transient 429s (per-minute rate limit) retry with backoff, honouring
+ * Google's retry hint up to a cap. Quota-exhausted 429s (zero free-tier
+ * limit / billing) fail immediately with a message that says so —
+ * retrying those only delays the same answer.
  */
 export async function generateGeminiImage(
   prompt: string,
+  options?: { sleepMs?: (ms: number) => Promise<void> },
 ): Promise<{ b64: string; mime: string }> {
   const key = geminiKey();
   if (!key) throw new Error("AI is not configured.");
-  const res = await fetch(`${GEMINI_BASE}/models/${GEMINI_IMAGE_MODEL}:generateContent`, {
-    method: "POST",
-    headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      contents: [{ role: "user", parts: [{ text: prompt }] }],
-      generationConfig: { responseModalities: ["IMAGE"] },
-    }),
-  });
-  if (!res.ok) throw await geminiFailure(res);
-  const j = (await res.json()) as {
-    candidates?: {
-      content?: { parts?: { inlineData?: { data?: string; mimeType?: string } }[] };
-    }[];
-  };
-  const part = j.candidates?.[0]?.content?.parts?.find((x) => x.inlineData?.data);
-  if (!part?.inlineData?.data) {
-    const { ProviderFailureError } = await import("./provider-error");
-    throw new ProviderFailureError(
-      "Vocalis's image provider (Google Gemini) returned no image. You weren't charged any Vocalis credits for this attempt. Try a different description.",
-      "gemini",
-      502,
-    );
+  const wait = options?.sleepMs ?? sleep;
+  for (let attempt = 1; attempt <= GEMINI_IMAGE_MAX_ATTEMPTS; attempt++) {
+    const res = await fetch(`${GEMINI_BASE}/models/${GEMINI_IMAGE_MODEL}:generateContent`, {
+      method: "POST",
+      headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: { responseModalities: ["IMAGE"] },
+      }),
+    });
+    if (res.ok) {
+      const j = (await res.json()) as {
+        candidates?: {
+          content?: { parts?: { inlineData?: { data?: string; mimeType?: string } }[] };
+        }[];
+      };
+      const part = j.candidates?.[0]?.content?.parts?.find((x) => x.inlineData?.data);
+      if (!part?.inlineData?.data) {
+        throw new ProviderFailureError(
+          "Vocalis's image provider (Google Gemini) returned no image. You weren't charged any Vocalis credits for this attempt. Try a different description.",
+          "gemini",
+          502,
+        );
+      }
+      return { b64: part.inlineData.data, mime: part.inlineData.mimeType || "image/png" };
+    }
+    if (res.status !== 429) throw await geminiFailure(res);
+    const body = await res.text().catch(() => "");
+    let detail = body;
+    try {
+      const j = JSON.parse(body);
+      detail = String(j?.error?.message ?? j?.message ?? body);
+    } catch {
+      /* Keep the provider response when it is not JSON. */
+    }
+    if (isGeminiQuotaExhausted(detail) || isGeminiQuotaExhausted(body)) {
+      throw new ProviderFailureError(
+        "Image generation is temporarily unavailable — Vocalis's image provider (Google Gemini) reports its quota for images is exhausted. You weren't charged any Vocalis credits. Please try again later.",
+        "gemini",
+        429,
+      );
+    }
+    if (attempt === GEMINI_IMAGE_MAX_ATTEMPTS) {
+      throw providerFailureError("gemini", 429, detail);
+    }
+    const hinted = geminiRetryDelayMs(body, res.headers.get("retry-after"));
+    const backoff = GEMINI_IMAGE_BACKOFF_MS[attempt - 1] ?? 3000;
+    await wait(Math.min(Math.max(hinted ?? 0, backoff), GEMINI_IMAGE_MAX_WAIT_MS));
   }
-  return { b64: part.inlineData.data, mime: part.inlineData.mimeType || "image/png" };
+  // Unreachable: the loop returns or throws on every attempt.
+  throw providerFailureError("gemini", 429);
 }

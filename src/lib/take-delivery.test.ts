@@ -10,6 +10,8 @@ import {
   deliveryPrompt,
   elevenVoiceSettings,
   joinTakeSamples,
+  LINE_WINDOW_SIZE,
+  lineWindow,
 } from "./take-delivery";
 describe("line takes", () => {
   it("splits sentences and explicit lines in order", () =>
@@ -61,5 +63,40 @@ describe("line takes", () => {
       4,
     );
     expect([...(audio[0] ?? [])]).toEqual([1, 2, 0, 3, 0, 0]);
+  });
+  it("windows a 49k-char script to a bounded number of rendered lines", () => {
+    // Synthetic stress script: ~49,000 chars of short sentences, the size
+    // that made the voice editor take ~3s per keystroke when every line
+    // card (4 selects each) was in the DOM.
+    const script = Array.from(
+      { length: 1400 },
+      (_, i) => `Line ${i + 1} says something worth narrating today.`,
+    ).join(" ");
+    expect(script.length).toBeGreaterThan(49000);
+    const lines = sentences(script);
+    expect(lines.length).toBe(1400);
+    // First page, a middle page, and an out-of-range request all render
+    // at most LINE_WINDOW_SIZE cards — keystroke cost no longer scales
+    // with script length.
+    for (const requested of [0, 500, 1375, 99999, -10]) {
+      const win = lineWindow(lines.length, requested);
+      const rendered = lines.slice(win.start, win.end);
+      expect(rendered.length).toBeLessThanOrEqual(LINE_WINDOW_SIZE);
+      expect(rendered.length).toBeGreaterThan(0);
+    }
+    expect(lineWindow(lines.length, 0)).toMatchObject({
+      start: 0,
+      end: LINE_WINDOW_SIZE,
+      hasPrevious: false,
+      hasNext: true,
+    });
+    // Last page holds the remainder and cannot page further.
+    const last = lineWindow(lines.length, 99999);
+    expect(last.end).toBe(lines.length);
+    expect(last.hasNext).toBe(false);
+    expect(last.hasPrevious).toBe(true);
+    // Short and empty scripts render whole / nothing, no pager.
+    expect(lineWindow(3, 0)).toMatchObject({ start: 0, end: 3, hasNext: false });
+    expect(lineWindow(0, 50)).toMatchObject({ start: 0, end: 0, hasPrevious: false, hasNext: false });
   });
 });

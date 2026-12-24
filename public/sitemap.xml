@@ -11,6 +11,8 @@
   <url><loc>https://vocalis.verolane.ca/ad</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://vocalis.verolane.ca/images</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://vocalis.verolane.ca/responsible-use</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://vocalis.verolane.ca/privacy</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://vocalis.verolane.ca/terms</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
   <url><loc>https://vocalis.verolane.ca/support</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
   <url><loc>https://vocalis.verolane.ca/tools</loc><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://vocalis.verolane.ca/enhance</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>

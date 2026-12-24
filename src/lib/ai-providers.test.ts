@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { callClaude } from "./claude.server";
-import { synthesizeGeminiDirect, translateWithGemini, pcmToWav, generateGeminiImage, GEMINI_IMAGE_MODEL } from "./gemini.server";
+import { synthesizeGeminiDirect, translateWithGemini, pcmToWav, generateGeminiImage, GEMINI_IMAGE_MODEL, geminiRetryDelayMs, isGeminiQuotaExhausted } from "./gemini.server";
 import { isProviderFailure } from "./provider-error";
 
 function sse(text: string): Response {
@@ -176,5 +176,77 @@ describe("Gemini direct image generation", () => {
     const err = await generateGeminiImage("x").catch((e)=>e);
     expect(isProviderFailure(err)).toBe(true);
     expect(err.message).toContain("weren't charged");
+  });
+  it("model id is the documented Nano Banana 2.1 id", () => {
+    expect(GEMINI_IMAGE_MODEL).toBe("gemini-nano-banana-2.1");
+  });
+  it("transient 429 retries with backoff, then succeeds", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "test-gemini");
+    let calls = 0;
+    const fetchMock = vi.fn(async () => {
+      calls++;
+      if (calls < 3)
+        return new Response(
+          JSON.stringify({ error: { message: "Rate limit exceeded. Please retry in 0.5s.", status: "RESOURCE_EXHAUSTED" } }),
+          { status: 429 },
+        );
+      return Response.json({
+        candidates: [{ content: { parts: [{ inlineData: { data: "aGVsbG8=", mimeType: "image/png" } }] } }],
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const waits: number[] = [];
+    const out = await generateGeminiImage("x", { sleepMs: async (ms) => { waits.push(ms); } });
+    expect(out.b64).toBe("aGVsbG8=");
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    // Backoff floor wins over Google's shorter hint, and grows.
+    expect(waits).toEqual([1000, 3000]);
+  });
+  it("transient 429 that never clears stops after 3 attempts, refundable", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "test-gemini");
+    const fetchMock = vi.fn(
+      async () => new Response(JSON.stringify({ error: { message: "slow down" } }), { status: 429 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const err = await generateGeminiImage("x", { sleepMs: async () => {} }).catch((e) => e);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(isProviderFailure(err)).toBe(true);
+    expect(err.message).toContain("rate-limiting");
+    expect(err.message).toContain("weren't charged");
+  });
+  it("zero-quota free-tier 429 fails at once with a quota message, no retry", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "test-gemini");
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            error: {
+              message:
+                "You exceeded your current quota, please check your plan and billing details. Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 0, model: gemini-nano-banana-2.1",
+              status: "RESOURCE_EXHAUSTED",
+            },
+          }),
+          { status: 429 },
+        ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const waits: number[] = [];
+    const err = await generateGeminiImage("x", { sleepMs: async (ms) => { waits.push(ms); } }).catch((e) => e);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(waits).toEqual([]);
+    expect(isProviderFailure(err)).toBe(true);
+    expect(err.message).toContain("quota for images is exhausted");
+    expect(err.message).toContain("weren't charged");
+    // Short enough for streamImage to surface verbatim instead of generic.
+    expect(err.message.length).toBeLessThan(300);
+  });
+  it("quota vs transient classification and retry-delay parsing", () => {
+    expect(isGeminiQuotaExhausted("generate_content_free_tier_requests, limit: 0")).toBe(true);
+    expect(isGeminiQuotaExhausted("please check your plan and billing details")).toBe(true);
+    expect(isGeminiQuotaExhausted("RESOURCE_EXHAUSTED: rate limit, limit: 100")).toBe(false);
+    expect(geminiRetryDelayMs("", "7")).toBe(7000);
+    expect(geminiRetryDelayMs('{"retryDelay":"11.9s"}')).toBe(11900);
+    expect(geminiRetryDelayMs("Please retry in 2.5s.")).toBe(2500);
+    expect(geminiRetryDelayMs("no hint")).toBeNull();
   });
 });

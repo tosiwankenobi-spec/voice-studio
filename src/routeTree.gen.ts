@@ -24,6 +24,7 @@ import { Route as EditorRouteImport } from './routes/editor'
 import { Route as EnhanceRouteImport } from './routes/enhance'
 import { Route as ImagesRouteImport } from './routes/images'
 import { Route as PricingRouteImport } from './routes/pricing'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ProjectsRouteImport } from './routes/projects'
 import { Route as PronunciationRouteImport } from './routes/pronunciation'
 import { Route as PublishRouteImport } from './routes/publish'
@@ -31,6 +32,7 @@ import { Route as ResponsibleUseRouteImport } from './routes/responsible-use'
 import { Route as SupportRouteImport } from './routes/support'
 import { Route as TeleprompterRouteImport } from './routes/teleprompter'
 import { Route as TemplatesRouteImport } from './routes/templates'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as TimelineRouteImport } from './routes/timeline'
 import { Route as ToneGeneratorRouteImport } from './routes/tone-generator'
 import { Route as VideoRouteImport } from './routes/video'
@@ -126,6 +128,11 @@ const PricingRoute = PricingRouteImport.update({
   path: '/pricing',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProjectsRoute = ProjectsRouteImport.update({
   id: '/projects',
   path: '/projects',
@@ -159,6 +166,11 @@ const TeleprompterRoute = TeleprompterRouteImport.update({
 const TemplatesRoute = TemplatesRouteImport.update({
   id: '/templates',
   path: '/templates',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TimelineRoute = TimelineRouteImport.update({
@@ -278,6 +290,7 @@ export interface FileRoutesByFullPath {
   '/enhance': typeof EnhanceRoute
   '/images': typeof ImagesRoute
   '/pricing': typeof PricingRoute
+  '/privacy': typeof PrivacyRoute
   '/projects': typeof ProjectsRoute
   '/pronunciation': typeof PronunciationRoute
   '/publish': typeof PublishRoute
@@ -285,6 +298,7 @@ export interface FileRoutesByFullPath {
   '/support': typeof SupportRoute
   '/teleprompter': typeof TeleprompterRoute
   '/templates': typeof TemplatesRoute
+  '/terms': typeof TermsRoute
   '/timeline': typeof TimelineRoute
   '/tone-generator': typeof ToneGeneratorRoute
   '/video': typeof VideoRoute
@@ -321,6 +335,7 @@ export interface FileRoutesByTo {
   '/enhance': typeof EnhanceRoute
   '/images': typeof ImagesRoute
   '/pricing': typeof PricingRoute
+  '/privacy': typeof PrivacyRoute
   '/projects': typeof ProjectsRoute
   '/pronunciation': typeof PronunciationRoute
   '/publish': typeof PublishRoute
@@ -328,6 +343,7 @@ export interface FileRoutesByTo {
   '/support': typeof SupportRoute
   '/teleprompter': typeof TeleprompterRoute
   '/templates': typeof TemplatesRoute
+  '/terms': typeof TermsRoute
   '/timeline': typeof TimelineRoute
   '/tone-generator': typeof ToneGeneratorRoute
   '/video': typeof VideoRoute
@@ -366,6 +382,7 @@ export interface FileRoutesById {
   '/enhance': typeof EnhanceRoute
   '/images': typeof ImagesRoute
   '/pricing': typeof PricingRoute
+  '/privacy': typeof PrivacyRoute
   '/projects': typeof ProjectsRoute
   '/pronunciation': typeof PronunciationRoute
   '/publish': typeof PublishRoute
@@ -373,6 +390,7 @@ export interface FileRoutesById {
   '/support': typeof SupportRoute
   '/teleprompter': typeof TeleprompterRoute
   '/templates': typeof TemplatesRoute
+  '/terms': typeof TermsRoute
   '/timeline': typeof TimelineRoute
   '/tone-generator': typeof ToneGeneratorRoute
   '/video': typeof VideoRoute
@@ -411,6 +429,7 @@ export interface FileRouteTypes {
     | '/enhance'
     | '/images'
     | '/pricing'
+    | '/privacy'
     | '/projects'
     | '/pronunciation'
     | '/publish'
@@ -418,6 +437,7 @@ export interface FileRouteTypes {
     | '/support'
     | '/teleprompter'
     | '/templates'
+    | '/terms'
     | '/timeline'
     | '/tone-generator'
     | '/video'
@@ -454,6 +474,7 @@ export interface FileRouteTypes {
     | '/enhance'
     | '/images'
     | '/pricing'
+    | '/privacy'
     | '/projects'
     | '/pronunciation'
     | '/publish'
@@ -461,6 +482,7 @@ export interface FileRouteTypes {
     | '/support'
     | '/teleprompter'
     | '/templates'
+    | '/terms'
     | '/timeline'
     | '/tone-generator'
     | '/video'
@@ -498,6 +520,7 @@ export interface FileRouteTypes {
     | '/enhance'
     | '/images'
     | '/pricing'
+    | '/privacy'
     | '/projects'
     | '/pronunciation'
     | '/publish'
@@ -505,6 +528,7 @@ export interface FileRouteTypes {
     | '/support'
     | '/teleprompter'
     | '/templates'
+    | '/terms'
     | '/timeline'
     | '/tone-generator'
     | '/video'
@@ -543,6 +567,7 @@ export interface RootRouteChildren {
   EnhanceRoute: typeof EnhanceRoute
   ImagesRoute: typeof ImagesRoute
   PricingRoute: typeof PricingRoute
+  PrivacyRoute: typeof PrivacyRoute
   ProjectsRoute: typeof ProjectsRoute
   PronunciationRoute: typeof PronunciationRoute
   PublishRoute: typeof PublishRoute
@@ -550,6 +575,7 @@ export interface RootRouteChildren {
   SupportRoute: typeof SupportRoute
   TeleprompterRoute: typeof TeleprompterRoute
   TemplatesRoute: typeof TemplatesRoute
+  TermsRoute: typeof TermsRoute
   TimelineRoute: typeof TimelineRoute
   ToneGeneratorRoute: typeof ToneGeneratorRoute
   VideoRoute: typeof VideoRoute
@@ -674,6 +700,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PricingRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/projects': {
       id: '/projects'
       path: '/projects'
@@ -721,6 +754,13 @@ declare module '@tanstack/react-router' {
       path: '/templates'
       fullPath: '/templates'
       preLoaderRoute: typeof TemplatesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/timeline': {
@@ -901,6 +941,7 @@ const rootRouteChildren: RootRouteChildren = {
   EnhanceRoute: EnhanceRoute,
   ImagesRoute: ImagesRoute,
   PricingRoute: PricingRoute,
+  PrivacyRoute: PrivacyRoute,
   ProjectsRoute: ProjectsRoute,
   PronunciationRoute: PronunciationRoute,
   PublishRoute: PublishRoute,
@@ -908,6 +949,7 @@ const rootRouteChildren: RootRouteChildren = {
   SupportRoute: SupportRoute,
   TeleprompterRoute: TeleprompterRoute,
   TemplatesRoute: TemplatesRoute,
+  TermsRoute: TermsRoute,
   TimelineRoute: TimelineRoute,
   ToneGeneratorRoute: ToneGeneratorRoute,
   VideoRoute: VideoRoute,

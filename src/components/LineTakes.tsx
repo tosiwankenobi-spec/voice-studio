@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Download, Loader2, Save, Trash2, AudioLines } from "lucide-react";
@@ -19,8 +19,10 @@ import { loadTakes, storeTake, chooseTake, deleteTake, type ScriptTake } from "@
 import {
   DEFAULT_DELIVERY,
   EMOTIONS,
+  LINE_WINDOW_SIZE,
   PAUSES,
   assertTakeCapacity,
+  lineWindow,
   sentences,
   type Delivery,
 } from "@/lib/take-delivery";
@@ -60,12 +62,36 @@ export function LineTakes({
   const [finalUrl, setFinalUrl] = useState<string | null>(null);
   const [format, setFormat] = useState<ExportFormat>("mp3");
   const active = useRef(false);
-  const lines = sentences(text);
+  // Memoized so a keystroke that doesn't change the deferred text (see
+  // voice.tsx) doesn't re-segment the whole script, and windowed so at
+  // most LINE_WINDOW_SIZE line cards are ever in the DOM — a 49k-char
+  // script used to render every line and lag ~3s per keystroke.
+  const lines = useMemo(() => sentences(text), [text]);
+  const [windowStart, setWindowStart] = useState(0);
+  const win = lineWindow(lines.length, windowStart);
+  const visibleLines = lines.slice(win.start, win.end);
   const lineKey = (i: number, line: string) => `${i}:${line}`;
-  const forLine = (i: number, line: string) =>
-    takes.filter((t) => t.lineIndex === i && t.lineText === line);
-  const chosen = lines.map((line, i) => forLine(i, line).find((t) => t.chosen));
+  const takesByLine = useMemo(() => {
+    const map = new Map<string, ScriptTake[]>();
+    for (const t of takes) {
+      const key = lineKey(t.lineIndex, t.lineText);
+      const list = map.get(key);
+      if (list) list.push(t);
+      else map.set(key, [t]);
+    }
+    return map;
+  }, [takes]);
+  const forLine = (i: number, line: string) => takesByLine.get(lineKey(i, line)) ?? [];
+  const chosen = useMemo(
+    () => lines.map((line, i) => forLine(i, line).find((t) => t.chosen)),
+    // forLine reads takesByLine, which is the real dependency.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [lines, takesByLine],
+  );
   const previousScript = useRef<string | null>(null);
+  useEffect(() => {
+    setWindowStart(0);
+  }, [scriptId]);
   useEffect(() => {
     if (!signedIn) {
       setTakes([]);
@@ -219,6 +245,30 @@ export function LineTakes({
       setStatus("");
     }
   }
+  const pager = lines.length > LINE_WINDOW_SIZE && (
+    <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+      <span>
+        Lines {win.start + 1}–{win.end} of {lines.length} shown — long scripts page{" "}
+        {LINE_WINDOW_SIZE} lines at a time so typing stays fast. Export still uses every line.
+      </span>
+      <Button
+        size="sm"
+        variant="outline"
+        disabled={!win.hasPrevious}
+        onClick={() => setWindowStart(Math.max(0, win.start - LINE_WINDOW_SIZE))}
+      >
+        Previous {LINE_WINDOW_SIZE} lines
+      </Button>
+      <Button
+        size="sm"
+        variant="outline"
+        disabled={!win.hasNext}
+        onClick={() => setWindowStart(win.start + LINE_WINDOW_SIZE)}
+      >
+        Next {LINE_WINDOW_SIZE} lines
+      </Button>
+    </div>
+  );
   return (
     <section className="mt-5" aria-label="Line takes">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -241,8 +291,10 @@ export function LineTakes({
         )}
       </div>
       {lines.length === 0 && <p className="mt-3 text-sm text-muted-foreground">No lines yet.</p>}
+      {pager}
       <div className="mt-3 space-y-3">
-        {lines.map((line, i) => {
+        {visibleLines.map((line, offset) => {
+          const i = win.start + offset;
           const delivery = settings[lineKey(i, line)] ?? DEFAULT_DELIVERY;
           const list = forLine(i, line);
           const locked = disabled || busy !== null || !signedIn;
@@ -392,6 +444,7 @@ export function LineTakes({
           );
         })}
       </div>
+      {pager}
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <Select value={format} onValueChange={(v) => setFormat(v as ExportFormat)}>
           <SelectTrigger className="w-28" aria-label="Export format">

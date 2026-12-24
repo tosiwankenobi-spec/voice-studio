@@ -3,7 +3,7 @@ import { publicSeoHead } from "@/lib/seo";
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { Download, Film, ImageIcon, Loader2, Save, Sparkles } from "lucide-react";
+import { AlertTriangle, Download, Film, ImageIcon, Loader2, Save, Sparkles, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -33,21 +33,26 @@ function ImageStudio() {
   const { user } = useAuth();
   const [prompt, setPrompt] = useState("");
   const [busy, setBusy] = useState(false);
+  // Generation failures stay on screen until dismissed or retried — a
+  // 4-second toast was easy to miss and left no trace of what went wrong
+  // (or that no credits were charged).
+  const [error, setError] = useState<string | null>(null);
   const [items, setItems] = useState<Item[]>([]);
   const patch = (id: string, p: Partial<Item>) =>
     setItems((xs) => xs.map((x) => (x.id === id ? { ...x, ...p } : x)));
 
   async function generate() {
     if (!user) {
-      toast.error("Sign in to create images.");
+      setError("Sign in to create images.");
       return;
     }
     const text = prompt.trim();
     if (!text) {
-      toast.error("Describe the image first.");
+      setError("Describe the image first.");
       return;
     }
     const id = crypto.randomUUID();
+    setError(null);
     setBusy(true);
     setItems((xs) => [{ id, prompt: text, src: "", final: false }, ...xs]);
     try {
@@ -56,7 +61,7 @@ function ImageStudio() {
       );
     } catch (e) {
       setItems((xs) => xs.filter((x) => x.id !== id));
-      toast.error((e as Error).message);
+      setError((e as Error).message);
     } finally {
       setBusy(false);
     }
@@ -116,6 +121,26 @@ function ImageStudio() {
               Create image
             </Button>
           </div>
+          {error && (
+            <div
+              role="alert"
+              className="mt-4 flex items-start gap-3 rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm"
+            >
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
+              <p className="min-w-0 flex-1 leading-relaxed">{error}</p>
+              <Button size="sm" variant="secondary" onClick={generate} disabled={busy || !user}>
+                Try again
+              </Button>
+              <Button
+                size="icon"
+                variant="ghost"
+                aria-label="Dismiss image error"
+                onClick={() => setError(null)}
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+          )}
         </div>
         {items.length === 0 && (
           <div className="mt-10 flex flex-col items-center text-muted-foreground">

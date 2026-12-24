@@ -412,6 +412,14 @@ describe("Vera instant answers", () => {
     expect(instantAnswer("I want to report a bug", "/")?.topicId).toBe("support-contact");
     expect(instantAnswer("Can I talk to a human?", "/")?.topicId).toBe("support-contact");
     expect(instantAnswer("I have a billing question", "/")?.topicId).toBe("support-contact");
+    const privacy = instantAnswer("Where is your privacy policy?", "/");
+    expect(privacy?.topicId).toBe("privacy-terms");
+    expect(privacy?.text).toContain("support@verolane.ca");
+    expect(privacy?.actions.map((a) => a.route)).toEqual(["/privacy", "/terms"]);
+    expect(instantAnswer("How do I delete my account and data?", "/")?.topicId).toBe(
+      "privacy-terms",
+    );
+    expect(instantAnswer("What are your terms of use?", "/")?.topicId).toBe("privacy-terms");
     // Support cues must not hijack tool questions.
     expect(instantAnswer("How do I remove wind noise from my recording?", "/")?.topicId).toBe(
       "wind-remover",
