@@ -10,6 +10,8 @@ import { providerFailureError } from "./provider-error";
 
 export const GEMINI_TTS_MODEL = "gemini-3.8-flash-tts";
 export const GEMINI_TEXT_MODEL = "gemini-3.8-flash";
+/** Nano Banana 2.1: US$0.0336 per 1K image (Google pricing, Dec 2026). */
+export const GEMINI_IMAGE_MODEL = "gemini-nano-banana-2.1";
 const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta";
 
 export function geminiKey(): string | null {
@@ -129,4 +131,41 @@ export async function translateWithGemini(system: string, user: string): Promise
   const text = j.choices?.[0]?.message?.content ?? "";
   if (!text.trim()) throw new Error("Gemini returned nothing.");
   return text;
+}
+
+/**
+ * One image direct from Gemini (Jeff's own key) — replaces the Lovable
+ * gateway image model, which 502s while gateway credits are out.
+ * Returns base64 image data; throws a refundable ProviderFailureError
+ * naming Google Gemini on any provider-side failure.
+ */
+export async function generateGeminiImage(
+  prompt: string,
+): Promise<{ b64: string; mime: string }> {
+  const key = geminiKey();
+  if (!key) throw new Error("AI is not configured.");
+  const res = await fetch(`${GEMINI_BASE}/models/${GEMINI_IMAGE_MODEL}:generateContent`, {
+    method: "POST",
+    headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+      generationConfig: { responseModalities: ["IMAGE"] },
+    }),
+  });
+  if (!res.ok) throw await geminiFailure(res);
+  const j = (await res.json()) as {
+    candidates?: {
+      content?: { parts?: { inlineData?: { data?: string; mimeType?: string } }[] };
+    }[];
+  };
+  const part = j.candidates?.[0]?.content?.parts?.find((x) => x.inlineData?.data);
+  if (!part?.inlineData?.data) {
+    const { ProviderFailureError } = await import("./provider-error");
+    throw new ProviderFailureError(
+      "Vocalis's image provider (Google Gemini) returned no image. You weren't charged any Vocalis credits for this attempt. Try a different description.",
+      "gemini",
+      502,
+    );
+  }
+  return { b64: part.inlineData.data, mime: part.inlineData.mimeType || "image/png" };
 }

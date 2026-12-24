@@ -20,8 +20,10 @@ export const Route = createFileRoute("/api/generate-image")({
           .trim()
           .slice(0, 4000);
         if (!text) return new Response("Describe the image first.", { status: 400 });
+        const { geminiKey, generateGeminiImage } = await import("@/lib/gemini.server");
+        const direct = geminiKey() !== null;
         const apiKey = process.env["LOVABLE_API_KEY"];
-        if (!apiKey) return new Response("AI is not configured.", { status: 500 });
+        if (!direct && !apiKey) return new Response("AI is not configured.", { status: 500 });
         let reservation: string;
         try {
           reservation = await recordAIUsage(context, "image", 1);
@@ -31,9 +33,34 @@ export const Route = createFileRoute("/api/generate-image")({
             headers: { "Cache-Control": "no-store" },
           });
         }
+        if (direct) {
+          try {
+            const img = await generateGeminiImage(text);
+            if (stream) {
+              const body =
+                `event: image_generation.completed\n` +
+                `data: ${JSON.stringify({ type: "image_generation.completed", b64_json: img.b64 })}\n\n`;
+              return new Response(body, {
+                headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-store" },
+              });
+            }
+            return Response.json(
+              { data: [{ b64_json: img.b64 }] },
+              { headers: { "Cache-Control": "no-store" } },
+            );
+          } catch (e) {
+            if (isRefundableFailure(e)) await refundAIUsage(context, reservation);
+            return new Response(
+              e instanceof Error
+                ? e.message
+                : "Vocalis's image provider (Google Gemini) failed. You weren't charged any Vocalis credits for this attempt.",
+              { status: 502, headers: { "Cache-Control": "no-store" } },
+            );
+          }
+        }
         let upstream: Response;
         try {
-          upstream = await generateImage(apiKey, text, stream);
+          upstream = await generateImage(apiKey as string, text, stream);
         } catch (e) {
           if (isRefundableFailure(e)) await refundAIUsage(context, reservation);
           return new Response(

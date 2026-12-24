@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { callClaude } from "./claude.server";
-import { synthesizeGeminiDirect, translateWithGemini, pcmToWav } from "./gemini.server";
+import { synthesizeGeminiDirect, translateWithGemini, pcmToWav, generateGeminiImage, GEMINI_IMAGE_MODEL } from "./gemini.server";
 import { isProviderFailure } from "./provider-error";
 
 function sse(text: string): Response {
@@ -144,5 +144,37 @@ describe("Phase 1 direct providers", () => {
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions");
     expect(JSON.parse(String(init.body)).model).toBe("gemini-3.8-flash");
+  });
+});
+
+describe("Gemini direct image generation", () => {
+  it("calls Nano Banana with Jeff's key alias and returns base64 image", async () => {
+    vi.stubEnv("Gemini_api_key", "test-gemini");
+    const fetchMock = vi.fn(async () =>
+      Response.json({
+        candidates: [{ content: { parts: [{ inlineData: { data: "aGVsbG8=", mimeType: "image/png" } }] } }],
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(generateGeminiImage("a lighthouse")).resolves.toEqual({ b64: "aGVsbG8=", mime: "image/png" });
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toContain(`/models/${GEMINI_IMAGE_MODEL}:generateContent`);
+    expect((init.headers as Record<string,string>)["x-goog-api-key"]).toBe("test-gemini");
+    expect(JSON.parse(String(init.body)).generationConfig.responseModalities).toEqual(["IMAGE"]);
+  });
+  it("provider 402 is refundable and names Gemini + not charged", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "test-gemini");
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({error:{message:"quota"}}), {status:402})));
+    const err = await generateGeminiImage("x").catch((e)=>e);
+    expect(isProviderFailure(err)).toBe(true);
+    expect(err.message).toContain("Google Gemini");
+    expect(err.message).toContain("weren't charged");
+  });
+  it("no image in response is a refundable provider failure", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "test-gemini");
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({candidates:[{content:{parts:[{text:"sorry"}]}}]})));
+    const err = await generateGeminiImage("x").catch((e)=>e);
+    expect(isProviderFailure(err)).toBe(true);
+    expect(err.message).toContain("weren't charged");
   });
 });

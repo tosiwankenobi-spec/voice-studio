@@ -44,7 +44,7 @@ export async function streamImage(
     const text = await res.text().catch(() => "");
     // Our route answers sign-in, limit and trial refusals with a short friendly sentence.
     throw new Error(
-      res.status < 500 && text && text.length < 300 && !text.trim().startsWith("{")
+      text && text.length < 300 && !text.trim().startsWith("{")
         ? text
         : `Image generation failed (${res.status}). Please try again.`,
     );

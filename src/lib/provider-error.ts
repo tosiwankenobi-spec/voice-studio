@@ -60,7 +60,7 @@ const NOT_CHARGED = "You weren't charged any Vocalis credits for this attempt.";
 const PROVIDER_LABEL: Record<ProviderName, string> = {
   lovable: "Vocalis's AI provider",
   elevenlabs: "Vocalis's premium-voice provider (ElevenLabs)",
-  gemini: "Vocalis's stock-voice provider (Google Gemini)",
+  gemini: "Vocalis's provider (Google Gemini)",
   anthropic: "Vocalis's writing provider (Anthropic Claude)",
 };
 
