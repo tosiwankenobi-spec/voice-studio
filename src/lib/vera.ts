@@ -493,7 +493,7 @@ export function pageForPath(pathname: string): VeraPage {
 
 /** One quiet, page-aware nudge shown inside the panel — never a popup. */
 export const VERA_NUDGES: Record<VeraRoute, string> = {
-  "/": "New here? Tell me the thing you want to make — podcast, ad, audiobook — and I'll plan it.",
+  "/": "New here? Use the homepage prompt or an outcome chip — clean up, rough cut, clips, dub, episode — and I'll plan it with the exact estimate.",
   "/voice": "Tip: preview your actual first line free before spending credits on the full take.",
   "/dialogue":
     "Tip: re-voice a single line instead of redoing the whole scene — it only costs that line.",
@@ -2721,9 +2721,9 @@ export const VERA_TOPICS: VeraTopic[] = [
   {
     id: "vera-help",
     title: "About Vera",
-    keywords: ["vera", "who are you", "help agent", "assistant", "chatbot", "ask vera"],
+    keywords: ["vera", "who are you", "help agent", "assistant", "chatbot", "ask vera", "co-editor", "co editor", "right panel", "side panel", "new chat", "chat history", "what can i help you with"],
     answer:
-      "I'm Vera, the agent built into Vocalis. I know every studio, the credit costs, the trial/Creator limits and the common failure states. I can also DO work: say 'make my podcast intro', 'write an ad for my shop' or 'set up a two-host dialogue' and I'll show a plan card with the exact credit estimate — nothing spends until you tap Approve & do it. Approved plans can write and save a script, generate short stock-voice speech (up to 2,000 characters) into My Library, cast a dialogue, or open a studio prefilled. Asking me is always free, even signed out. I only use text you give me in this panel, and only for actions you approve — I don't read your saved scripts or projects.",
+      "I'm Vera, the agent built into Vocalis. I know every studio, the credit costs, the trial/Creator limits and the common failure states. I can also DO work: say 'make my podcast intro', 'write an ad for my shop' or 'set up a two-host dialogue' and I'll show a plan card with the exact credit estimate — nothing spends until you tap Approve & do it. Approved plans can write and save a script, generate short stock-voice speech (up to 2,000 characters) into My Library, cast a dialogue, or open a studio prefilled. In editor surfaces (Recording Editor, Timeline, Voice, Multi-voice, Video, Batch, Dubbing, Studio Sound, Voice changer) I dock as a persistent right-side co-editor panel — use New chat (+) and Chat history at the top of my panel; threads live in this browser session only. On the homepage, the 'What can I help you with?' prompt and outcome chips (Clean up recording, Rough cut, Create clips, Translate & dub, Script to episode) feed the same action mode, and Upload recording loads your file into Studio Sound's free tools on this device. Asking me is always free, even signed out. I only use text you give me in this panel, and only for actions you approve — I don't read your saved scripts or projects.",
     actions: ["/voice", "/pricing"],
   },
 ];

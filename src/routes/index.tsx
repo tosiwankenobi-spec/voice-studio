@@ -36,6 +36,7 @@ import { FirstProjects } from "@/components/FirstProjects";
 import { PushNotifications } from "@/components/PushNotifications";
 import { firstProjectSearch } from "@/lib/first-project";
 import { HomeProof } from "@/components/HomeProof";
+import { HomeVeraHero } from "@/components/HomeVeraHero";
 import { TRIAL_CREDITS } from "@/lib/costs";
 import { formatPlanPrice } from "@/lib/plans";
 import { publicSeoHead } from "@/lib/seo";
@@ -189,12 +190,6 @@ const STUDIOS: ReadonlyArray<{
     eyebrow: "Start finished",
   },
 ];
-const QUICK = [
-  { label: "Podcast intro", idea: "A warm thirty-second podcast intro for a small business show" },
-  { label: "Product ad from a link", idea: "", to: "/ad" },
-  { label: "Clean up a recording", idea: "", to: "/editor" },
-  { label: "Dub into French", idea: "", to: "/dubbing" },
-] as const;
 
 type Recent = {
   id: string;
@@ -332,7 +327,6 @@ function HomePage() {
   const { project } = Route.useSearch();
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [idea, setIdea] = useState("");
   const [search, setSearch] = useState("");
   const [today, setToday] = useState({ date: "", greeting: "Welcome" });
   const recent = useQuery({ queryKey: ["home-recent"], queryFn: loadRecent, enabled: !!user });
@@ -349,7 +343,6 @@ function HomePage() {
     });
   }, []);
   const name = user?.email?.split("@")[0] ?? "creator";
-  const create = () => navigate({ to: "/voice", search: idea.trim() ? { idea: idea.trim() } : {} });
   const filteredStudios = STUDIOS.filter((s) =>
     `${s.title} ${s.description}`.toLowerCase().includes(search.toLowerCase()),
   );
@@ -415,25 +408,7 @@ function HomePage() {
                 narrate a whole audiobook in one queue. Exact credit cost shown before anything
                 generates.
               </p>
-              <form
-                className="mt-7 flex flex-col gap-2.5 rounded-2xl border bg-background/75 p-2 shadow-panel backdrop-blur-sm sm:flex-row"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  create();
-                }}
-              >
-                <Input
-                  value={idea}
-                  onChange={(e) => setIdea(e.target.value)}
-                  placeholder="A thirty-second ad for our new soy candle…"
-                  aria-label="Project idea"
-                  className="h-11 flex-1 border-0 bg-transparent px-3 shadow-none focus-visible:ring-0"
-                />
-                <Button type="submit" className="px-6">
-                  Bring it to life
-                  <ArrowRight className="h-4 w-4" />
-                </Button>
-              </form>
+              <HomeVeraHero signedIn={!!user} />
               <div className="mt-5 flex flex-wrap items-center gap-3">
                 {user ? (
                   <Button asChild>
@@ -459,28 +434,6 @@ function HomePage() {
                 >
                   Try the live demos ↓
                 </a>
-              </div>
-              <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
-                {QUICK.map((q) =>
-                  "to" in q ? (
-                    <Link
-                      key={q.label}
-                      to={q.to}
-                      className="text-[11px] font-medium text-muted-foreground underline decoration-border underline-offset-4 transition-colors hover:text-primary"
-                    >
-                      {q.label}
-                    </Link>
-                  ) : (
-                    <Button
-                      key={q.label}
-                      variant="link"
-                      className="h-auto p-0 text-[11px] font-medium text-muted-foreground underline decoration-border underline-offset-4 hover:text-primary"
-                      onClick={() => navigate({ to: "/voice", search: { idea: q.idea } })}
-                    >
-                      {q.label}
-                    </Button>
-                  ),
-                )}
               </div>
             </div>
             <HeroCanvas />

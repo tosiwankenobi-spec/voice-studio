@@ -910,6 +910,14 @@ describe("Vera intuitive intent understanding", () => {
     expect(VERA_NUDGES["/pricing"]).toContain("Trial vs Creator");
   });
 
+  it("co-editor panel and home hero are in Vera's grounded knowledge", () => {
+    const a = instantAnswer("How does the Vera co-editor right panel work?", "/editor");
+    expect(a?.topicId).toBe("vera-help");
+    expect(a?.text).toContain("New chat");
+    expect(a?.text).toContain("What can I help you with?");
+    expect(a?.text).toContain("Clean up recording");
+  });
+
   it("batch/audiobook guidance points at Batch Studio with honest queue limits", () => {
     const a = instantAnswer("How do I turn my book into an audiobook?", "/");
     expect(a?.actions.some((x) => x.route === "/batch")).toBe(true);

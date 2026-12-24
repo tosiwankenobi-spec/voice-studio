@@ -4,9 +4,11 @@ import { useServerFn } from "@tanstack/react-start";
 import {
   ArrowRight,
   Check,
+  History,
   Loader2,
   MessageCircleHeart,
   Play,
+  Plus,
   Send,
   Sparkles,
   Trash2,
@@ -47,6 +49,20 @@ import {
   veraAction,
   type VeraAction,
 } from "@/lib/vera";
+import {
+  VERA_LEGACY_CHAT_KEY,
+  VERA_PANEL_OPEN_KEY,
+  VERA_THREADS_KEY,
+  deleteThread,
+  newVeraThread,
+  parseVeraThreads,
+  startNewThread,
+  switchThread,
+  upsertActiveThread,
+  veraPanelMode,
+  veraThreadSummaries,
+  type VeraThreadStore,
+} from "@/lib/vera-panel";
 
 type VeraMessage = {
   role: "user" | "assistant";
@@ -59,66 +75,82 @@ type VeraMessage = {
   result?: string | undefined;
 };
 
-const STORAGE_KEY = "vera-chat-v1";
-
-function loadMessages(): VeraMessage[] {
-  try {
-    const raw = sessionStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed)) return [];
-    return parsed.flatMap((item) => {
-      if (!item || typeof item !== "object") return [];
-      const m = item as {
-        role?: unknown;
-        content?: unknown;
-        actions?: unknown;
-        chips?: unknown;
-        plan?: unknown;
-        planState?: unknown;
-        result?: unknown;
-      };
-      if ((m.role !== "user" && m.role !== "assistant") || typeof m.content !== "string") return [];
-      const actions = Array.isArray(m.actions)
-        ? m.actions.flatMap((a) => {
-            const route = (a as { route?: unknown })?.route;
-            return isVeraRoute(route) ? [veraAction(route)] : [];
-          })
-        : [];
-      const chips = Array.isArray(m.chips)
-        ? m.chips.filter((c): c is string => typeof c === "string").slice(0, 3)
-        : [];
-      const plan = validateVeraPlan(m.plan) ?? undefined;
-      const planState =
-        plan &&
-        (m.planState === "proposed" || m.planState === "done" || m.planState === "cancelled")
-          ? m.planState
-          : plan
-            ? "proposed"
-            : undefined;
-      return [
-        {
-          role: m.role,
-          content: m.content.slice(0, 8000),
-          actions,
-          chips,
-          plan,
-          planState,
-          result: typeof m.result === "string" ? m.result.slice(0, 2000) : undefined,
-        },
-      ];
-    });
-  } catch {
-    return [];
-  }
+function validateMessage(item: unknown): VeraMessage | null {
+  if (!item || typeof item !== "object") return null;
+  const m = item as {
+    role?: unknown;
+    content?: unknown;
+    actions?: unknown;
+    chips?: unknown;
+    plan?: unknown;
+    planState?: unknown;
+    result?: unknown;
+  };
+  if ((m.role !== "user" && m.role !== "assistant") || typeof m.content !== "string") return null;
+  const actions = Array.isArray(m.actions)
+    ? m.actions.flatMap((a) => {
+        const route = (a as { route?: unknown })?.route;
+        return isVeraRoute(route) ? [veraAction(route)] : [];
+      })
+    : [];
+  const chips = Array.isArray(m.chips)
+    ? m.chips.filter((c): c is string => typeof c === "string").slice(0, 3)
+    : [];
+  const plan = validateVeraPlan(m.plan) ?? undefined;
+  const planState =
+    plan && (m.planState === "proposed" || m.planState === "done" || m.planState === "cancelled")
+      ? m.planState
+      : plan
+        ? "proposed"
+        : undefined;
+  return {
+    role: m.role,
+    content: m.content.slice(0, 8000),
+    actions,
+    chips,
+    plan,
+    planState,
+    result: typeof m.result === "string" ? m.result.slice(0, 2000) : undefined,
+  };
 }
 
 /**
- * Vera — the dedicated Vocalis help agent. Floating on every page above the
- * mobile bottom nav. Common questions answer instantly from the grounded
- * knowledge base (free, signed-out too); deeper questions go to the
- * signed-in server function and never cost credits. Conversation lives in
- * sessionStorage only; no scripts or projects are ever sent.
+ * Load chat threads from sessionStorage, migrating the legacy single chat
+ * into the first thread. Session only — nothing is stored server-side.
+ */
+function loadThreadStore(): VeraThreadStore<VeraMessage> {
+  try {
+    const parsed = parseVeraThreads(sessionStorage.getItem(VERA_THREADS_KEY), validateMessage);
+    if (parsed) return parsed;
+    const legacyRaw = sessionStorage.getItem(VERA_LEGACY_CHAT_KEY);
+    if (legacyRaw) {
+      const legacy = JSON.parse(legacyRaw) as unknown;
+      const messages = Array.isArray(legacy)
+        ? legacy.flatMap((item) => {
+            const valid = validateMessage(item);
+            return valid ? [valid] : [];
+          })
+        : [];
+      if (messages.length) {
+        const thread = newVeraThread(messages);
+        return { activeId: thread.id, threads: [thread] };
+      }
+    }
+  } catch {
+    // Session storage unavailable — chat simply won't persist.
+  }
+  const thread = newVeraThread<VeraMessage>([]);
+  return { activeId: thread.id, threads: [thread] };
+}
+
+/**
+ * Vera — the dedicated Vocalis help agent and co-editor. In editor
+ * surfaces she docks as a persistent right-side panel (open state and
+ * chat threads survive navigation within the session); elsewhere she
+ * floats above the mobile bottom nav. Common questions answer instantly
+ * from the grounded knowledge base (free, signed-out too); deeper
+ * questions go to the signed-in server function and never cost credits.
+ * Threads live in sessionStorage only; no scripts or projects are sent.
  */
 export function VeraAgent() {
   const location = useLocation();
@@ -135,25 +167,83 @@ export function VeraAgent() {
   const page = pageForPath(location.pathname);
 
   const [open, setOpen] = useState(false);
-  const [messages, setMessages] = useState<VeraMessage[]>([]);
+  const [showHistory, setShowHistory] = useState(false);
+  const initialStoreRef = useRef<VeraThreadStore<VeraMessage> | null>(null);
+  if (!initialStoreRef.current) {
+    const thread = newVeraThread<VeraMessage>([]);
+    initialStoreRef.current = { activeId: thread.id, threads: [thread] };
+  }
+  const [store, setStore] = useState<VeraThreadStore<VeraMessage>>(initialStoreRef.current);
+  const messages =
+    store.threads.find((t) => t.id === store.activeId)?.messages ?? [];
+  const mode = veraPanelMode(location.pathname);
+  const docked = mode === "docked";
+
+  function setMessages(
+    update: VeraMessage[] | ((prev: VeraMessage[]) => VeraMessage[]),
+  ) {
+    setStore((prev) => {
+      const current =
+        prev.threads.find((t) => t.id === prev.activeId)?.messages ?? [];
+      const next = typeof update === "function" ? update(current) : update;
+      return upsertActiveThread(prev, next);
+    });
+  }
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const openPersistReadyRef = useRef(false);
 
   useEffect(() => {
-    setMessages(loadMessages());
+    setStore(loadThreadStore());
+    try {
+      if (sessionStorage.getItem(VERA_PANEL_OPEN_KEY) === "1") setOpen(true);
+    } catch {
+      // Session storage unavailable — panel simply won't persist.
+    }
   }, []);
 
   useEffect(() => {
+    // Never write the pre-hydration empty store over saved history.
+    if (store === initialStoreRef.current) return;
     try {
-      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(messages.slice(-30)));
+      sessionStorage.setItem(VERA_THREADS_KEY, JSON.stringify(store));
+      sessionStorage.removeItem(VERA_LEGACY_CHAT_KEY);
     } catch {
       // Session storage unavailable — chat simply won't persist.
     }
-  }, [messages]);
+  }, [store]);
+
+  useEffect(() => {
+    if (!openPersistReadyRef.current) {
+      openPersistReadyRef.current = true;
+      return;
+    }
+    try {
+      sessionStorage.setItem(VERA_PANEL_OPEN_KEY, open ? "1" : "0");
+    } catch {
+      // Session storage unavailable — panel simply won't persist.
+    }
+  }, [open]);
+
+  // Docked co-editor: on large screens the page makes room on the right so
+  // Vera sits beside the editor instead of covering its controls.
+  useEffect(() => {
+    if (!open || !docked) return;
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const apply = () => {
+      document.body.style.paddingRight = mq.matches ? "26rem" : "";
+    };
+    apply();
+    mq.addEventListener("change", apply);
+    return () => {
+      mq.removeEventListener("change", apply);
+      document.body.style.paddingRight = "";
+    };
+  }, [open, docked]);
 
   useEffect(() => {
     if (open) inputRef.current?.focus();
@@ -175,7 +265,7 @@ export function VeraAgent() {
       close();
       return;
     }
-    if (e.key !== "Tab" || !panelRef.current) return;
+    if (e.key !== "Tab" || docked || !panelRef.current) return;
     const focusables = panelRef.current.querySelectorAll<HTMLElement>(
       'button:not([disabled]), input:not([disabled]), [href], [tabindex]:not([tabindex="-1"])',
     );
@@ -345,7 +435,14 @@ export function VeraAgent() {
               }),
             );
           }
-          done.push("Studio set up prefilled — open it below");
+          done.push(
+            plan.tool === "/video" ||
+              plan.tool === "/ad" ||
+              plan.tool === "/voice" ||
+              plan.tool === "/batch"
+              ? "Studio set up prefilled — open it below"
+              : "Studio ready — open it below and bring your recording",
+          );
         }
       }
       // Timeline handoff: the approved script lands on the Captions track.
@@ -508,6 +605,7 @@ export function VeraAgent() {
 
   return (
     <>
+      {!(open && docked) && (
       <button
         ref={buttonRef}
         type="button"
@@ -515,23 +613,37 @@ export function VeraAgent() {
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label={
-          open ? `Close ${VERA_NAME}, ${VERA_TAGLINE}` : `Ask ${VERA_NAME}, ${VERA_TAGLINE}`
+          open
+            ? `Close ${VERA_NAME}, ${VERA_TAGLINE}`
+            : docked
+              ? `Open ${VERA_NAME} co-editor for ${page.label}`
+              : `Ask ${VERA_NAME}, ${VERA_TAGLINE}`
         }
         data-testid="vera-button"
         className="fixed bottom-[calc(env(safe-area-inset-bottom)+5.75rem)] right-4 z-50 flex min-h-12 items-center gap-2 rounded-full bg-primary px-4 py-3 text-sm font-bold text-primary-foreground shadow-glow transition-transform hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none motion-reduce:hover:scale-100 lg:bottom-6 lg:right-6"
       >
         <MessageCircleHeart className="h-5 w-5" aria-hidden />
-        Ask {VERA_NAME}
+        {docked ? `${VERA_NAME} co-editor` : `Ask ${VERA_NAME}`}
       </button>
+      )}
 
       {open && (
         <div
           ref={panelRef}
           role="dialog"
-          aria-label={`${VERA_NAME} — ${VERA_TAGLINE}`}
+          aria-label={
+            docked
+              ? `${VERA_NAME} co-editor — ${page.label}`
+              : `${VERA_NAME} — ${VERA_TAGLINE}`
+          }
           data-testid="vera-panel"
+          data-mode={mode}
           onKeyDown={onPanelKeyDown}
-          className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+9.5rem)] top-[max(1rem,env(safe-area-inset-top))] z-50 flex flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-panel sm:inset-x-auto sm:bottom-24 sm:right-6 sm:top-auto sm:h-[min(38rem,calc(100dvh-8rem))] sm:w-[26rem]"
+          className={
+            docked
+              ? "fixed inset-y-0 right-0 z-50 flex w-[min(26rem,100vw)] flex-col overflow-hidden border-l border-border bg-card shadow-panel"
+              : "fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+9.5rem)] top-[max(1rem,env(safe-area-inset-top))] z-50 flex flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-panel sm:inset-x-auto sm:bottom-24 sm:right-6 sm:top-auto sm:h-[min(38rem,calc(100dvh-8rem))] sm:w-[26rem]"
+          }
         >
           <header className="flex items-start gap-3 border-b border-border bg-surface px-5 py-4">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
@@ -543,21 +655,37 @@ export function VeraAgent() {
                 <span className="text-sm font-medium text-muted-foreground">— {VERA_TAGLINE}</span>
               </p>
               <p className="truncate text-xs text-muted-foreground">
-                Helping with {page.label} · ask free · approve before any spend
+                {docked ? `Co-editing ${page.label}` : `Helping with ${page.label}`} · ask
+                free · approve before any spend
               </p>
             </div>
-            {messages.length > 0 && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                aria-label="Clear chat"
-                title="Clear chat"
-                onClick={() => setMessages([])}
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            )}
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="New chat"
+              title="New chat"
+              data-testid="vera-new-chat"
+              onClick={() => {
+                setStore((prev) => startNewThread(prev));
+                setShowHistory(false);
+                inputRef.current?.focus();
+              }}
+            >
+              <Plus className="h-4 w-4" />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="Chat history"
+              title="Chat history"
+              aria-expanded={showHistory}
+              data-testid="vera-history"
+              onClick={() => setShowHistory((v) => !v)}
+            >
+              <History className="h-4 w-4" />
+            </Button>
             <Button
               type="button"
               variant="ghost"
@@ -568,6 +696,50 @@ export function VeraAgent() {
               <X className="h-4 w-4" />
             </Button>
           </header>
+
+          {showHistory && (
+            <nav
+              aria-label="Chat history"
+              data-testid="vera-history-list"
+              className="max-h-56 shrink-0 overflow-y-auto border-b border-border bg-surface px-3 py-2"
+            >
+              {veraThreadSummaries(store).map((t) => (
+                <div key={t.id} className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    aria-current={t.active ? "true" : undefined}
+                    onClick={() => {
+                      setStore((prev) => switchThread(prev, t.id));
+                      setShowHistory(false);
+                    }}
+                    className={`min-w-0 flex-1 truncate rounded-xl px-3 py-2 text-left text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                      t.active
+                        ? "bg-primary/10 text-primary"
+                        : "text-foreground hover:bg-secondary"
+                    }`}
+                  >
+                    {t.title}
+                    <span className="ml-2 font-normal text-muted-foreground">
+                      {t.messageCount} message{t.messageCount === 1 ? "" : "s"}
+                    </span>
+                  </button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Delete chat: ${t.title}`}
+                    title="Delete chat"
+                    onClick={() => setStore((prev) => deleteThread(prev, t.id))}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              ))}
+              <p className="px-3 pb-1 pt-2 text-[11px] text-muted-foreground">
+                Chats live in this browser session only — nothing is stored on a server.
+              </p>
+            </nav>
+          )}
 
           <div
             ref={scrollRef}

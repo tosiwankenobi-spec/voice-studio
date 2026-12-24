@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { creditsFor } from "./costs";
+import { PRICES, creditsFor } from "./costs";
 import { spokenChars } from "./emotion-tags";
 import { isVeraRoute, type VeraRoute } from "./vera";
 
@@ -36,6 +36,10 @@ export const VERA_PLAN_KINDS = [
   "dialogue",
   "video",
   "dub",
+  "cleanup",
+  "rough_cut",
+  "clips",
+  "episode",
   "custom",
 ] as const;
 export type VeraPlanKind = (typeof VERA_PLAN_KINDS)[number];
@@ -244,7 +248,8 @@ export function planDurationLabel(plan: Pick<VeraPlan, "targetSeconds">): string
 
 /** Exact estimate from costs.ts: AI writing is 2 credits; stock speech is per character. */
 export function estimatePlanCredits(
-  plan: Pick<VeraPlan, "steps" | "scriptText" | "targetChars" | "targetSeconds">,
+  plan: Pick<VeraPlan, "steps" | "scriptText" | "targetChars" | "targetSeconds"> &
+    Partial<Pick<VeraPlan, "kind">>,
 ): {
   credits: number;
   note: string;
@@ -269,6 +274,28 @@ export function estimatePlanCredits(
           : `stock-voice speech ≈${speech} credit${speech === 1 ? "" : "s"} (script length estimated)`,
     );
   }
+  // Setup-only outcomes state their exact downstream price up front, from
+  // costs.ts rates — never a vague "priced later" when the rate is known.
+  if (plan.kind === "cleanup" && !parts.length)
+    parts.push(
+      `free — Studio Sound cleanup runs on your device, no credits (paid AI voice isolation is separate at ${PRICES.voice_isolation.credits} credits/min, only if you choose it)`,
+    );
+  else if (plan.kind === "rough_cut" && !parts.length)
+    parts.push(
+      `setup only — filler cleanup is free in the Editor; transcription is ${PRICES.transcription.credits} credit/min and word timing ${PRICES.word_timings_ai.credits}–${PRICES.word_timings_elevenlabs.credits} credits/min, priced exactly there before you spend`,
+    );
+  else if (plan.kind === "clips" && !parts.length)
+    parts.push(
+      `free to set up — social clip export is free; transcription, if not done yet, is ${PRICES.transcription.credits} credit/min in the Editor`,
+    );
+  else if (plan.kind === "dub" && !parts.length)
+    parts.push(
+      `setup only — translation is ${PRICES.translation.credits} credit per ${PRICES.translation.per.toLocaleString()} characters and revoicing is stock ${PRICES.tts.credits} credits per 1,000 characters, priced per stage in Dubbing studio before you approve each stage`,
+    );
+  else if (plan.kind === "episode")
+    parts.push(
+      `speech is priced exactly in Voice studio before it generates (stock voice ${PRICES.tts.credits} credits per 1,000 characters)`,
+    );
   if (!parts.length)
     parts.push("setup only — generation in the studio is priced there before you spend");
   return { credits, note: parts.join(" + ") };
@@ -328,6 +355,78 @@ type Template = {
 };
 
 const TEMPLATES: { match: RegExp; template: Template }[] = [
+  {
+    // Home hero outcomes (Phase 2): setup-only plans — the work happens in
+    // the studio with its own exact estimate/approve gate, Vera never
+    // touches the user's recording herself.
+    match: /clean ?up (my|the|a) recording|cleanup plan|level it for podcast/i,
+    template: {
+      kind: "cleanup",
+      title: "Clean up recording",
+      tool: "/enhance",
+      voices: ["Kore"],
+      targetChars: 0,
+      steps: [
+        {
+          type: "setup_studio",
+          label:
+            "Open Studio Sound — upload or record there, enhance free on your device, A/B before/after, download or save",
+        },
+      ],
+    },
+  },
+  {
+    match: /rough cut/i,
+    template: {
+      kind: "rough_cut",
+      title: "Rough cut",
+      tool: "/editor",
+      voices: ["Kore"],
+      targetChars: 0,
+      steps: [
+        {
+          type: "setup_studio",
+          label:
+            "Open the Recording Editor — transcribe, review filler/retake cuts, tighten pauses, export the rough cut",
+        },
+      ],
+    },
+  },
+  {
+    match: /create clips|clips from (my|the) recording|social clips/i,
+    template: {
+      kind: "clips",
+      title: "Create clips",
+      tool: "/editor",
+      voices: ["Kore"],
+      targetChars: 0,
+      steps: [
+        {
+          type: "setup_studio",
+          label:
+            "Open the Recording Editor — Social clips suggests moments from the transcript, then export captioned clips",
+        },
+      ],
+    },
+  },
+  {
+    match: /episode from (my|the) script|script to episode|make (me )?(an|a) episode/i,
+    template: {
+      kind: "episode",
+      title: "Script to episode",
+      tool: "/voice",
+      voices: ["Kore"],
+      targetChars: 1500,
+      steps: [
+        { type: "write_script", label: "Polish/write the episode script with AI" },
+        { type: "save_script", label: "Save the script to My Library" },
+        {
+          type: "setup_studio",
+          label: "Open Voice studio prefilled — check the exact speech estimate, then generate",
+        },
+      ],
+    },
+  },
   {
     match: /podcast (intro|outro|opening)|intro for (my|a|the) podcast/i,
     template: {

@@ -17,6 +17,7 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { toast } from "sonner";
+import { takeHomeUpload } from "@/lib/home-vera";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { RecordStudio } from "@/components/RecordStudio";
@@ -381,6 +382,17 @@ export function StudioSound({ onlyTool }: { onlyTool?: string } = {}) {
       toast.error("Couldn't decode that file's audio — try MP3, WAV, M4A or WebM.");
     }
   }
+
+  // Home hero upload handoff: the recording chosen on the homepage loads
+  // here once, in-memory only — it never left the device.
+  const homeUploadTaken = useRef(false);
+  useEffect(() => {
+    if (homeUploadTaken.current) return;
+    homeUploadTaken.current = true;
+    const file = takeHomeUpload();
+    if (file) void acceptBlob(file, file.name);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function pickLibraryClip(clip: LibraryClip) {
     setLoadingClip(clip.id);
