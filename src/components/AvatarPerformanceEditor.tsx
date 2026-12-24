@@ -29,7 +29,7 @@ export function AvatarPerformanceEditor({ value, onChange, duration, time, disab
           className="mt-2 w-full accent-primary" onChange={(e) => update({ ...value, intensity: Number(e.target.value) })} />
       </label>
       <div className="flex items-center justify-between gap-3"><label htmlFor="avatar-blink" className="text-sm">Natural blinking</label>
-        <Switch id="avatar-blink" checked={value.blinking} disabled={disabled} onCheckedChange={(blinking) => update({ ...value, blinking })} />
+        <Switch id="avatar-blink" aria-label="Natural blinking" checked={value.blinking} disabled={disabled} onCheckedChange={(blinking) => update({ ...value, blinking })} />
       </div>
       {value.blinking && <label className="block text-sm">Blink interval <output className="float-right text-muted-foreground">{value.blinkEvery.toFixed(1)} s</output>
         <input type="range" aria-label="Blink interval" min={2} max={8} step={0.1} value={value.blinkEvery} disabled={disabled}

@@ -432,7 +432,7 @@ export function LineTakes({
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     </div>
-                    <audio controls src={take.url} className="mt-2 h-9 w-full min-w-0" />
+                    <audio controls src={take.url} className="mt-2 h-9 w-full min-w-0" aria-label={`Line ${i + 1} take ${n + 1}`} />
                     <p className="mt-2 break-words text-xs text-muted-foreground">
                       {take.voice} · {take.settings.pace} · {take.settings.pause} s
                       {take.settings.emphasis ? ` · ${take.settings.emphasis}` : ""}

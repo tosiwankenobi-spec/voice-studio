@@ -12,6 +12,7 @@ import { AISignIn } from "@/components/AISignIn";
 import { PronunciationHints } from "@/components/PronunciationHints";
 import { FaceEditor } from "@/components/FaceEditor";
 import { PhotoFaceEditor } from "@/components/PhotoFaceEditor";
+import { PersistentError } from "@/components/PersistentError";
 import { AvatarPerformanceEditor } from "@/components/AvatarPerformanceEditor";
 import { DEFAULT_PERFORMANCE, parsePerformance, type AvatarPerformance } from "@/lib/avatar-performance";
 import { Button } from "@/components/ui/button";
@@ -69,6 +70,8 @@ function Avatar() {
     [editorsReady, setEditorsReady] = useState(false),
     [portrait, setPortrait] = useState(false);
   const [performance, setPerformance] = useState<AvatarPerformance>({ ...DEFAULT_PERFORMANCE, cues: [] });
+  // Portrait problems stay on screen until dismissed or a good file loads.
+  const [portraitError, setPortraitError] = useState<string | null>(null);
   const [previewTime, setPreviewTime] = useState(0);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [buffer, setBuffer] = useState<AudioBuffer | null>(null),
@@ -259,13 +262,14 @@ function Avatar() {
   }
   function uploadPortrait(file: File) {
     if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
-      toast.error("Choose a PNG, JPEG or WebP portrait.");
+      setPortraitError("Choose a PNG, JPEG or WebP portrait.");
       return;
     }
     if (file.size > 12 * 1024 * 1024) {
-      toast.error("Portraits must be under 12 MB.");
+      setPortraitError("Portraits must be under 12 MB.");
       return;
     }
+    setPortraitError(null);
     const url = URL.createObjectURL(file);
     const image = new Image();
     image.onload = () => {
@@ -277,7 +281,7 @@ function Avatar() {
     };
     image.onerror = () => {
       URL.revokeObjectURL(url);
-      toast.error("Could not open that portrait.");
+      setPortraitError("Could not open that portrait. Try a different PNG, JPEG or WebP file.");
     };
     image.src = url;
   }
@@ -483,6 +487,15 @@ function Avatar() {
                 </Button>
               </div>
             </div>
+            {portraitError && (
+              <PersistentError
+                message={portraitError}
+                onRetry={() => photoInput.current?.click()}
+                retryLabel="Choose another portrait"
+                onDismiss={() => setPortraitError(null)}
+                dismissLabel="Dismiss portrait error"
+              />
+            )}
             {mode === "animated" ? (
               <FaceEditor
                 face={face}

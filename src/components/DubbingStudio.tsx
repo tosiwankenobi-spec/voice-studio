@@ -554,13 +554,13 @@ export function DubbingStudio() {
       {hasTranscript && (
         <section className="rounded-2xl border bg-card p-5">
           <h2 className="font-display text-lg font-bold">2 · Translate &amp; review</h2>
-          <div className="mt-3 grid gap-2 sm:grid-cols-3">
-            <label className="grid gap-1 text-xs font-semibold">
+          <div className="mt-3 grid min-w-0 gap-2 sm:grid-cols-3">
+            <label className="grid min-w-0 gap-1 text-xs font-semibold">
               From
               <select
                 value={sourceLang}
                 onChange={(e) => setSourceLang(e.target.value)}
-                className="h-9 rounded-md border bg-background px-2 text-sm"
+                className="h-9 w-full min-w-0 max-w-full truncate rounded-md border bg-background px-2 text-sm"
                 aria-label="Source language"
               >
                 <option value="auto">Detect automatically</option>
@@ -571,7 +571,7 @@ export function DubbingStudio() {
                 ))}
               </select>
             </label>
-            <label className="grid gap-1 text-xs font-semibold">
+            <label className="grid min-w-0 gap-1 text-xs font-semibold">
               Into
               <select
                 value={targetLang}
@@ -581,7 +581,7 @@ export function DubbingStudio() {
                   setStage((s) => (s === "source" ? s : "transcribed"));
                   resetResult();
                 }}
-                className="h-9 rounded-md border bg-background px-2 text-sm"
+                className="h-9 w-full min-w-0 max-w-full truncate rounded-md border bg-background px-2 text-sm"
                 aria-label="Target language"
               >
                 {DUB_LANGUAGES.map((l) => (
@@ -591,12 +591,12 @@ export function DubbingStudio() {
                 ))}
               </select>
             </label>
-            <label className="grid gap-1 text-xs font-semibold">
+            <label className="grid min-w-0 gap-1 text-xs font-semibold">
               Voice
               <select
                 value={voiceId}
                 onChange={(e) => setVoiceId(e.target.value)}
-                className="h-9 rounded-md border bg-background px-2 text-sm"
+                className="h-9 w-full min-w-0 max-w-full truncate rounded-md border bg-background px-2 text-sm"
                 aria-label="Dub voice"
               >
                 {voices.map((v) => (
@@ -619,7 +619,7 @@ export function DubbingStudio() {
                 key={seg.id}
                 className={`grid gap-2 rounded-xl border p-3 sm:grid-cols-2 ${active === i ? "border-primary bg-primary/5" : ""}`}
               >
-                <label className="grid gap-1 text-xs font-semibold">
+                <label className="grid min-w-0 gap-1 text-xs font-semibold">
                   {fmt(seg.start)}–{fmt(seg.end)} · original
                   <Textarea
                     aria-label={`Original segment ${i + 1}`}
@@ -634,7 +634,7 @@ export function DubbingStudio() {
                     }}
                   />
                 </label>
-                <label className="grid gap-1 text-xs font-semibold">
+                <label className="grid min-w-0 gap-1 text-xs font-semibold">
                   {targetName}
                   <Textarea
                     aria-label={`Translated segment ${i + 1}`}
@@ -666,7 +666,7 @@ export function DubbingStudio() {
 
           <div className="mt-4 flex items-center gap-2">
             <Checkbox
-              id="dub-approve-all"
+              id="dub-approve-all" aria-label="Approve all remaining stages in one go"
               checked={approveAll}
               onCheckedChange={(v) => setApproveAll(v === true)}
             />
@@ -741,12 +741,12 @@ export function DubbingStudio() {
           </h2>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             {source && (
-              <label className="grid gap-1 text-xs font-semibold">
+              <label className="grid min-w-0 gap-1 text-xs font-semibold">
                 Original · {fmt(source.seconds)}
                 <audio controls src={source.url} className="w-full" aria-label="Original" />
               </label>
             )}
-            <label className="grid gap-1 text-xs font-semibold">
+            <label className="grid min-w-0 gap-1 text-xs font-semibold">
               Dubbed · {fmt(result.seconds)}
               <audio
                 controls

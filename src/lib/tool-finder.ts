@@ -1205,3 +1205,39 @@ export function orderWithFavourites(tools: StudioTool[], favourites: string[]): 
     return STUDIO_TOOLS.indexOf(a) - STUDIO_TOOLS.indexOf(b);
   });
 }
+
+/** Free tools that already have their own pages, listed on /tools too. */
+export const EXTRA_FREE_TOOLS = [
+  {
+    name: "Tone & metronome generator",
+    path: "/tone-generator",
+    category: "Create",
+    blurb: "Test tones, sweeps, noise colours and click tracks",
+  },
+  {
+    name: "Teleprompter",
+    path: "/teleprompter",
+    category: "Create",
+    blurb: "Script scrolling at your reading pace, record while you read",
+  },
+  {
+    name: "Audiogram maker",
+    path: "/audiogram",
+    category: "Create",
+    blurb: "Waveform social videos in 9:16, 1:1 or 16:9",
+  },
+] as const;
+
+/**
+ * Tool counts, derived from the registry above — the single source every
+ * surface (home card, /enhance, /tools, Vera, support) must quote, so the
+ * numbers can never drift apart again. Studio Sound = the panels stacked
+ * on /enhance; index = those plus the extra free tools on /tools.
+ */
+export const TOOL_COUNTS = {
+  studio: STUDIO_TOOLS.length,
+  studioFree: STUDIO_TOOLS.filter((t) => !t.paid).length,
+  paid: STUDIO_TOOLS.filter((t) => t.paid).length,
+  index: STUDIO_TOOLS.length + EXTRA_FREE_TOOLS.length,
+  indexFree: STUDIO_TOOLS.filter((t) => !t.paid).length + EXTRA_FREE_TOOLS.length,
+} as const;

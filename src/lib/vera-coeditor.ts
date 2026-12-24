@@ -1,4 +1,5 @@
 import { creditsFor } from "./costs";
+import { TOOL_COUNTS } from "./tool-finder";
 
 export type VeraSkill = { id: string; name: string; prompt: string; seeded?: boolean };
 export const SEEDED_SKILLS: VeraSkill[] = [
@@ -66,7 +67,7 @@ export type AiTool = { id: string; name: string; group: string; route: string; e
 export const AI_TOOL_GROUPS = ["Sound good", "Repurpose", "Publish", "Write"] as const;
 export const AI_TOOLS: AiTool[] = [
   { id: "cleanup", name: "Edit for clarity", group: "Sound good", route: "/editor", estimateCredits: 0, note: "Filler cleanup is free in your browser", needsProject: true },
-  { id: "studio-sound", name: "Studio Sound", group: "Sound good", route: "/enhance", estimateCredits: 0, note: "75 tools, 74 free" },
+  { id: "studio-sound", name: "Studio Sound", group: "Sound good", route: "/enhance", estimateCredits: 0, note: `${TOOL_COUNTS.studio} tools, ${TOOL_COUNTS.studioFree} free` },
   { id: "isolation", name: "AI voice isolation", group: "Sound good", route: "/tools/voice-isolation", estimateCredits: 20, note: "20 credits per started minute" },
   { id: "clips", name: "Create clips", group: "Repurpose", route: "/audiogram", estimateCredits: 0, note: "Setup free" },
   { id: "dub", name: "Translate & dub", group: "Repurpose", route: "/dubbing", estimateCredits: creditsFor("claude", 1), note: "Per-stage estimates in Dubbing studio" },

@@ -61,7 +61,7 @@ export function DeliverMedia({ path, title }: { path: string; title: string }) {
   }
 
   return <Dialog open={open} onOpenChange={setOpen}>
-    <DialogTrigger asChild><Button variant="ghost" size="icon" aria-label="Share or download" title="Share or download"><Share2 className="h-4 w-4" /></Button></DialogTrigger>
+    <DialogTrigger asChild><Button variant="ghost" size="icon" aria-label="Share or download file" title="Share or download file"><Share2 className="h-4 w-4" /></Button></DialogTrigger>
     <DialogContent className="w-[calc(100%-2rem)] max-w-md rounded-lg">
       <DialogHeader><DialogTitle className="font-display text-2xl">Your finished file</DialogTitle><DialogDescription className="break-words">{title}</DialogDescription></DialogHeader>
       {!file && !error && <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Preparing your file…</p>}

@@ -51,6 +51,7 @@ import { speechUnits } from "@/lib/costs";
 import type { Json } from "@/integrations/supabase/types";
 import { useFirstProject } from "@/hooks/useFirstProject";
 import { FirstProjectGuide } from "@/components/FirstProjectGuide";
+import { PersistentError } from "@/components/PersistentError";
 
 export const Route = createFileRoute("/ad")({
   head: () => publicSeoHead({ title: "Product Ad Studio — Vocalis by Verolane", description: "Transform a product page into a captioned vertical video ad with Vocalis by Verolane.", path: "/ad" }),
@@ -105,6 +106,8 @@ function ProductAd() {
   const [scenes, updateScenes] = useState<Scene[]>([]);
   const [adId, setAdId] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  // AI lifestyle-shot failures stay on screen with a retry for that scene.
+  const [imageError, setImageError] = useState<{ sceneId: string; message: string } | null>(null);
   const [result, setResult] = useState<{ url: string; blob: Blob } | null>(null);
   const [guideSaved, setGuideSaved] = useState(false);
   const setScenes: typeof updateScenes = (next) => {
@@ -277,13 +280,22 @@ function ProductAd() {
     patch(s.id, { audio, seconds: await audioSeconds(audio) });
   }
   async function aiShot(s: Scene) {
-    await streamImage(
+    setImageError(null);
+    try {
+      await streamImage(
       "/api/generate-image",
       {
         prompt: `${s.imagePrompt}. Featuring: ${product.title}. Vertical 9:16 product lifestyle photo, no text.`,
       },
-      (img, final) => final && patch(s.id, { aiImage: img }),
-    );
+        (img, final) => final && patch(s.id, { aiImage: img }),
+      );
+    } catch (e) {
+      setImageError({
+        sceneId: s.id,
+        message: e instanceof Error ? e.message : "Couldn't create that AI shot.",
+      });
+      throw e;
+    }
   }
 
   async function makeAll() {
@@ -742,6 +754,18 @@ function ProductAd() {
                 )}
               </span>
             </div>
+            {imageError && (
+              <PersistentError
+                message={`Scene ${scenes.findIndex((x) => x.id === imageError.sceneId) + 1} AI shot failed: ${imageError.message}`}
+                onRetry={() => {
+                  const scene = scenesRef.current.find((x) => x.id === imageError.sceneId);
+                  if (scene) void aiShot(scene).catch(() => undefined);
+                }}
+                retryDisabled={!!busy}
+                onDismiss={() => setImageError(null)}
+                dismissLabel="Dismiss AI shot error"
+              />
+            )}
             <div className="mt-4 grid gap-4 md:grid-cols-2">
               {scenes.map((s, i) => {
                 const src = s.image !== null ? product.images[s.image] : undefined;

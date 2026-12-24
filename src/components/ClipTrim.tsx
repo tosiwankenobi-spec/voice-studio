@@ -411,7 +411,7 @@ export function ClipTrim({ source }: { source: SilenceTrimSource | null }) {
               {playingSelection ? "Stop" : "Play selection"}
             </Button>
             <label className="flex items-center gap-2 text-sm">
-              <Checkbox checked={loop} onCheckedChange={(v) => setLoop(v === true)} />
+              <Checkbox aria-label="Loop selection" checked={loop} onCheckedChange={(v) => setLoop(v === true)} />
               <Repeat className="h-4 w-4" /> Loop selection
             </label>
             <Button

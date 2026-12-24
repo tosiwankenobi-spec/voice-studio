@@ -3,12 +3,18 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { CheckCircle2, Search } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { publicSeoHead, vocalisCanonical } from "@/lib/seo";
-import { STUDIO_TOOLS, TOOL_CATEGORIES, searchTools, type ToolCategory } from "@/lib/tool-finder";
-import { EXTRA_FREE_TOOLS } from "@/lib/tool-pages";
+import {
+  EXTRA_FREE_TOOLS,
+  STUDIO_TOOLS,
+  TOOL_CATEGORIES,
+  TOOL_COUNTS,
+  searchTools,
+  type ToolCategory,
+} from "@/lib/tool-finder";
 
-const TITLE = "Audio Tools — 78 Browser Tools, 77 Free | Vocalis";
+const TITLE = `Audio Tools — ${TOOL_COUNTS.index} Browser Tools, ${TOOL_COUNTS.indexFree} Free | Vocalis`;
 const DESCRIPTION =
-  "78 audio tools: 77 free in your browser (noise reduction, de-esser, ACX checker, loudness, vocal remover, converter) plus paid AI voice isolation at 20 credits/min. Free tools need no sign-up and files stay on your device.";
+  `${TOOL_COUNTS.index} audio tools: ${TOOL_COUNTS.indexFree} free in your browser (noise reduction, de-esser, ACX checker, loudness, vocal remover, converter) plus paid AI voice isolation at 20 credits/min. Free tools need no sign-up and files stay on your device.`;
 
 export const Route = createFileRoute("/tools/")({
   head: () =>
@@ -51,7 +57,7 @@ function ToolsIndexPage() {
       (query.trim() === "" ||
         `${tool.name} ${tool.blurb}`.toLowerCase().includes(query.trim().toLowerCase())),
   );
-  const total = STUDIO_TOOLS.length + EXTRA_FREE_TOOLS.length;
+  const total = TOOL_COUNTS.index;
 
   return (
     <>
@@ -61,7 +67,7 @@ function ToolsIndexPage() {
           Audio <span className="text-primary">tools</span>
         </h1>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-          {total} tools for cleaning, editing, analysing and exporting audio — {total - 1} free in
+          {total} tools for cleaning, editing, analysing and exporting audio — {TOOL_COUNTS.indexFree} free in
           your browser on your device, plus paid AI voice isolation (20 credits/min, sent to
           ElevenLabs). Search by name or by problem (&ldquo;fan noise&rdquo;, &ldquo;boomy
           lows&rdquo;, &ldquo;quiet guest&rdquo;). Each tool has its own page you can bookmark or
@@ -73,9 +79,9 @@ function ToolsIndexPage() {
         </p>
         <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm font-medium">
           {[
-            "77 free — no credits",
+            `${TOOL_COUNTS.indexFree} free — no credits`,
             "Free tools: no sign-up, files stay on your device",
-            "1 paid AI tool, labelled with its price",
+            `${TOOL_COUNTS.paid} paid AI tool, labelled with its price`,
           ].map((item) => (
             <li key={item} className="flex items-center gap-1.5">
               <CheckCircle2 className="h-4 w-4 text-primary" /> {item}

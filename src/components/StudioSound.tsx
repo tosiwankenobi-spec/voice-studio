@@ -619,7 +619,7 @@ export function StudioSound({ onlyTool }: { onlyTool?: string } = {}) {
               <p className="text-sm font-medium">
                 {source.name} · {source.seconds.toFixed(1)}s
               </p>
-              <audio controls src={source.url} className="mt-1 w-full" />
+              <audio controls src={source.url} className="mt-1 w-full" aria-label={`Original recording ${source.name}`} />
             </div>
           )}
         </section>
@@ -651,6 +651,7 @@ export function StudioSound({ onlyTool }: { onlyTool?: string } = {}) {
                     controls
                     src={source.url}
                     className="mt-1 w-full"
+                    aria-label="Original recording"
                     onPlay={() => setAb("original")}
                   />
                 </div>
@@ -665,6 +666,7 @@ export function StudioSound({ onlyTool }: { onlyTool?: string } = {}) {
                     controls
                     src={result.url}
                     className="mt-1 w-full"
+                    aria-label="Enhanced recording"
                     onPlay={() => setAb("enhanced")}
                   />
                   <div className="mt-2 flex gap-2" role="group" aria-label="A/B compare">
@@ -817,6 +819,7 @@ export function StudioSound({ onlyTool }: { onlyTool?: string } = {}) {
                 ).map(([key, label]) => (
                   <label key={key} className="flex items-center gap-2">
                     <Checkbox
+                      aria-label={label}
                       checked={!settings.bypass[key]}
                       onCheckedChange={(v) =>
                         setSettings((s) => ({

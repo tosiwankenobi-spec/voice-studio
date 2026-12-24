@@ -354,7 +354,7 @@ export function LrcMaker({ source }: { source: SilenceTrimSource | null }) {
               </div>
 
               <label className="flex items-center gap-2 text-sm">
-                <Checkbox checked={enhanced} onCheckedChange={(v) => setEnhanced(v === true)} />
+                <Checkbox aria-label="Enhanced LRC with estimated word timings" checked={enhanced} onCheckedChange={(v) => setEnhanced(v === true)} />
                 Enhanced LRC with estimated word timings
               </label>
 

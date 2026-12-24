@@ -173,6 +173,7 @@ export function AudioCleanup({
             {FILLER_CATEGORIES.map((c) => (
               <label key={c.id} className="flex items-center gap-1 text-xs text-muted-foreground">
                 <Checkbox
+                  aria-label={`Clean up ${c.label}`}
                   checked={categories[c.id] !== false}
                   onCheckedChange={(v) =>
                     setCategories((prev) => ({ ...prev, [c.id]: v === true }))
@@ -186,6 +187,7 @@ export function AudioCleanup({
             {fillers.map((f) => (
               <label key={f.id} className="flex items-center gap-2 text-sm">
                 <Checkbox
+                  aria-label={`Remove ${f.label} at ${formatRecordTime(f.start)}`}
                   checked={!unchecked.has(f.id)}
                   onCheckedChange={(checked) =>
                     setUnchecked((prev) => {

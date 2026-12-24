@@ -3,6 +3,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Copy, LifeBuoy, Mail, Send } from "lucide-react";
 import { publicSeoHead } from "@/lib/seo";
+import { TOOL_COUNTS } from "@/lib/tool-finder";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -251,7 +252,7 @@ function SupportPage() {
         <p className="mt-8 text-sm text-muted-foreground">
           Looking for the audio tools instead?{" "}
           <Link to="/tools" className="text-primary hover:underline">
-            Browse all audio tools (77 free + 1 paid AI)
+            Browse all audio tools ({TOOL_COUNTS.indexFree} free + {TOOL_COUNTS.paid} paid AI)
           </Link>{" "}
           or check{" "}
           <Link to="/pricing" className="text-primary hover:underline">

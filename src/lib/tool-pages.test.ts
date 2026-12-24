@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { STUDIO_TOOLS } from "./tool-finder";
+import { STUDIO_TOOLS, TOOL_COUNTS } from "./tool-finder";
 import {
   EXTRA_FREE_TOOLS,
   TOOL_PAGES,
@@ -114,14 +114,29 @@ describe("Studio Sound tool landing pages (74 free + 1 paid)", () => {
     expect(robots).not.toContain("Disallow: /tools");
   });
 
-  it("index count in the title matches the real tool count", () => {
-    const index = readFileSync("src/routes/tools.index.tsx", "utf8");
-    const total = STUDIO_TOOLS.length + EXTRA_FREE_TOOLS.length;
-    expect(index).toContain(`${total} Browser Tools`);
-    expect(index).toContain("77 Free");
+  it("every surface derives its tool count from TOOL_COUNTS (single source)", () => {
+    expect(TOOL_COUNTS).toEqual({
+      studio: 75,
+      studioFree: 74,
+      paid: 1,
+      index: 78,
+      indexFree: 77,
+    });
+    for (const file of [
+      "src/routes/tools.index.tsx",
+      "src/routes/enhance.tsx",
+      "src/routes/index.tsx",
+      "src/routes/support.tsx",
+      "src/routes/tools.$slug.tsx",
+      "src/lib/vera.ts",
+      "src/lib/vera-coeditor.ts",
+    ]) {
+      const source = readFileSync(file, "utf8");
+      expect(source, file).toContain("TOOL_COUNTS");
+      // No hard-coded counts left to drift (home once said 74 free for /tools).
+      expect(source, file).not.toMatch(/\b(74|75|77|78) (free|tools|audio|Studio|Browser)/);
+    }
     const enhance = readFileSync("src/routes/enhance.tsx", "utf8");
-    expect(enhance).toContain("75 audio tools");
-    expect(enhance).toContain("74 free");
     expect(enhance).toContain("20 credits/min");
   });
 });

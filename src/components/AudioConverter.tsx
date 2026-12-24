@@ -281,6 +281,7 @@ export function AudioConverter({ source }: { source: SilenceTrimSource | null })
         </label>
         <label className="flex items-center gap-2 pb-2 text-sm">
           <Checkbox
+            aria-label="Normalize to -14 LUFS"
             checked={clean.normalize}
             onCheckedChange={(v) => update({ normalize: v === true })}
           />

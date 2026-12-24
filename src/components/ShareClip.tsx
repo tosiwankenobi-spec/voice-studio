@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { Check, Copy, Link2, Loader2, Share2 } from "lucide-react";
+import { Check, Copy, Link2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -76,11 +76,11 @@ export function ShareClip({ clipId, clipLabel }: { clipId: string; clipLabel: st
       <Button
         size="icon"
         variant="ghost"
-        aria-label={`Share ${clipLabel}`}
-        title="Share clip"
+        aria-label={`Share link for ${clipLabel}`}
+        title="Share link"
         onClick={() => setOpen(true)}
       >
-        <Share2 className="h-4 w-4" />
+        <Link2 className="h-4 w-4" />
       </Button>
       <Dialog
         open={open}

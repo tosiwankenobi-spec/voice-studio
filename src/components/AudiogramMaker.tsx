@@ -652,11 +652,11 @@ export function AudiogramMaker() {
             )}
           </div>
           <label className="flex items-center gap-2 text-sm">
-            <Checkbox checked={aiLabel} onCheckedChange={(v) => setAiLabel(v === true)} />
+            <Checkbox aria-label="Show AI-generated voice label" checked={aiLabel} onCheckedChange={(v) => setAiLabel(v === true)} />
             Show “AI-generated voice” label
           </label>
           <label className="flex items-center gap-2 text-sm">
-            <Checkbox checked={showProgress} onCheckedChange={(v) => setShowProgress(v === true)} />
+            <Checkbox aria-label="Show progress bar and time" checked={showProgress} onCheckedChange={(v) => setShowProgress(v === true)} />
             Show progress bar and time
           </label>
         </div>

@@ -4,7 +4,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { StudioSound } from "@/components/StudioSound";
 import { Button } from "@/components/ui/button";
 import { publicSeoHead } from "@/lib/seo";
-import { STUDIO_TOOLS } from "@/lib/tool-finder";
+import { STUDIO_TOOLS, TOOL_COUNTS } from "@/lib/tool-finder";
 import {
   TOOL_PAGES,
   relatedTools,
@@ -27,7 +27,7 @@ export const Route = createFileRoute("/tools/$slug")({
       return publicSeoHead({
         title: "Audio tools — Vocalis by Verolane",
         description:
-          "Audio tools from Vocalis by Verolane: 77 free browser-local tools plus paid AI voice isolation (20 credits/min).",
+          `Audio tools from Vocalis by Verolane: ${TOOL_COUNTS.indexFree} free browser-local tools plus paid AI voice isolation (20 credits/min).`,
         path: "/tools",
       });
     }

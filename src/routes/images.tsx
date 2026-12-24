@@ -3,7 +3,8 @@ import { publicSeoHead } from "@/lib/seo";
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { AlertTriangle, Download, Film, ImageIcon, Loader2, Save, Sparkles, X } from "lucide-react";
+import { Download, Film, ImageIcon, Loader2, Save, Sparkles } from "lucide-react";
+import { PersistentError } from "@/components/PersistentError";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -122,24 +123,13 @@ function ImageStudio() {
             </Button>
           </div>
           {error && (
-            <div
-              role="alert"
-              className="mt-4 flex items-start gap-3 rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm"
-            >
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
-              <p className="min-w-0 flex-1 leading-relaxed">{error}</p>
-              <Button size="sm" variant="secondary" onClick={generate} disabled={busy || !user}>
-                Try again
-              </Button>
-              <Button
-                size="icon"
-                variant="ghost"
-                aria-label="Dismiss image error"
-                onClick={() => setError(null)}
-              >
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
+            <PersistentError
+              message={error}
+              onRetry={generate}
+              retryDisabled={busy || !user}
+              onDismiss={() => setError(null)}
+              dismissLabel="Dismiss image error"
+            />
           )}
         </div>
         {items.length === 0 && (

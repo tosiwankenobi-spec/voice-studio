@@ -4,7 +4,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useDeferredValue, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Download, Sparkles, Wand2, AudioLines, Loader2, Star, Trash2 } from "lucide-react";
+import { CheckCircle2, Download, Sparkles, Wand2, AudioLines, Loader2, Star, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
@@ -127,6 +127,15 @@ function Studio() {
     useDictionary ? dictionary.entries : [],
   );
   const [takes, setTakes] = useState<Take[]>([]);
+  // Finished-voiceover notice: persistent until dismissed (a toast was
+  // easy to miss), and the new take scrolls into view highlighted.
+  const [finished, setFinished] = useState<{ takeId: string; label: string } | null>(null);
+  useEffect(() => {
+    if (!finished) return;
+    document
+      .getElementById(`take-${finished.takeId}`)
+      ?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [finished]);
   const { user } = useAuth();
   const voiceFavs = useVoiceFavs(user?.id);
   const favState = { favourites: voiceFavs.favourites, recents: voiceFavs.recents };
@@ -286,6 +295,7 @@ function Studio() {
       toast.error("Sign in to preview voices.");
       return;
     }
+    setFinished(null);
     setBusy("preview");
     try {
       const r = isElevenSelection(voice)
@@ -301,9 +311,10 @@ function Studio() {
             data: { text: firstSentence, voice, style, preview: true, useDictionary },
           });
       const url = `data:${r.mime};base64,${r.audio}`;
+      const takeId = crypto.randomUUID();
       setTakes((t) => [
         {
-          id: crypto.randomUUID(),
+          id: takeId,
           url,
           voice: `${libraryName || voice} · free preview`,
           text: firstSentence,
@@ -312,6 +323,7 @@ function Studio() {
         },
         ...t,
       ]);
+      setFinished({ takeId, label: "Free preview ready — it's the highlighted take below." });
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Preview failed");
     } finally {
@@ -324,15 +336,17 @@ function Studio() {
       toast.error("Sign in to generate speech.");
       return;
     }
+    setFinished(null);
     setBusy("voice");
     try {
       const r = isElevenSelection(voice)
         ? await speakLibrary({ data: { text, voiceId: elevenIdOf(voice)!, useDictionary } })
         : await speak({ data: { text, voice, style, useDictionary } });
       const url = `data:${r.mime};base64,${r.audio}`;
+      const takeId = crypto.randomUUID();
       setTakes((t) => [
         {
-          id: crypto.randomUUID(),
+          id: takeId,
           url,
           voice: libraryName || voice,
           text,
@@ -341,6 +355,10 @@ function Studio() {
         },
         ...t,
       ]);
+      setFinished({
+        takeId,
+        label: "Your voiceover is ready — it's the highlighted take below, saving to My Library.",
+      });
       notifyVocalisCompletion("generation", "/voice");
       voiceFavs.noteUsed(currentRef);
       if (user) {
@@ -447,6 +465,7 @@ function Studio() {
                 ref={scriptRef}
                 value={text}
                 onChange={(e) => setText(e.target.value)}
+                aria-label="Script editor"
                 placeholder="Start writing here, paste your script, or let Claude draft it for you…"
                 className="min-h-64 resize-y rounded-none border-0 bg-transparent px-6 py-6 text-[18px] leading-8 shadow-none focus-visible:ring-0"
                 maxLength={50000}
@@ -472,6 +491,7 @@ function Studio() {
                   <Input
                     value={ask}
                     onChange={(e) => setAsk(e.target.value)}
+                    aria-label="Ask Claude to refine your script"
                     placeholder="Ask Claude to refine any part of your script…"
                     className="bg-surface"
                   />
@@ -736,6 +756,24 @@ function Studio() {
               onUsed={voiceFavs.noteUsed}
               disabled={!!busy}
             />
+            {finished && (
+              <div
+                role="status"
+                className="flex items-start gap-3 rounded-2xl border border-primary/40 bg-primary/10 p-4 text-sm"
+              >
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                <p className="min-w-0 flex-1 leading-relaxed">{finished.label}</p>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="h-7 w-7 shrink-0"
+                  aria-label="Dismiss finished voiceover notice"
+                  onClick={() => setFinished(null)}
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+            )}
             <section className="studio-panel p-5">
               <div className="flex items-center justify-between">
                 <h2 className="font-display text-lg font-semibold">Generated takes</h2>
@@ -755,17 +793,30 @@ function Studio() {
               )}
               <div className="mt-3 flex flex-col gap-3">
                 {takes.map((t, i) => (
-                  <div key={t.id} className="rounded-xl border bg-surface p-3">
+                  <div
+                    key={t.id}
+                    id={`take-${t.id}`}
+                    className={`rounded-xl border bg-surface p-3 ${
+                      finished?.takeId === t.id
+                        ? "border-primary ring-2 ring-primary/50"
+                        : ""
+                    }`}
+                  >
                     <div className="mb-2 flex items-center justify-between text-[10px] text-muted-foreground">
                       <span>
                         Take {takes.length - i} · {t.voice}
+                        {finished?.takeId === t.id && (
+                          <span className="ml-2 rounded-full bg-primary px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-primary-foreground">
+                            New
+                          </span>
+                        )}
                       </span>
                       <div className="flex gap-1">
                         <Button
                           size="icon"
                           variant="ghost"
                           className="h-7 w-7 rounded-md"
-                          aria-label="Download"
+                          aria-label={`Download take ${takes.length - i}`}
                           title="Download take"
                           onClick={async () =>
                             download(
@@ -806,7 +857,7 @@ function Studio() {
                           size="icon"
                           variant="ghost"
                           className="h-7 w-7 rounded-md"
-                          aria-label="Delete"
+                          aria-label={`Delete take ${takes.length - i}`}
                           title="Delete take"
                           onClick={() => setTakes((x) => x.filter((y) => y.id !== t.id))}
                         >
@@ -814,7 +865,12 @@ function Studio() {
                         </Button>
                       </div>
                     </div>
-                    <audio controls src={t.url} className="w-full" />
+                    <audio
+                      controls
+                      src={t.url}
+                      className="w-full"
+                      aria-label={`Take ${takes.length - i} · ${t.voice}`}
+                    />
                     <p className="mt-2 line-clamp-2 text-[11px] leading-5 text-muted-foreground">
                       {t.text}
                     </p>

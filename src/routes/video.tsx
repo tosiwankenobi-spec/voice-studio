@@ -56,6 +56,7 @@ import { DEFAULT_BRAND } from "@/lib/brand";
 import { draftSearch } from "@/lib/video-draft";
 import { useFirstProject } from "@/hooks/useFirstProject";
 import { FirstProjectGuide } from "@/components/FirstProjectGuide";
+import { PersistentError } from "@/components/PersistentError";
 
 export const Route = createFileRoute("/video")({
   validateSearch: draftSearch,
@@ -122,6 +123,8 @@ function VideoStudio() {
   useEffect(() => { setGuideSaved(false); }, [script, scenes, exportSettings.format, exportSettings.captions]);
   const [planning, setPlanning] = useState(false);
   const [making, setMaking] = useState(false);
+  // Scene image failures stay on screen with a retry for that scene.
+  const [imageError, setImageError] = useState<{ sceneId: string; message: string } | null>(null);
   const [exporting, setExporting] = useState<string | null>(null);
   const [playing, setPlaying] = useState<number | null>(null);
   const jobs = useRef(new Map<string, AbortController>());
@@ -192,6 +195,7 @@ function VideoStudio() {
 
   async function makeImage(s: Scene, signal?: AbortSignal) {
     if (!user) throw new Error("Sign in to create images.");
+    setImageError(null);
     patch(s.id, { busy: "Painting…", imageFinal: false, video: undefined, jobId: undefined });
     try {
       await streamImage(
@@ -202,6 +206,10 @@ function VideoStudio() {
         (image, f) => patch(s.id, { image, imageFinal: f }),
         signal,
       );
+    } catch (e) {
+      if ((e as Error).name !== "AbortError")
+        setImageError({ sceneId: s.id, message: (e as Error).message });
+      throw e;
     } finally {
       patch(s.id, { busy: undefined });
     }
@@ -642,6 +650,17 @@ function VideoStudio() {
             {playing !== null && (
               <Player scenes={scenes} start={playing} onClose={() => setPlaying(null)} />
             )}
+            {imageError && (
+              <PersistentError
+                message={`Scene ${scenes.findIndex((x) => x.id === imageError.sceneId) + 1} image failed: ${imageError.message}`}
+                onRetry={() => {
+                  const scene = scenesRef.current.find((x) => x.id === imageError.sceneId);
+                  if (scene) void makeImage(scene).catch(() => undefined);
+                }}
+                onDismiss={() => setImageError(null)}
+                dismissLabel="Dismiss scene image error"
+              />
+            )}
             <div className="mt-6 flex flex-col gap-4">
               {scenes.map((s, i) => (
                 <div
@@ -728,7 +747,7 @@ function VideoStudio() {
                         size="sm"
                         variant="secondary"
                         disabled={autoRunning || !!s.busy}
-                        onClick={() => makeImage(s).catch((e) => toast.error(e.message))}
+                        onClick={() => makeImage(s).catch(() => undefined)}
                       >
                         <ImageIcon className="h-4 w-4" />
                         {s.image ? "New picture" : "Picture"}

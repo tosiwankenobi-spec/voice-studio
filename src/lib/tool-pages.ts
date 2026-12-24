@@ -11,7 +11,9 @@
  * audio sent to ElevenLabs) — its page, FAQs, steps and JSON-LD must
  * never claim free or browser-local.
  */
-import { STUDIO_TOOLS, toolById, type StudioTool } from "./tool-finder";
+import { EXTRA_FREE_TOOLS, STUDIO_TOOLS, toolById, type StudioTool } from "./tool-finder";
+
+export { EXTRA_FREE_TOOLS };
 import { vocalisCanonical } from "./seo";
 
 export type ToolFaq = { q: string; a: string };
@@ -138,28 +140,6 @@ export function toolPageJsonLd(tool: StudioTool) {
     },
   ];
 }
-
-/** Free tools that already have their own pages, listed on /tools too. */
-export const EXTRA_FREE_TOOLS = [
-  {
-    name: "Tone & metronome generator",
-    path: "/tone-generator",
-    category: "Create",
-    blurb: "Test tones, sweeps, noise colours and click tracks",
-  },
-  {
-    name: "Teleprompter",
-    path: "/teleprompter",
-    category: "Create",
-    blurb: "Script scrolling at your reading pace, record while you read",
-  },
-  {
-    name: "Audiogram maker",
-    path: "/audiogram",
-    category: "Create",
-    blurb: "Waveform social videos in 9:16, 1:1 or 16:9",
-  },
-] as const;
 
 export const TOOL_PAGES: Record<string, ToolPageContent> = {
   enhance: {

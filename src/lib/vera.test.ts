@@ -7,6 +7,7 @@ import {
   VERA_ROUTES,
   VERA_TOPICS,
   buildVeraSystemPrompt,
+  dubCostBreakdown,
   buildVeraUserPrompt,
   filterVeraActions,
   instantAnswer,
@@ -132,6 +133,45 @@ describe("Vera instant answers", () => {
     expect(preview?.topicId).toBe("previews");
     expect(preview?.text).toContain("200 characters");
     expect(preview?.text).toContain("30 previews a day");
+  });
+
+  it("prices a 10-minute French dub exactly and answers the refund half", () => {
+    const r = instantAnswer(
+      "what does a 10-minute French dub cost and are failures refunded",
+      "/dubbing",
+    );
+    expect(r?.topicId).toBe("dubbing");
+    expect(r?.topicId).not.toBe("support-contact");
+    expect(r?.confident).toBe(true);
+    // Stage maths from costs.ts: transcribe 10 + timing 20 = 30 (worst 40),
+    // translate ~9,000 chars = 5, revoice stock 36 / premium 108.
+    const b = dubCostBreakdown(10);
+    expect(b).toMatchObject({
+      transcribeExpected: 30,
+      transcribeWorst: 40,
+      translation: 5,
+      stockRevoice: 36,
+      premiumRevoice: 108,
+      stockTotal: 71,
+      stockWorst: 81,
+      premiumTotal: 143,
+      premiumWorst: 153,
+    });
+    expect(r?.text).toContain("10-minute French dub");
+    expect(r?.text).toContain("30 + 5 + 36 = 71 credits");
+    expect(r?.text).toContain("143 credits");
+    expect(r?.text).toContain("failures are refunded");
+    expect(r?.text).toContain("refunded automatically");
+    expect(r?.text).not.toContain("support@verolane.ca");
+    expect(r?.actions.map((a) => a.route)).toEqual(["/dubbing", "/usage"]);
+    // Other durations/languages and the bare refund question stay grounded.
+    expect(instantAnswer("What does dubbing a minute cost?", "/dubbing")?.text).toContain(
+      "1-minute dub",
+    );
+    expect(instantAnswer("Are failures refunded?", "/")?.topicId).toBe("generation-failed");
+    expect(instantAnswer("I want a refund for my subscription", "/pricing")?.topicId).toBe(
+      "support-contact",
+    );
   });
 
   it("points script-writing requests at the Voice studio script tools", () => {

@@ -304,6 +304,7 @@ export function RecordStudio({
         {mode !== "mic" && (
           <label className="flex items-center gap-2 text-sm">
             <Checkbox
+              aria-label="Include microphone"
               checked={withMic}
               disabled={busy}
               onCheckedChange={(v) => setWithMic(v === true)}

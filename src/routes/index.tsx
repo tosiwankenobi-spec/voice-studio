@@ -40,6 +40,9 @@ import { HomeVeraHero } from "@/components/HomeVeraHero";
 import { TRIAL_CREDITS } from "@/lib/costs";
 import { formatPlanPrice } from "@/lib/plans";
 import { publicSeoHead } from "@/lib/seo";
+import { TOOL_COUNTS } from "@/lib/tool-finder";
+import { homeWorkItems, searchHomeWork, type HomeWorkItem } from "@/lib/home-search";
+import { fetchAllPages } from "@/lib/paginate";
 
 export const Route = createFileRoute("/")({
   validateSearch: firstProjectSearch,
@@ -165,11 +168,10 @@ const STUDIOS: ReadonlyArray<{
   {
     to: "/tools",
     title: "Audio tools",
-    description:
-      "75 Studio Sound tools with their own pages — 74 free in your browser (noise reduction, de-esser, ACX checker, loudness, vocal remover), plus paid AI voice isolation at 20 credits/min.",
+    description: `${TOOL_COUNTS.index} audio tools with their own pages — ${TOOL_COUNTS.indexFree} free in your browser (noise reduction, de-esser, ACX checker, loudness, vocal remover), plus paid AI voice isolation at 20 credits/min.`,
     icon: Wand2,
     art: "voice",
-    eyebrow: "74 free + 1 paid AI",
+    eyebrow: `${TOOL_COUNTS.indexFree} free + ${TOOL_COUNTS.paid} paid AI`,
   },
   {
     to: "/publish",
@@ -273,6 +275,66 @@ async function loadRecent(): Promise<Recent[]> {
     .slice(0, 5);
 }
 
+/**
+ * ALL of the signed-in user's saved work for home search — scripts, clips,
+ * media, timeline/template projects and ads, paged past PostgREST's
+ * 1,000-row cap. Loaded lazily on first search keystroke, then filtered
+ * locally so typing stays instant.
+ */
+async function loadAllWork(): Promise<HomeWorkItem[]> {
+  const [scripts, clips, media, drafts, ads] = await Promise.all([
+    fetchAllPages((from, to) =>
+      supabase
+        .from("scripts")
+        .select("id,title,content,updated_at")
+        .order("updated_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(from, to),
+    ),
+    fetchAllPages((from, to) =>
+      supabase
+        .from("clips")
+        .select("id,text,voice,created_at")
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(from, to),
+    ),
+    fetchAllPages((from, to) =>
+      supabase
+        .from("media")
+        .select("id,prompt,kind,created_at")
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(from, to),
+    ),
+    fetchAllPages((from, to) =>
+      supabase
+        .from("video_drafts")
+        .select("id,title,look,updated_at")
+        .in("look", ["__timeline__", "__template__"])
+        .order("updated_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(from, to),
+    ),
+    fetchAllPages((from, to) =>
+      supabase
+        .from("ad_projects")
+        .select("id,product,updated_at")
+        .order("updated_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(from, to),
+    ),
+  ]);
+  return homeWorkItems({
+    scripts,
+    clips,
+    media,
+    timelines: drafts.filter((d) => d.look === "__timeline__"),
+    templates: drafts.filter((d) => d.look === "__template__"),
+    ads,
+  });
+}
+
 function HeroCanvas() {
   return (
     <div className="relative mx-auto w-full max-w-sm lg:ml-auto" aria-hidden="true">
@@ -330,6 +392,14 @@ function HomePage() {
   const [search, setSearch] = useState("");
   const [today, setToday] = useState({ date: "", greeting: "Welcome" });
   const recent = useQuery({ queryKey: ["home-recent"], queryFn: loadRecent, enabled: !!user });
+  const searching = search.trim().length > 0;
+  const allWork = useQuery({
+    queryKey: ["home-search-all", user?.id],
+    queryFn: loadAllWork,
+    enabled: !!user && searching,
+    staleTime: 60_000,
+  });
+  const workResults = searching ? searchHomeWork(allWork.data ?? [], search) : [];
   useEffect(() => {
     const now = new Date();
     const hour = now.getHours();
@@ -346,9 +416,12 @@ function HomePage() {
   const filteredStudios = STUDIOS.filter((s) =>
     `${s.title} ${s.description}`.toLowerCase().includes(search.toLowerCase()),
   );
-  const filteredRecent = (recent.data ?? []).filter((r) =>
-    `${r.title} ${r.studio}`.toLowerCase().includes(search.toLowerCase()),
-  );
+  const filteredRecent = recent.data ?? [];
+  // "Start your first project" is onboarding: signed-out visitors and
+  // signed-in users with no saved work yet (or an explicit ?project=
+  // deep link). Anyone with projects gets their workspace, not a pitch.
+  const showFirstProjects =
+    !user || !!project || recent.isError || (recent.isSuccess && recent.data.length === 0);
   return (
     <div className="min-h-screen bg-background font-sans">
       <SiteHeader />
@@ -389,7 +462,68 @@ function HomePage() {
           </div>
         </header>
 
-        <FirstProjects initialKind={project} />
+        {searching && (
+          <section aria-label="Search results" className="mt-6">
+            <h2 className="font-display text-xl font-semibold tracking-[-0.03em]">
+              Search results
+            </h2>
+            {!user ? (
+              <div className="studio-panel mt-3 p-5 text-sm text-muted-foreground">
+                Sign in to search your saved scripts, clips and projects. Studios matching
+                &ldquo;{search.trim()}&rdquo; are filtered below.
+              </div>
+            ) : allWork.isLoading ? (
+              <div className="studio-panel mt-3 p-5 text-sm text-muted-foreground" role="status">
+                Searching all your saved work…
+              </div>
+            ) : allWork.isError ? (
+              <div className="studio-panel mt-3 p-5 text-sm text-muted-foreground" role="alert">
+                Couldn&rsquo;t load your saved work to search it. Check your connection and try
+                again — studios matching your search are filtered below.
+              </div>
+            ) : workResults.length === 0 ? (
+              <div className="studio-panel mt-3 p-5 text-sm text-muted-foreground">
+                No saved scripts, clips or projects match &ldquo;{search.trim()}&rdquo;. Studios
+                matching it are filtered below.
+              </div>
+            ) : (
+              <>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {workResults.length} match{workResults.length === 1 ? "" : "es"} across all
+                  your saved scripts, clips and projects.
+                </p>
+                <div className="studio-panel mt-3 overflow-hidden">
+                  {workResults.slice(0, 50).map((item) => (
+                    <Link
+                      to={item.to}
+                      search={item.search ?? {}}
+                      key={item.id}
+                      className="group flex items-center gap-4 border-b p-4 last:border-0 hover:bg-secondary/60"
+                    >
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+                        <Play className="ml-0.5 h-4 w-4 fill-current" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-semibold">{item.title}</span>
+                        <span className="mt-1 block text-[11px] text-muted-foreground">
+                          {item.studio} · {new Date(item.date).toLocaleDateString()}
+                        </span>
+                      </span>
+                      <ArrowUpRight className="h-4 w-4 text-muted-foreground" />
+                    </Link>
+                  ))}
+                </div>
+                {workResults.length > 50 && (
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    Showing the 50 most recent matches — add another word to narrow it down.
+                  </p>
+                )}
+              </>
+            )}
+          </section>
+        )}
+
+        {showFirstProjects && <FirstProjects initialKind={project} />}
         <section className="hero-surface relative mt-7 overflow-hidden rounded-[28px] border p-6 sm:p-8 lg:p-10">
           <div className="studio-grid pointer-events-none absolute inset-0 opacity-40" />
           <div className="relative grid items-center gap-10 lg:grid-cols-[minmax(0,1.25fr)_minmax(300px,0.75fr)]">
@@ -542,9 +676,7 @@ function HomePage() {
                         ? "Sign in to see your saved work."
                         : recent.isLoading
                           ? "Loading your recent work…"
-                          : search
-                            ? "No work matches your search."
-                            : "Finished projects will appear here."}
+                          : "Finished projects will appear here."}
                     </p>
                   </div>
                 </div>

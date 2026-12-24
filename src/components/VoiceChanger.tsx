@@ -393,7 +393,7 @@ export function VoiceChanger() {
         )}
 
         <label className="mt-4 flex items-center gap-2 text-sm">
-          <Checkbox checked={removeNoise} onCheckedChange={(v) => setRemoveNoise(v === true)} />
+          <Checkbox aria-label="Remove background noise" checked={removeNoise} onCheckedChange={(v) => setRemoveNoise(v === true)} />
           Remove background noise
         </label>
 

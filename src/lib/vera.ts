@@ -1,4 +1,5 @@
 import {
+  creditsFor,
   ELEVENLABS_MONTHLY_CHAR_CAPS,
   FREE_PREVIEW_CHARS,
   FREE_PREVIEWS_PER_DAY,
@@ -7,6 +8,7 @@ import {
   TRIAL_CREDITS,
 } from "./costs";
 import { CREDIT_PACKS, PLAN_CATALOG, formatPackPrice, formatPlanPrice } from "./plans";
+import { TOOL_COUNTS } from "./tool-finder";
 
 /**
  * Vera — the dedicated in-app help agent for Vocalis.
@@ -234,8 +236,7 @@ export const VERA_PAGES: Record<VeraRoute, VeraPage> = {
   "/enhance": {
     route: "/enhance",
     label: "Studio Sound",
-    greeting:
-      "You're in Studio Sound. 75 tools — 74 free on your device, plus paid AI voice isolation (20 credits/min) — ask me about presets, loudness targets, or what the measurements mean.",
+    greeting: `You're in Studio Sound. ${TOOL_COUNTS.studio} tools — ${TOOL_COUNTS.studioFree} free on your device, plus paid AI voice isolation (20 credits/min) — ask me about presets, loudness targets, or what the measurements mean.`,
     suggestions: [
       "How does Studio Sound enhance my recording?",
       "What loudness should a podcast be?",
@@ -246,8 +247,7 @@ export const VERA_PAGES: Record<VeraRoute, VeraPage> = {
   "/tools": {
     route: "/tools",
     label: "Audio tools",
-    greeting:
-      "You're in the audio tools index: 78 tools — 77 free on your device, plus paid AI voice isolation (20 credits/min) — ask me which one fixes your problem.",
+    greeting: `You're in the audio tools index: ${TOOL_COUNTS.index} tools — ${TOOL_COUNTS.indexFree} free on your device, plus paid AI voice isolation (20 credits/min) — ask me which one fixes your problem.`,
     suggestions: [
       "Which free tool removes fan noise?",
       "How do I check my audiobook against ACX specs?",
@@ -576,6 +576,97 @@ export const VERA_NUDGES: Record<VeraRoute, string> = {
 const creatorPrice = `${formatPlanPrice("creator")}/month + tax`;
 const creatorCredits = PLAN_CATALOG.creator.monthlyCredits.toLocaleString();
 
+/**
+ * Worked dubbing cost, priced from costs.ts exactly as the Dubbing studio
+ * estimates it (transcription + word timing, translation, revoice).
+ * Character counts assume ~15 spoken characters/second, so translation and
+ * revoice figures are estimates — the studio shows the exact charge from
+ * the real translated text before each stage is approved.
+ */
+export function dubCostBreakdown(minutes: number) {
+  const seconds = Math.max(1, Math.round(minutes * 60));
+  const chars = seconds * 15;
+  const transcription = creditsFor("transcription", seconds);
+  const wordTiming = creditsFor("word_timings_elevenlabs", seconds);
+  const wordTimingFallback = creditsFor("word_timings_ai", seconds);
+  const transcribeExpected = transcription + wordTiming;
+  const transcribeWorst = transcribeExpected + wordTimingFallback;
+  const translation = creditsFor("translation", chars);
+  const stockRevoice = creditsFor("tts", chars);
+  const premiumRevoice = creditsFor("cloned_tts", chars);
+  return {
+    minutes,
+    seconds,
+    chars,
+    transcription,
+    wordTiming,
+    wordTimingFallback,
+    transcribeExpected,
+    transcribeWorst,
+    translation,
+    stockRevoice,
+    premiumRevoice,
+    stockTotal: transcribeExpected + translation + stockRevoice,
+    stockWorst: transcribeWorst + translation + stockRevoice,
+    premiumTotal: transcribeExpected + translation + premiumRevoice,
+    premiumWorst: transcribeWorst + translation + premiumRevoice,
+    pasteStockTotal: translation + stockRevoice,
+    pastePremiumTotal: translation + premiumRevoice,
+  };
+}
+
+export function dubCostAnswer(minutes: number, language = ""): string {
+  const b = dubCostBreakdown(minutes);
+  const label = `${minutes}-minute${language ? ` ${language}` : ""} dub`;
+  return [
+    `A ${label} costs about ${b.stockTotal} credits with a stock voice, or about ${b.premiumTotal} credits with a premium or your copied voice. The maths, stage by stage:`,
+    `1. Transcribe ${minutes} minute${minutes === 1 ? "" : "s"}: ${b.transcription} credits (1/min) + word timing ${b.wordTiming} credits (2/min) = ${b.transcribeExpected} credits. Worst case ${b.transcribeWorst} if the timing fallback (+${b.wordTimingFallback}) also runs.`,
+    `2. Translate: about ${b.chars.toLocaleString()} characters of speech (roughly 15 characters a second) at 1 credit per 2,000 characters = ${b.translation} credits.`,
+    `3. Revoice the translation: stock voice ${b.stockRevoice} credits (4 per 1,000 characters), or premium/copied voice ${b.premiumRevoice} credits (12 per 1,000).`,
+    `Total: ${b.transcribeExpected} + ${b.translation} + ${b.stockRevoice} = ${b.stockTotal} credits stock (worst case ${b.stockWorst}), or ${b.transcribeExpected} + ${b.translation} + ${b.premiumRevoice} = ${b.premiumTotal} credits premium/copied (worst case ${b.premiumWorst}). Pasting a transcript instead skips stage 1: about ${b.pasteStockTotal} credits stock or ${b.pastePremiumTotal} premium/copied. The translated text's real length sets stages 2–3, so the Dubbing studio shows the exact estimate and asks you to approve before each stage spends anything.`,
+    `And yes — failures are refunded: if a provider fails mid-generation (out of quota, rate limit, outage), the credits reserved for that attempt are refunded automatically and you are not charged for it; completed stages are kept, so you only redo the failed stage. User errors and content refusals are not refunded. Usage & credits shows the exact ledger.`,
+  ].join("\n");
+}
+
+const DUB_LANGUAGES_ASKED: Record<string, string> = {
+  french: "French",
+  spanish: "Spanish",
+  german: "German",
+  portuguese: "Portuguese",
+  italian: "Italian",
+  hindi: "Hindi",
+  japanese: "Japanese",
+  korean: "Korean",
+  chinese: "Chinese",
+  mandarin: "Mandarin",
+  english: "English",
+};
+
+const MINUTE_WORDS: Record<string, number> = {
+  a: 1,
+  one: 1,
+  two: 2,
+  three: 3,
+  five: 5,
+  ten: 10,
+  fifteen: 15,
+  twenty: 20,
+  thirty: 30,
+  sixty: 60,
+};
+
+/** "10-minute French dub", "dub 5 minutes", "what does dubbing a minute cost" → minutes. */
+export function dubMinutesAsked(norm: string): number | null {
+  const numeric = norm.match(/(\d+(?:\.\d+)?)\s*(?:-|\s)?(?:minute|min)\b/);
+  if (numeric) return Math.min(15, Math.max(1, Math.round(Number(numeric[1]))));
+  const word = norm.match(
+    /\b(a|one|two|three|five|ten|fifteen|twenty|thirty|sixty)\s+(?:minute|min)\b/,
+  );
+  if (word) return Math.min(15, MINUTE_WORDS[word[1]!] ?? 1);
+  return null;
+}
+
+
 export type VeraTopic = {
   id: string;
   title: string;
@@ -785,8 +876,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "german",
       "language version",
     ],
-    answer:
-      "The Dubbing studio (/dubbing) does the full pipeline: upload/record/pick a Library clip (up to 15 minutes, 25 MB) or paste a transcript to skip transcription, then transcribe (1 credit per minute plus word timing 1–2 credits per minute), translate segment by segment with timing preserved (1 credit per 2,000 characters), review/edit every segment, and revoice with a stock, premium or copied voice at the normal speech rate — exact estimate and an approve tap before each stage, or approve-all with an itemised total. A/B the original against the dub, save it labelled AI-generated, download SRT/VTT captions, or send it to Timeline with translated captions. No lip-sync is claimed and segment timing is approximate; your voice identity carries over only with your own copied voice. Video Studio and the Recording Editor also have quicker translate-and-dub built in. Languages: English, French, Spanish, German, Portuguese, Italian, Hindi, Japanese, Korean and Chinese (Mandarin).",
+    answer: `The Dubbing studio (/dubbing) does the full pipeline: upload/record/pick a Library clip (up to 15 minutes, 25 MB) or paste a transcript to skip transcription, then transcribe (1 credit per minute plus word timing 1–2 credits per minute), translate segment by segment with timing preserved (1 credit per 2,000 characters), review/edit every segment, and revoice with a stock, premium or copied voice at the normal speech rate — exact estimate and an approve tap before each stage, or approve-all with an itemised total. A/B the original against the dub, save it labelled AI-generated, download SRT/VTT captions, or send it to Timeline with translated captions. No lip-sync is claimed and segment timing is approximate; your voice identity carries over only with your own copied voice. Video Studio and the Recording Editor also have quicker translate-and-dub built in. Languages: English, French, Spanish, German, Portuguese, Italian, Hindi, Japanese, Korean and Chinese (Mandarin). Worked example — ${dubCostAnswer(10, "French")}`,
     actions: ["/dubbing", "/video", "/editor"],
   },
   {
@@ -1513,7 +1603,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "which tool",
     ],
     answer:
-      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits (the one paid exception is AI voice isolation, below). Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 75 tools — 74 free (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more) plus paid AI voice isolation (20 credits/min, audio sent to ElevenLabs) — each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
+      `Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits (the one paid exception is AI voice isolation, below). Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks ${TOOL_COUNTS.studio} tools — ${TOOL_COUNTS.studioFree} free (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more) plus paid AI voice isolation (20 credits/min, audio sent to ElevenLabs) — each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.`,
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
@@ -3368,11 +3458,43 @@ export function instantAnswer(
   ) {
     return topicInstant(topicById("privacy-terms"));
   }
+  // Dubbing cost cues — before support, so "what does a 10-minute
+  // French dub cost and are failures refunded" gets the exact stage
+  // maths from costs.ts plus the refund policy, not contact-support.
+  if (
+    /\b(dub|dubbing|dubbed)\b/.test(norm) &&
+    /\b(cost|costs|price|pricing|credits|how much|refund|refunded|charge|charged)\b/.test(norm)
+  ) {
+    const minutes = dubMinutesAsked(norm) ?? 1;
+    const language =
+      Object.entries(DUB_LANGUAGES_ASKED).find(([word]) =>
+        new RegExp(`\\b${word}\\b`).test(norm),
+      )?.[1] ?? "";
+    return {
+      text: dubCostAnswer(minutes, language),
+      actions: [veraAction("/dubbing"), veraAction("/usage")],
+      topicId: "dubbing",
+      planId: null,
+      confident: true,
+      chips: [],
+    };
+  }
+  // Failure-refund cues without a dub: policy answer, not support.
+  if (
+    /\b(failures?|generation|provider|attempts?)\b[^.?!]{0,40}\b(refund|refunded|charged)\b/.test(
+      norm,
+    ) ||
+    /\b(refund|refunded)\b[^.?!]{0,40}\b(failures?|generation|provider|attempts?)\b/.test(norm)
+  ) {
+    return topicInstant(topicById("generation-failed"));
+  }
   // Support cues: "contact support", "report a bug", "talk to a
   // human" — explicit human-contact intent only, so tool questions
   // ("the wind remover is broken, how do I...") still route to tools.
+  // Bare "refund" is NOT a support cue (see above); only money-back
+  // requests for a purchase/subscription/pack are.
   if (
-    /\b(contact (support|you|someone|a human|the team)|support (email|page|team)|email (support|you)|report (a |the )?bug|talk to (a human|someone|a person)|customer support|feature request|billing (question|problem|issue)|refund)\b/.test(
+    /\b(contact (support|you|someone|a human|the team)|support (email|page|team)|email (support|you)|report (a |the )?bug|talk to (a human|someone|a person)|customer support|feature request|billing (question|problem|issue)|refund (my|the|a) (money|payment|subscription|pack|purchase|creator)|want a refund|refund request|money back)\b/.test(
       norm,
     )
   ) {

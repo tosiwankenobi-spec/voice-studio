@@ -157,7 +157,7 @@ export function VoiceLibrary({
                 {active && <AudioLines className="h-3.5 w-3.5 shrink-0 text-primary" />}
               </div>
               {previewId === v.id && v.previewUrl && (
-                <audio controls autoPlay src={v.previewUrl} className="mt-2 h-8 w-full" />
+                <audio controls autoPlay src={v.previewUrl} className="mt-2 h-8 w-full" aria-label={`Preview of ${v.name}`} />
               )}
             </div>
           );

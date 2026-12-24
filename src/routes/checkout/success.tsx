@@ -4,6 +4,10 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { useSubscription } from "@/hooks/useSubscription";
 
 export const Route = createFileRoute("/checkout/success")({
+  // Read ?pack= through the router so SSR and hydration agree — reading
+  // window.location during render was a hydration mismatch source.
+  validateSearch: (s: Record<string, unknown>): { pack?: string } =>
+    typeof s["pack"] === "string" ? { pack: s["pack"] as string } : {},
   head: () => ({
     meta: [
       { title: "Purchase Confirmed — Vocalis by Verolane" },
@@ -26,10 +30,7 @@ export const Route = createFileRoute("/checkout/success")({
 
 function CheckoutSuccess() {
   const { subscription } = useSubscription();
-  const pack =
-    typeof window !== "undefined"
-      ? new URLSearchParams(window.location.search).get("pack")
-      : null;
+  const { pack } = Route.useSearch();
   return (
     <div className="min-h-screen bg-background bg-glow font-sans">
       <SiteHeader />

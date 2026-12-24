@@ -312,7 +312,7 @@ export function VoiceCompare({
             </div>
             {side.url ? (
               <>
-                <audio controls src={side.url} className="w-full" />
+                <audio controls src={side.url} className="w-full" aria-label={`Voice ${key.toUpperCase()} · ${side.ref.name}`} />
                 <div className="mt-2 flex flex-wrap gap-2">
                   <Button
                     size="sm"
