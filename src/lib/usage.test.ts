@@ -114,7 +114,14 @@ describe("AI usage reservations", () => {
                 select: () => ({
                   eq: () => ({
                     gt: async () => ({ count: 0, error: null }),
-                    limit: async () => ({ data: [{ kind: "image", units: 37 }], error: null }),
+                    order: () => ({
+                      order: () => ({
+                        range: async () => ({
+                          data: table === "credit_grants" ? [] : [{ kind: "image", units: 37 }],
+                          error: null,
+                        }),
+                      }),
+                    }),
                   }),
                 }),
                 insert,

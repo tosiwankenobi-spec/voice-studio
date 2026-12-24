@@ -4,8 +4,8 @@ import {
   elevenLabsBlock,
   elevenLabsChars,
   elevenLabsRemaining,
-  estimateElevenLabsCostUsd,
 } from "./costs";
+import { estimateElevenLabsCostUsd } from "./owner.server";
 
 describe("ElevenLabs monthly character caps", () => {
   it("gives trial a small cap and full a higher one", () => {

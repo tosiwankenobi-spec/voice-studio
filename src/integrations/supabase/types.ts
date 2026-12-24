@@ -803,8 +803,34 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      deduct_credit_grant: {
+        Args: {
+          p_credits: number
+          p_grant_id: string
+          p_usage_event_id: string
+          p_user_id: string
+        }
+        Returns: boolean
+      }
       has_active_subscription: {
         Args: { check_env?: string; user_uuid: string }
+        Returns: boolean
+      }
+      patch_api_key: {
+        Args: { p_key_id: string; p_patch: Json; p_row_id: string; p_user_id: string }
+        Returns: boolean
+      }
+      prepend_api_key: {
+        Args: {
+          p_max_active: number
+          p_max_stored: number
+          p_record: Json
+          p_user_id: string
+        }
+        Returns: string
+      }
+      refund_credit_grant_deduction: {
+        Args: { p_deduction_id: string; p_user_id: string }
         Returns: boolean
       }
     }

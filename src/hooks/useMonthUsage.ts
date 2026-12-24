@@ -8,7 +8,6 @@ import {
   creditsLeft,
   elevenLabsChars,
   elevenLabsRemaining,
-  estimateElevenLabsCostUsd,
   monthStart,
   summarizeUsage,
   type UsageRow,
@@ -69,9 +68,17 @@ async function loadPlan(): Promise<{
   const grants = (grantRows.error ? [] : (grantRows.data ?? [])) as CreditGrant[];
   if (plan === "full")
     return { plan, paidPlan, subscription, rows: monthRows, monthRows, grants };
-  const all = await supabase.from("usage_events").select("kind, units, created_at").limit(5000);
-  if (all.error) throw all.error;
-  return { plan, paidPlan, subscription, rows: all.data, monthRows, grants };
+  // Trial total: page past PostgREST's 1,000-row cap like the month load.
+  const { fetchAllPages } = await import("@/lib/paginate");
+  const rows = await fetchAllPages<UsageRow>((from, to) =>
+    supabase
+      .from("usage_events")
+      .select("kind, units, created_at")
+      .order("created_at")
+      .order("id")
+      .range(from, to),
+  );
+  return { plan, paidPlan, subscription, rows, monthRows, grants };
 }
 
 /** Trial accounts see one-time credits; paid and legacy full accounts see this calendar month. */
@@ -94,7 +101,6 @@ export function useMonthUsage() {
         cap: elevenCap,
         remaining: elevenLabsRemaining(q.data.plan, elevenUsed),
         share: elevenCap ? elevenUsed / elevenCap : 0,
-        estCostUsd: estimateElevenLabsCostUsd(elevenUsed),
       }
     : null;
   const trial = q.data?.plan === "trial";

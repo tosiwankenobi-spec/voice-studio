@@ -4,12 +4,10 @@ import { Download, Loader2 } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Progress } from "@/components/ui/progress";
 import { useMonthUsage } from "@/hooks/useMonthUsage";
-import {
-  ELEVENLABS_EST_USD_PER_1000_CHARS,
-  FREE_PREVIEWS_PER_DAY,
-  TRIAL_CREDITS,
-  WARN_AT,
-} from "@/lib/costs";
+import { FREE_PREVIEWS_PER_DAY, TRIAL_CREDITS, WARN_AT } from "@/lib/costs";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { getOwnerCostEstimate } from "@/lib/owner.functions";
 import {
   byKind,
   dailySeries,
@@ -39,6 +37,15 @@ function downloadCsv(rows: Parameters<typeof usageCsv>[0]) {
 function Usage() {
   const { summary, eleven, allowance, share, trial, paidPlan, isLoading, error, rows, monthRows, packCredits, packExpiry } =
     useMonthUsage();
+  // Owner-only provider cost estimate: the server decides from the verified
+  // sign-in email and returns null (no rate) to everyone else.
+  const ownerEstimateFn = useServerFn(getOwnerCostEstimate);
+  const ownerEstimate = useQuery({
+    queryKey: ["owner-cost-estimate", eleven?.used],
+    queryFn: () => ownerEstimateFn({ data: { chars: eleven?.used ?? 0 } }),
+    enabled: !!eleven,
+    staleTime: 60_000,
+  }).data;
   const now = new Date();
   const monthName = now.toLocaleString(undefined, { month: "long" });
   const kinds = byKind(rows);
@@ -252,11 +259,13 @@ function Usage() {
                   Library and cloned voices count toward this cap, previews included. Generation
                   stops at the cap and resets on the 1st. Stock voices don't count.
                 </p>
-                <p className="mt-2 text-xs text-muted-foreground">
-                  Owner cost estimate: ${eleven.estCostUsd.toFixed(2)} USD this month (at $
-                  {ELEVENLABS_EST_USD_PER_1000_CHARS.toFixed(2)} per 1,000 characters, estimate only
-                  — actual ElevenLabs billing varies by plan).
-                </p>
+                {ownerEstimate && (
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    Owner cost estimate: ${ownerEstimate.estCostUsd.toFixed(2)} USD this month (at
+                    ${ownerEstimate.ratePer1000Usd.toFixed(2)} per 1,000 characters, estimate only
+                    — actual ElevenLabs billing varies by plan).
+                  </p>
+                )}
               </section>
             )}
 

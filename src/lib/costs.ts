@@ -146,9 +146,6 @@ export function elevenLabsCharEquivalent(kind: string, units: number): number {
   if (kind === "voice_changer") return Math.ceil((units / 60) * 1000);
   return 0;
 }
-/** Rough provider cost for the admin estimate; actual ElevenLabs billing varies by plan/model. */
-export const ELEVENLABS_EST_USD_PER_1000_CHARS = 0.3;
-
 export function elevenLabsChars(rows: readonly { kind: string; units: number }[]) {
   return rows.reduce((sum, r) => sum + elevenLabsCharEquivalent(r.kind, r.units), 0);
 }
@@ -166,11 +163,6 @@ export function elevenLabsBlock(plan: Plan, usedChars: number, chars: number): s
   return plan === "trial"
     ? `Premium voices are capped at ${cap.toLocaleString()} characters a month on the free trial and you have ${left.toLocaleString()} left. This needs ${chars.toLocaleString()}. Stock voices still work, or upgrade for a higher cap.`
     : `Premium voices are capped at ${cap.toLocaleString()} characters a month and you have ${left.toLocaleString()} left. This needs ${chars.toLocaleString()}. The cap resets on the 1st; stock voices still work.`;
-}
-
-/** Estimated ElevenLabs spend in USD for `chars` characters. Estimate only, not a bill. */
-export function estimateElevenLabsCostUsd(chars: number) {
-  return (Math.max(0, chars) / 1000) * ELEVENLABS_EST_USD_PER_1000_CHARS;
 }
 
 /** Null when the trial may spend `units` of `kind`; otherwise a friendly reason. */

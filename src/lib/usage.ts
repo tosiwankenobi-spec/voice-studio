@@ -2,6 +2,7 @@ import { createServerOnlyFn } from "@tanstack/react-start";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { isRefundableFailure } from "./provider-error";
+import { fetchAllPages } from "./paginate";
 
 export const AI_CALL_LIMIT = 60;
 export const AI_WINDOW_MS = 10 * 60 * 1000;
@@ -80,30 +81,46 @@ export const recordAIUsage = createServerOnlyFn(
     let monthRows: { kind: string; units: number }[] | null = null;
     const loadMonthRows = async () => {
       if (monthRows) return monthRows;
-      const rows = await context.supabase
-        .from("usage_events")
-        .select("kind, units")
-        .eq("user_id", context.userId)
-        .gte("created_at", monthStart(new Date(now)).toISOString())
-        .limit(10000);
-      if (rows.error) throw new Error("Couldn't check your monthly usage. Please try again.");
-      monthRows = rows.data;
+      // Paginate: PostgREST caps responses at 1,000 rows regardless of
+      // .limit(), which would undercount heavy users and over-grant.
+      try {
+        monthRows = await fetchAllPages<{ kind: string; units: number }>((from, to) =>
+          context.supabase
+            .from("usage_events")
+            .select("kind, units")
+            .eq("user_id", context.userId)
+            .gte("created_at", monthStart(new Date(now)).toISOString())
+            .order("created_at")
+            .order("id")
+            .range(from, to),
+        );
+      } catch {
+        throw new Error("Couldn't check your monthly usage. Please try again.");
+      }
       return monthRows;
     };
     // Hard stop: premium-voice characters are capped per month by plan, checked before the
     // reservation (and therefore before any ElevenLabs generation) so credits can't be burned.
     if (ELEVENLABS_CAPPED_KINDS.includes(kind)) {
-      const rows = await context.supabase
-        .from("usage_events")
-        .select("kind, units")
-        .eq("user_id", context.userId)
-        .in("kind", [...ELEVENLABS_CAPPED_KINDS])
-        .gte("created_at", monthStart(new Date(now)).toISOString())
-        .limit(10000);
-      if (rows.error) throw new Error("Couldn't check your premium-voice usage. Please try again.");
+      let cappedRows: { kind: string; units: number }[];
+      try {
+        cappedRows = await fetchAllPages((from, to) =>
+          context.supabase
+            .from("usage_events")
+            .select("kind, units")
+            .eq("user_id", context.userId)
+            .in("kind", [...ELEVENLABS_CAPPED_KINDS])
+            .gte("created_at", monthStart(new Date(now)).toISOString())
+            .order("created_at")
+            .order("id")
+            .range(from, to),
+        );
+      } catch {
+        throw new Error("Couldn't check your premium-voice usage. Please try again.");
+      }
       const reason = elevenLabsBlock(
         planName,
-        elevenLabsChars(rows.data),
+        elevenLabsChars(cappedRows),
         elevenLabsCharEquivalent(kind, units),
       );
       if (reason) throw new UsageLimitError(reason);
@@ -114,18 +131,24 @@ export const recordAIUsage = createServerOnlyFn(
     const { GRANT_COLUMNS, allocateGrants, packBalance } = await import("./credit-grants");
     let grants: import("./credit-grants").CreditGrant[] = [];
     if (planName !== "full" || paidPlan) {
-      const grantRows = await context.supabase
-        .from("credit_grants")
-        .select(GRANT_COLUMNS)
-        .eq("user_id", context.userId)
-        .limit(200);
-      if (grantRows.error) {
+      try {
+        grants = await fetchAllPages((from, to) =>
+          context.supabase
+            .from("credit_grants")
+            .select(GRANT_COLUMNS)
+            .eq("user_id", context.userId)
+            .order("created_at")
+            .order("id")
+            .range(from, to),
+        );
+      } catch (grantError) {
         const { isMissingSubscriptionSchemaError } = await import("./plans");
-        if (!isMissingSubscriptionSchemaError(grantRows.error))
+        if (!isMissingSubscriptionSchemaError(grantError as { code?: string; message?: string }))
           throw new Error("Couldn't check your credit packs. Please try again.");
-        console.warn("credit_grants unavailable; treating as no packs", grantRows.error.message);
-      } else {
-        grants = (grantRows.data ?? []) as typeof grants;
+        console.warn(
+          "credit_grants unavailable; treating as no packs",
+          (grantError as { message?: string }).message,
+        );
       }
     }
     const packCredits = packBalance(grants, now);
@@ -138,13 +161,21 @@ export const recordAIUsage = createServerOnlyFn(
       const reason = monthlyCreditBlock(paidPlan, used, kind, units, packCredits);
       if (reason) throw new UsageLimitError(reason);
     } else if (planName === "trial") {
-      const rows = await context.supabase
-        .from("usage_events")
-        .select("kind, units")
-        .eq("user_id", context.userId)
-        .limit(5000);
-      if (rows.error) throw new Error("Couldn't check your trial credits. Please try again.");
-      const used = rows.data.reduce((sum, r) => sum + creditsFor(r.kind, r.units), 0);
+      let trialRows: { kind: string; units: number }[];
+      try {
+        trialRows = await fetchAllPages((from, to) =>
+          context.supabase
+            .from("usage_events")
+            .select("kind, units")
+            .eq("user_id", context.userId)
+            .order("created_at")
+            .order("id")
+            .range(from, to),
+        );
+      } catch {
+        throw new Error("Couldn't check your trial credits. Please try again.");
+      }
+      const used = trialRows.reduce((sum, r) => sum + creditsFor(r.kind, r.units), 0);
       const { TRIAL_CREDITS } = await import("./costs");
       allowanceLeft = Math.max(0, TRIAL_CREDITS - used);
       const reason = trialBlock(used, kind, units, packCredits);
@@ -155,7 +186,9 @@ export const recordAIUsage = createServerOnlyFn(
     const excess = Math.max(0, cost - allowanceLeft);
     const allocations = allocateGrants(grants, excess, now);
     if (!allocations) throw new UsageLimitError("Not enough credits for this.");
-    // Deliberately not atomic: a small concurrent overshoot is accepted.
+    // The allowance check above can overshoot slightly under concurrency,
+    // but pack deduction below is atomic (migration 0022 RPC), so pack
+    // balances are conserved and can never be spent twice.
     const saved = await context.supabase
       .from("usage_events")
       .insert({
@@ -173,29 +206,35 @@ export const recordAIUsage = createServerOnlyFn(
       try {
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         for (const allocation of allocations) {
-          const grant = grants.find((g) => g.id === allocation.grantId)!;
-          const { data, error } = await supabaseAdmin
-            .from("credit_grants")
-            .update({ remaining_credits: grant.remaining_credits - allocation.credits })
-            .eq("id", allocation.grantId)
-            .eq("user_id", context.userId)
-            .gte("remaining_credits", allocation.credits)
-            .select("id");
-          if (error || !data?.length) throw error ?? new Error("grant deduction raced");
-          const { error: deductionError } = await supabaseAdmin
-            .from("credit_grant_deductions")
-            .insert({
-              user_id: context.userId,
-              grant_id: allocation.grantId,
-              usage_event_id: saved.data.id,
-              credits: allocation.credits,
-            });
-          if (deductionError) throw deductionError;
+          // Atomic decrement + guard + deduction record in one RPC
+          // (migration 0022): concurrent generations serialize on the
+          // grant row, so the same pack balance can't be deducted twice.
+          const { data, error } = await supabaseAdmin.rpc("deduct_credit_grant", {
+            p_user_id: context.userId,
+            p_grant_id: allocation.grantId,
+            p_usage_event_id: saved.data.id,
+            p_credits: allocation.credits,
+          });
+          if (error || data !== true) throw error ?? new Error("grant deduction raced");
         }
       } catch (e) {
         console.error("credit pack deduction failed; voiding reservation", e);
         try {
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          // Restore any allocations that landed before the failure, so a
+          // voided reservation never keeps the user's pack credits.
+          const { data: landed } = await supabaseAdmin
+            .from("credit_grant_deductions")
+            .select("id")
+            .eq("usage_event_id", saved.data.id)
+            .eq("user_id", context.userId)
+            .is("refunded_at", null);
+          for (const deduction of landed ?? []) {
+            await supabaseAdmin.rpc("refund_credit_grant_deduction", {
+              p_user_id: context.userId,
+              p_deduction_id: deduction.id,
+            });
+          }
           await supabaseAdmin
             .from("usage_events")
             .update({ units: 0 })
@@ -248,27 +287,13 @@ export const refundAIUsage = createServerOnlyFn(
           .eq("user_id", context.userId)
           .is("refunded_at", null);
         for (const deduction of deductions ?? []) {
-          const { data: grant } = await supabaseAdmin
-            .from("credit_grants")
-            .select("credits, remaining_credits")
-            .eq("id", deduction.grant_id)
-            .maybeSingle();
-          if (grant) {
-            await supabaseAdmin
-              .from("credit_grants")
-              .update({
-                remaining_credits: Math.min(
-                  grant.credits,
-                  grant.remaining_credits + deduction.credits,
-                ),
-              })
-              .eq("id", deduction.grant_id);
-          }
-          await supabaseAdmin
-            .from("credit_grant_deductions")
-            .update({ refunded_at: new Date().toISOString() })
-            .eq("id", deduction.id)
-            .is("refunded_at", null);
+          // Atomic claim-and-restore (migration 0022): a concurrent double
+          // refund restores exactly once, capped at the grant's size.
+          const { error: restoreError } = await supabaseAdmin.rpc(
+            "refund_credit_grant_deduction",
+            { p_user_id: context.userId, p_deduction_id: deduction.id },
+          );
+          if (restoreError) console.error("pack credit restore failed", restoreError);
         }
       } catch (e) {
         console.error("pack credit restore failed", e);
