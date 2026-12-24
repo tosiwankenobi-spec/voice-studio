@@ -621,6 +621,15 @@ describe("Vera instant answers", () => {
     );
   });
 
+  it("routes wah/auto-wah/talk-box to the maker, phaser neighbour unchanged", () => {
+    expect(instantAnswer("Add an auto-wah to my guitar", "/")?.topicId).toBe("wah-maker");
+    expect(instantAnswer("I want a wah pedal effect", "/enhance")?.topicId).toBe("wah-maker");
+    expect(instantAnswer("Talk box sound please", "/")?.topicId).toBe("wah-maker");
+    expect(instantAnswer("Telephone voice for this line", "/")?.topicId).toBe("wah-maker");
+    // Neighbour stays put: funk phaser is phaser-flanger.
+    expect(instantAnswer("Funk phaser on the keys", "/")?.topicId).toBe("phaser-flanger");
+  });
+
   it("routes reverb to the reverb maker and echo to the delay maker, neighbours unchanged", () => {
     expect(instantAnswer("How do I add reverb to my recording?", "/")?.topicId).toBe(
       "reverb-maker",

@@ -233,7 +233,7 @@ export const VERA_PAGES: Record<VeraRoute, VeraPage> = {
     route: "/enhance",
     label: "Studio Sound",
     greeting:
-      "You're in Studio Sound. 67 tools — 66 free on your device, plus paid AI voice isolation (20 credits/min) — ask me about presets, loudness targets, or what the measurements mean.",
+      "You're in Studio Sound. 68 tools — 67 free on your device, plus paid AI voice isolation (20 credits/min) — ask me about presets, loudness targets, or what the measurements mean.",
     suggestions: [
       "How does Studio Sound enhance my recording?",
       "What loudness should a podcast be?",
@@ -245,7 +245,7 @@ export const VERA_PAGES: Record<VeraRoute, VeraPage> = {
     route: "/tools",
     label: "Audio tools",
     greeting:
-      "You're in the audio tools index: 70 tools — 69 free on your device, plus paid AI voice isolation (20 credits/min) — ask me which one fixes your problem.",
+      "You're in the audio tools index: 71 tools — 70 free on your device, plus paid AI voice isolation (20 credits/min) — ask me which one fixes your problem.",
     suggestions: [
       "Which free tool removes fan noise?",
       "How do I check my audiobook against ACX specs?",
@@ -1485,7 +1485,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "which tool",
     ],
     answer:
-      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits (the one paid exception is AI voice isolation, below). Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 67 tools — 66 free (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more) plus paid AI voice isolation (20 credits/min, audio sent to ElevenLabs) — each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
+      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits (the one paid exception is AI voice isolation, below). Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 68 tools — 67 free (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more) plus paid AI voice isolation (20 credits/min, audio sent to ElevenLabs) — each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
@@ -2715,6 +2715,23 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
+    id: "wah-maker",
+    title: "Wah & auto-wah maker",
+    keywords: [
+      "wah effect",
+      "auto wah",
+      "autowah",
+      "wah pedal",
+      "envelope filter",
+      "funk wah",
+      "talk box",
+      "telephone voice",
+    ],
+    answer:
+      "The Wah & auto-wah maker panel on the Studio Sound page (/enhance, under Distortion & overdrive maker; also its own page at /tools/wah-maker) sweeps a resonant bandpass like a wah pedal, free and entirely in your browser — nothing leaves your device until you tap Save. Presets: Funky auto-wah (envelope follower — loud notes kick the filter open), Slow sweep (LFO drift), Talk-box-ish (high-resonance vowel-ish honk), and Telephone-ish (parked narrow midrange). Position, depth, sensitivity or rate, resonance and mix sliders; mix 0 is the original unchanged. A/B original vs render, download WAV/MP3, save labelled like 'Wah · Funky auto-wah', or send to Timeline. Honest limits: classic DSP, not a modelled pedal, and Talk-box-ish is a filter approximation — not a vocoder or a real talk box. A robot voice is its own maker; phaser/flanger sweep notches instead. Signed out you can render and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
     id: "support-contact",
     title: "Contact support",
     keywords: [
@@ -3667,6 +3684,16 @@ export function instantAnswer(
     )
   ) {
     return topicInstant(topicById("tremolo-autopan"));
+  }
+  // Wah cues: "auto-wah", "wah pedal", "envelope filter",
+  // "talk box", "telephone voice" — before phaser/flanger
+  // neighbours (funk phaser stays phaser-flanger below).
+  if (
+    /\b(wah( maker| effect| pedal)?|auto[- ]?wah|envelope filter|add (some |a )?(wah|auto[- ]?wah)|funky? wah|talk[- ]?box(ish)?|telephone (voice|effect|sound))\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("wah-maker"));
   }
   // Phaser/flanger cues: "jet flanger", "funk phaser", "add a
   // phaser" — before chorus/effects neighbours (chorus shimmer

@@ -995,6 +995,23 @@ export const STUDIO_TOOLS: StudioTool[] = [
       "grit effect",
     ],
   },
+  {
+    id: "wah-maker",
+    slug: "wah-maker",
+    name: "Wah & auto-wah maker",
+    category: "Effects",
+    blurb: "Resonant filter sweep: funky auto-wah, slow LFO sweep, talk-box-ish, telephone-ish",
+    keywords: [
+      "wah effect",
+      "auto wah",
+      "autowah",
+      "wah pedal",
+      "envelope filter",
+      "funk wah",
+      "talk box",
+      "telephone voice",
+    ],
+  },
 ];
 
 export const toolById = (id: string): StudioTool | undefined =>

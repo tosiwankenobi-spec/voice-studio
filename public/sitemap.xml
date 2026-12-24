@@ -83,5 +83,6 @@
   <url><loc>https://vocalis.verolane.ca/tools/phaser-flanger</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://vocalis.verolane.ca/tools/tremolo-autopan</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://vocalis.verolane.ca/tools/distortion-maker</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://vocalis.verolane.ca/tools/wah-maker</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://vocalis.verolane.ca/tools/voice-isolation</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
 </urlset>

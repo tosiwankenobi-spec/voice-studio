@@ -15,9 +15,9 @@ import {
 const sitemap = readFileSync("public/sitemap.xml", "utf8");
 const robots = readFileSync("public/robots.txt", "utf8");
 
-describe("Studio Sound tool landing pages (66 free + 1 paid)", () => {
+describe("Studio Sound tool landing pages (67 free + 1 paid)", () => {
   it("gives every Studio Sound tool a unique slug and page", () => {
-    expect(STUDIO_TOOLS).toHaveLength(67);
+    expect(STUDIO_TOOLS).toHaveLength(68);
     const slugs = STUDIO_TOOLS.map((t) => t.slug);
     expect(new Set(slugs).size).toBe(slugs.length);
     for (const tool of STUDIO_TOOLS) {
@@ -100,7 +100,7 @@ describe("Studio Sound tool landing pages (66 free + 1 paid)", () => {
     );
     expect(faqs.some((f) => /sent to ElevenLabs/.test(f.a))).toBe(true);
     expect(toolPageSteps(tool).join(" ")).toContain("10 minutes");
-    expect(STUDIO_TOOLS.length + EXTRA_FREE_TOOLS.length).toBe(70);
+    expect(STUDIO_TOOLS.length + EXTRA_FREE_TOOLS.length).toBe(71);
   });
 
   it("sitemap lists the index, every tool page and the extra free tools", () => {
@@ -118,10 +118,10 @@ describe("Studio Sound tool landing pages (66 free + 1 paid)", () => {
     const index = readFileSync("src/routes/tools.index.tsx", "utf8");
     const total = STUDIO_TOOLS.length + EXTRA_FREE_TOOLS.length;
     expect(index).toContain(`${total} Browser Tools`);
-    expect(index).toContain("69 Free");
+    expect(index).toContain("70 Free");
     const enhance = readFileSync("src/routes/enhance.tsx", "utf8");
-    expect(enhance).toContain("67 audio tools");
-    expect(enhance).toContain("66 free");
+    expect(enhance).toContain("68 audio tools");
+    expect(enhance).toContain("67 free");
     expect(enhance).toContain("20 credits/min");
   });
 });

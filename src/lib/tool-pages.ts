@@ -1490,6 +1490,26 @@ export const TOOL_PAGES: Record<string, ToolPageContent> = {
       },
     ],
   },
+  "wah-maker": {
+    title: "Wah & Auto-Wah Maker — Free Filter Sweep | Vocalis",
+    description:
+      "Add wah free in your browser: funky envelope auto-wah, slow LFO sweep, talk-box-ish and telephone-ish presets, WAV/MP3 download.",
+    heading: "Wah & auto-wah maker",
+    intro:
+      "A resonant bandpass that sweeps like a wah pedal. Funky auto-wah follows your loudness — every loud note kicks the filter open for the funk quack; Slow sweep drifts heel to toe with an LFO; Talk-box-ish pushes resonance high so the sweep honks vowel-ish; Telephone-ish parks the filter narrow and midrange for the down-the-line voice. Position, depth, sensitivity or rate, resonance and mix are yours to tune. Honest limits: classic DSP, not a modelled pedal, and Talk-box-ish is a filter approximation — not a vocoder and not a real talk box shaping sound with your mouth. Everything runs in your browser; signed out you can render and download WAV or MP3.",
+    action:
+      "Add your recording above, pick a preset or tune position and depth, A/B, then download or save.",
+    faqs: [
+      {
+        q: "Auto-wah, LFO wah or manual — which sweep?",
+        a: "Auto-wah is played by your dynamics: loud moments open the filter, quiet ones close it, which is the funk sound. LFO wah sweeps on a clock at the rate you set, steady regardless of loudness — good for slow psychedelic drift. Manual parks the filter at one position, which is how the Telephone-ish preset works. Same filter, three different feet on the pedal.",
+      },
+      {
+        q: "Is Talk-box-ish a real talk box or vocoder?",
+        a: "Neither. A real talk box sends sound through a tube into your mouth and your mouth shapes it; a vocoder imposes one signal's shape on another. Talk-box-ish is a high-resonance envelope sweep that honks in a vowel-like way — an approximation with the flavour, honestly labelled. For an actual robot voice, the Robot voice maker is its own tool.",
+      },
+    ],
+  },
   "voice-isolation": {
     title: "AI Voice Isolation — 20 Credits/Min | Vocalis",
     description:
