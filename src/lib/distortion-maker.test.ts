@@ -150,7 +150,7 @@ describe("distortion & overdrive maker", () => {
   });
 
   it("registered as the 67th Studio Sound tool", () => {
-    expect(STUDIO_TOOLS).toHaveLength(70);
+    expect(STUDIO_TOOLS).toHaveLength(71);
     const tool = STUDIO_TOOLS.find((t) => t.id === "distortion-maker");
     expect(tool?.slug).toBe("distortion-maker");
     expect(tool?.category).toBe("Effects");

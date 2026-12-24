@@ -645,6 +645,16 @@ describe("Vera instant answers", () => {
     expect(instantAnswer("pitch shifter please", "/enhance")?.topicId).toBe("pitch-shift");
   });
 
+  it("routes vibrato/leslie/seasick to the maker, chorus neighbour unchanged", () => {
+    expect(instantAnswer("Add vibrato to my vocal", "/")?.topicId).toBe("vibrato-maker");
+    expect(instantAnswer("Leslie effect for this organ", "/enhance")?.topicId).toBe(
+      "vibrato-maker",
+    );
+    expect(instantAnswer("Seasick warped tape sound", "/")?.topicId).toBe("vibrato-maker");
+    // Neighbour stays put: chorus shimmer is chorus-maker.
+    expect(instantAnswer("Add chorus to my guitar", "/")?.topicId).toBe("chorus-maker");
+  });
+
   it("routes ring modulator/dalek to the maker, robot voice neighbour unchanged", () => {
     expect(instantAnswer("Add a ring modulator to this synth", "/")?.topicId).toBe(
       "ring-modulator",

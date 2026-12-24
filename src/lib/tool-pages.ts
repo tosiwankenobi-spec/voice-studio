@@ -1550,6 +1550,26 @@ export const TOOL_PAGES: Record<string, ToolPageContent> = {
       },
     ],
   },
+  "vibrato-maker": {
+    title: "Vibrato Maker — Pitch Wobble & Leslie-ish | Vocalis",
+    description:
+      "Add vibrato free in your browser: gentle vocal, wide chorus-vibrato, seasick and Leslie-ish presets, WAV/MP3 download.",
+    heading: "Vibrato maker",
+    intro:
+      "Vibrato wobbles pitch up and down around the note — the shimmer in a held vocal, the sway of warped tape, the spin of a Leslie cabinet. This maker reads your audio through a modulated delay line: rate from 0.1 to 12 Hz, depth up to ±200 cents (two semitones), sine or triangle LFO, and a mix blend. Gentle vocal (±25 cents at 5 Hz, fully wet) is true vibrato; Wide chorus-vibrato drifts at half mix against the dry signal; Seasick sways slow and deep; Leslie-ish wobbles fast with a triangle LFO. Honest limits: classic modulated delay, not a modelled Leslie — no rotating speaker, stereo swirl or amplitude wobble — and not a real singer's vibrato, so deep settings on speech go seasick fast. Everything runs in your browser; signed out you can render and download WAV or MP3.",
+    action:
+      "Add your recording above, pick a preset or tune rate, depth and mix, A/B, then download or save.",
+    faqs: [
+      {
+        q: "Vibrato or chorus — what is the difference?",
+        a: "Same modulated delay line, different mix. At 100% wet you hear only the wobbling copy, so pitch rises and falls — that is vibrato. Blended against the dry original, the two interfere and shimmer without obvious pitch movement — that is chorus. This maker does both: mix 100 for vibrato, around 50 for chorus drift, or use the dedicated Chorus maker for multi-voice ensemble.",
+      },
+      {
+        q: "Is Leslie-ish a real Leslie speaker?",
+        a: "No. A Leslie rotates a speaker horn and drum, so pitch, volume, tone and stereo position all swirl together. Leslie-ish is pitch wobble only — a fast triangle-LFO vibrato at partial mix that suggests the spin without modelling it. It flatters organ and guitar lines; for the full rotating effect you would need a dedicated rotary simulation.",
+      },
+    ],
+  },
   "voice-isolation": {
     title: "AI Voice Isolation — 20 Credits/Min | Vocalis",
     description:

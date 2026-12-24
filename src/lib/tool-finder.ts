@@ -1044,6 +1044,22 @@ export const STUDIO_TOOLS: StudioTool[] = [
       "ssb effect",
     ],
   },
+  {
+    id: "vibrato-maker",
+    slug: "vibrato-maker",
+    name: "Vibrato maker",
+    category: "Effects",
+    blurb: "Modulated-delay pitch wobble: gentle vocal, wide chorus-vibrato, seasick, Leslie-ish",
+    keywords: [
+      "vibrato",
+      "vibrato effect",
+      "pitch wobble",
+      "leslie effect",
+      "seasick effect",
+      "warped tape",
+      "vocal vibrato",
+    ],
+  },
 ];
 
 export const toolById = (id: string): StudioTool | undefined =>

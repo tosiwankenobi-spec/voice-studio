@@ -166,10 +166,10 @@ const STUDIOS: ReadonlyArray<{
     to: "/tools",
     title: "Audio tools",
     description:
-      "70 Studio Sound tools with their own pages — 69 free in your browser (noise reduction, de-esser, ACX checker, loudness, vocal remover), plus paid AI voice isolation at 20 credits/min.",
+      "71 Studio Sound tools with their own pages — 70 free in your browser (noise reduction, de-esser, ACX checker, loudness, vocal remover), plus paid AI voice isolation at 20 credits/min.",
     icon: Wand2,
     art: "voice",
-    eyebrow: "69 free + 1 paid AI",
+    eyebrow: "70 free + 1 paid AI",
   },
   {
     to: "/publish",

@@ -88,6 +88,7 @@ import { DistortionMaker } from "@/components/DistortionMaker";
 import { WahMaker } from "@/components/WahMaker";
 import { RingModulator } from "@/components/RingModulator";
 import { FrequencyShifter } from "@/components/FrequencyShifter";
+import { VibratoMaker } from "@/components/VibratoMaker";
 import { MidSideEq } from "@/components/MidSideEq";
 import { WindRemover } from "@/components/WindRemover";
 import { ToolFinder } from "@/components/ToolFinder";
@@ -971,6 +972,7 @@ export function StudioSound({ onlyTool }: { onlyTool?: string } = {}) {
       {panel("wah-maker", "Wah & auto-wah maker", <WahMaker source={source} />)}
       {panel("ring-modulator", "Ring modulator maker", <RingModulator source={source} />)}
       {panel("frequency-shifter", "Frequency shifter maker", <FrequencyShifter source={source} />)}
+      {panel("vibrato-maker", "Vibrato maker", <VibratoMaker source={source} />)}
     </div>
   );
 }

@@ -233,7 +233,7 @@ export const VERA_PAGES: Record<VeraRoute, VeraPage> = {
     route: "/enhance",
     label: "Studio Sound",
     greeting:
-      "You're in Studio Sound. 70 tools — 69 free on your device, plus paid AI voice isolation (20 credits/min) — ask me about presets, loudness targets, or what the measurements mean.",
+      "You're in Studio Sound. 71 tools — 70 free on your device, plus paid AI voice isolation (20 credits/min) — ask me about presets, loudness targets, or what the measurements mean.",
     suggestions: [
       "How does Studio Sound enhance my recording?",
       "What loudness should a podcast be?",
@@ -245,7 +245,7 @@ export const VERA_PAGES: Record<VeraRoute, VeraPage> = {
     route: "/tools",
     label: "Audio tools",
     greeting:
-      "You're in the audio tools index: 73 tools — 72 free on your device, plus paid AI voice isolation (20 credits/min) — ask me which one fixes your problem.",
+      "You're in the audio tools index: 74 tools — 73 free on your device, plus paid AI voice isolation (20 credits/min) — ask me which one fixes your problem.",
     suggestions: [
       "Which free tool removes fan noise?",
       "How do I check my audiobook against ACX specs?",
@@ -1485,7 +1485,7 @@ export const VERA_TOPICS: VeraTopic[] = [
       "which tool",
     ],
     answer:
-      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits (the one paid exception is AI voice isolation, below). Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 70 tools — 69 free (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more) plus paid AI voice isolation (20 credits/min, audio sent to ElevenLabs) — each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
+      "Studio Sound (/enhance) enhances a recording free, entirely in your browser — nothing leaves your device until you tap Save, and it costs no credits (the one paid exception is AI voice isolation, below). Upload audio or video (its sound is extracted), record, or pick a My Library clip (up to 15 minutes, 50 MB), then choose a preset: Podcast (-16 LUFS), Voiceover (brighter, -14 streaming), Cleanup strong, or Gentle — or tune noise reduction, clarity and loudness target yourself, with each stage switchable. The chain is classic DSP, not AI: 80 Hz rumble cut, a noise gate set from your measured noise floor (it quiets gaps; it can't remove noise underneath speech), presence EQ, de-ess lite, compression, loudness normalize and a -1 dB limiter ceiling. A/B original vs enhanced keeping your place, with measured before/after integrated loudness (LUFS, ITU-R BS.1770, the measure podcast platforms use), peak and noise floor. Save to My Library labelled Enhanced, download WAV/MP3, send to Timeline, or save then dub/change voice from the Library picker. Signed out you can still enhance and download. The page stacks 71 tools — 70 free (silence/clip trimmers, noise and hum removal, EQ, effects, converter, ringtone and more) plus paid AI voice isolation (20 credits/min, audio sent to ElevenLabs) — each also on its own shareable page under /tools — use the sticky Find a tool index at the top: search everyday words like hum or fan noise, filter by category (Clean up, Edit, Effects, Analyse, Create, Export), star favourites, and tap a tool to jump straight to its panel. Panels collapse and expand without losing their settings, and pressing / focuses the search.",
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
@@ -2762,6 +2762,21 @@ export const VERA_TOPICS: VeraTopic[] = [
     actions: ["/enhance", "/library", "/timeline"],
   },
   {
+    id: "vibrato-maker",
+    title: "Vibrato maker",
+    keywords: [
+      "vibrato",
+      "vibrato effect",
+      "pitch wobble",
+      "leslie effect",
+      "seasick effect",
+      "warped tape",
+    ],
+    answer:
+      "The Vibrato maker panel on the Studio Sound page (/enhance, under Frequency shifter maker; also its own page at /tools/vibrato-maker) wobbles pitch up and down through a modulated delay line, free and entirely in your browser — nothing leaves your device until you tap Save. Presets: Gentle vocal (5 Hz, ±25 cents, fully wet true vibrato), Wide chorus-vibrato (slow drift at half mix), Seasick (slow, deep warped-tape sway), and Leslie-ish (fast triangle wobble). Rate 0.1-12 Hz, depth up to ±200 cents, sine or triangle LFO, and mix; depth 0 or mix 0 is the original unchanged. A/B original vs render, download WAV/MP3, save labelled like 'Vibrato · Gentle vocal', or send to Timeline. Honest limits: classic modulated delay, not a modelled Leslie (no rotating speaker or stereo swirl) and not a real singer's vibrato — deep, slow settings go seasick on speech; multi-voice shimmer is the Chorus maker. Signed out you can render and download; saving needs sign-in.",
+    actions: ["/enhance", "/library", "/timeline"],
+  },
+  {
     id: "support-contact",
     title: "Contact support",
     keywords: [
@@ -3754,6 +3769,16 @@ export function instantAnswer(
     )
   ) {
     return topicInstant(topicById("phaser-flanger"));
+  }
+  // Vibrato cues: "vibrato", "pitch wobble", "leslie effect",
+  // "seasick" — before chorus neighbours (chorus shimmer /
+  // ensemble stays chorus-maker below).
+  if (
+    /\b(vibrato( maker| effect)?|add (some )?vibrato|pitch wobble|leslie( effect| speaker| cabinet|-ish)?|seasick( effect)?|warped tape( effect| sound)?)\b/.test(
+      norm,
+    )
+  ) {
+    return topicInstant(topicById("vibrato-maker"));
   }
   // Chorus-maker cues: "add chorus", "ensemble effect",
   // "detune widen" — before vocal-doubler/effects neighbours
