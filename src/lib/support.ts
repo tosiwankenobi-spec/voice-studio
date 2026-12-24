@@ -8,7 +8,7 @@
  * people with no mail app configured.
  */
 
-export const SUPPORT_EMAIL = "jeff@verolane.ca";
+export const SUPPORT_EMAIL = "support@verolane.ca";
 
 export const SUPPORT_TOPICS = [
   "Bug",

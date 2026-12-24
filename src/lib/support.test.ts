@@ -20,6 +20,12 @@ const good: SupportForm = {
   message: "The wind remover download button did nothing on my phone.",
 };
 
+describe("support address", () => {
+  it("is support@verolane.ca", () => {
+    expect(SUPPORT_EMAIL).toBe("support@verolane.ca");
+  });
+});
+
 describe("validateSupportForm", () => {
   it("accepts a complete form", () => {
     expect(validateSupportForm(good)).toEqual({});
