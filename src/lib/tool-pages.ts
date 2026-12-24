@@ -1530,6 +1530,26 @@ export const TOOL_PAGES: Record<string, ToolPageContent> = {
       },
     ],
   },
+  "frequency-shifter": {
+    title: "Frequency Shifter Maker — Barbershop & Alien | Vocalis",
+    description:
+      "Frequency-shift audio free in your browser: subtle detune, barbershop phaser, alien and deep-shift presets, WAV/MP3 download.",
+    heading: "Frequency shifter maker",
+    intro:
+      "A frequency shifter moves every frequency in your audio up or down by the same number of hertz — single-sideband shifting, the effect behind barbershop phaser swirl and plenty of sci-fi voices. Subtle detune-ish (+6 Hz, half-wet) beats gently against the dry signal; Barbershop phaser-ish (+18 Hz) swirls with no LFO; Alien (+120 Hz) slides harmonics off the grid; Deep shift (-250 Hz) drops everything toward rumble. Shift from -500 to +500 Hz and mix are yours to tune. Honest limits: this is not pitch shifting — harmonics stop being harmonics, so a voice turns inharmonic and alien rather than simply higher or lower, and a little opposite sideband leaks through at very low frequencies. Everything runs in your browser; signed out you can render and download WAV or MP3.",
+    action:
+      "Add your recording above, pick a preset or tune shift and mix, A/B, then download or save.",
+    faqs: [
+      {
+        q: "Frequency shifter or pitch shifter — what is the difference?",
+        a: "A pitch shifter multiplies every frequency by a ratio, so harmonics stay harmonics and a voice sounds like itself, higher or lower. A frequency shifter adds or subtracts a fixed number of hertz: 500 and 1000 Hz shifted by +100 become 600 and 1100, which are no longer harmonically related. That inharmonic slide is exactly the alien/barbershop character — and why it cannot transpose a song.",
+      },
+      {
+        q: "Why does a small shift sound like a phaser?",
+        a: "Blended half-wet against the dry signal, a small shift (around +10 to +30 Hz) creates slowly moving interference notches — the same swirl a phaser makes with allpass filters, but here it keeps drifting in one direction instead of sweeping back and forth. That one-way drift is the classic barbershop-pole phaser sound.",
+      },
+    ],
+  },
   "voice-isolation": {
     title: "AI Voice Isolation — 20 Credits/Min | Vocalis",
     description:

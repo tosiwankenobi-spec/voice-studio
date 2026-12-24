@@ -1028,6 +1028,22 @@ export const STUDIO_TOOLS: StudioTool[] = [
       "carrier effect",
     ],
   },
+  {
+    id: "frequency-shifter",
+    slug: "frequency-shifter",
+    name: "Frequency shifter maker",
+    category: "Effects",
+    blurb: "Single-sideband shift: subtle detune, barbershop phaser, alien, deep shift",
+    keywords: [
+      "frequency shifter",
+      "frequency shift",
+      "freq shift",
+      "barbershop phaser",
+      "alien voice",
+      "single sideband",
+      "ssb effect",
+    ],
+  },
 ];
 
 export const toolById = (id: string): StudioTool | undefined =>

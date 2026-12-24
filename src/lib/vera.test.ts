@@ -632,6 +632,19 @@ describe("Vera instant answers", () => {
     expect(instantAnswer("Funk phaser on the keys", "/")?.topicId).toBe("phaser-flanger");
   });
 
+  it("routes frequency shifter/barbershop/alien to the maker, pitch neighbour unchanged", () => {
+    expect(instantAnswer("frequency shifter please", "/enhance")?.topicId).toBe(
+      "frequency-shifter",
+    );
+    expect(instantAnswer("barbershop phaser effect", "/enhance")?.topicId).toBe(
+      "frequency-shifter",
+    );
+    expect(instantAnswer("alien voice effect", "/enhance")?.topicId).toBe(
+      "frequency-shifter",
+    );
+    expect(instantAnswer("pitch shifter please", "/enhance")?.topicId).toBe("pitch-shift");
+  });
+
   it("routes ring modulator/dalek to the maker, robot voice neighbour unchanged", () => {
     expect(instantAnswer("Add a ring modulator to this synth", "/")?.topicId).toBe(
       "ring-modulator",
